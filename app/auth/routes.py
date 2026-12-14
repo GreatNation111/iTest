@@ -109,12 +109,31 @@ def delete_oauth_state(state: str):
     _memory_store.pop(state, None)
 
 
+def _resolve_redirect_uri() -> str:
+    configured = (current_app.config.get('ICA_REDIRECT_URI') or '').strip()
+    host = (request.headers.get('X-Forwarded-Host') or request.host or '').split(',')[0].strip()
+    is_local_req = host.startswith('localhost') or host.startswith('127.0.0.1') or host.startswith('192.168.') or host.startswith('172.')
+    is_local_cfg = 'localhost' in configured or '127.0.0.1' in configured
+
+    # If configured URI is explicitly set and appropriate for this host, use it
+    if configured and (is_local_req or not is_local_cfg):
+        return configured
+
+    # Otherwise derive dynamically from the live request host (e.g., Vercel production)
+    proto = (request.headers.get('X-Forwarded-Proto') or request.scheme or 'https').split(',')[0].strip()
+    if not is_local_req:
+        proto = 'https'
+    if host:
+        return f'{proto}://{host}/auth/callback'
+    return url_for('auth.callback', _external=True, _scheme=proto)
+
+
 def get_ica_client():
     return IGlobalsAuth(
         base_url=current_app.config['ICA_BASE_URL'],
         client_id=current_app.config['ICA_CLIENT_ID'],
         client_secret=current_app.config['ICA_CLIENT_SECRET'],
-        redirect_uri=current_app.config['ICA_REDIRECT_URI'],
+        redirect_uri=_resolve_redirect_uri(),
         scopes=['openid', 'profile', 'email'],
     )
 
