@@ -46,6 +46,9 @@
                 <i data-lucide="sparkles"></i> AI Assistant
             </a>
             <div class="rail-group-label">Account</div>
+            <a href="{{ url_for('student_ui.dashboard_home') }}" class="rail-link">
+                <i data-lucide="graduation-cap"></i> Student View
+            </a>
             <a href="{{ url_for('billing.manage') }}" class="rail-link {% if request.endpoint == 'billing.manage' %}active{% endif %}">
                 <i data-lucide="credit-card"></i> Subscriptions
             </a>
@@ -88,6 +91,9 @@
             </a>
             {% endif %}
             <div class="rail-group-label">Account</div>
+            <a href="{{ url_for('student_ui.dashboard_home') }}" class="rail-link">
+                <i data-lucide="graduation-cap"></i> Student View
+            </a>
             <a href="{{ url_for('dashboard.settings') }}" class="rail-link {% if request.endpoint == 'dashboard.settings' %}active{% endif %}">
                 <i data-lucide="settings"></i> Settings
             </a>

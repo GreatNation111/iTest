@@ -24,8 +24,7 @@ dashboard_bp = Blueprint('dashboard', __name__, url_prefix='/dashboard')
 
 
 def _redirect_if_admin():
-    if g.current_user.role in ('platform_admin', 'content_admin'):
-        return redirect(url_for('admin_bp.home'))
+    # Admins are allowed to view and test all student screens using the same account
     return None
 
 

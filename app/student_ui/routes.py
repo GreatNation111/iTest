@@ -235,8 +235,6 @@ def onb_ready():
 def dashboard_home():
     qa = get_qa_screen()
     user = _current_user_or_none()
-    if not qa and user and user.role in ('platform_admin', 'content_admin'):
-        return redirect(url_for('admin_bp.home'))
     vm = build_dashboard_vm(user, qa_screen=qa)
     return render_template('omr/dashboard.html', vm=vm)
 

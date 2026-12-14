@@ -17,6 +17,9 @@
     <div class="nav-sec">You</div>
     <a href="{{ url_for('student_ui.account') }}" class="nav-i{{ ' on' if active_nav == 'account' else '' }}">{{ omr_icon('circle-user-round') }}My Account</a>
     <a href="{{ url_for('student_ui.keypoints') }}" class="nav-i{{ ' on' if active_nav == 'kp' else '' }}">{{ omr_icon('library') }}Keypoints library</a>
+    {% if shell.is_admin %}
+    <a href="{{ url_for('admin_bp.home') }}" class="nav-i">{{ omr_icon('shield-check') }}Admin Console</a>
+    {% endif %}
 
     <a href="{{ url_for('student_ui.subscription') }}" style="margin-top:auto;display:block" class="panel">
         <div class="card" style="padding:14px 14px 13px">

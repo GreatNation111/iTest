@@ -270,6 +270,7 @@ def build_shell_vm(user=None, qa_screen: str = '') -> dict:
         'ies_code': format_ies_account_id(user, cat_code, sess_name),
         'ies_id': format_ies_account_id(user, cat_code, sess_name),
         'is_authenticated': True,
+        'is_admin': user.role in ('platform_admin', 'content_admin'),
         'joined': user.created_at.strftime('%d %b %Y') if user.created_at else '2026',
         'avatar_url': user.avatar_url or '',
         'cat_code': cat_code,
