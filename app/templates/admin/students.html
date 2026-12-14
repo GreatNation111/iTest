@@ -1,0 +1,180 @@
+{% extends "dashboard/base.html" %}
+
+{% block page_title %}Students &amp; Entitlements{% endblock %}
+{% block page_subtitle %}Search accounts, inspect academic progress, suspend/activate access, and manage entitlements.{% endblock %}
+
+{% block dashboard_content %}
+{% if inspected_user %}
+<div class="surface-card" style="margin-bottom:1.25rem;border-color:var(--indigo-500);">
+    <div class="card-title-row">
+        <div>
+            <span class="badge badge-indigo">{{ inspected_user.role }}</span>
+            <h2 style="margin-top:0.35rem;">{{ inspected_user.full_name }}</h2>
+            <span style="font-size:0.85rem;color:var(--ink-secondary);">{{ inspected_user.email }} · ID: <span class="mono">{{ inspected_user.id }}</span></span>
+        </div>
+        <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+            {% if inspected_user.id != g.current_user.id %}
+            <form method="POST" action="{{ url_for('admin_bp.toggle_suspend', user_id=inspected_user.id) }}" style="margin:0;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn {% if inspected_user.is_suspended %}btn-indigo{% else %}btn-danger{% endif %} btn-sm">
+                    {{ 'Reactivate Account' if inspected_user.is_suspended else 'Suspend Account' }}
+                </button>
+            </form>
+            <form method="POST" action="{{ url_for('admin_bp.update_user_role', user_id=inspected_user.id) }}" style="display:flex;gap:0.35rem;margin:0;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <select name="role" class="form-control" style="padding:0.3rem 0.5rem;font-size:0.8rem;width:auto;">
+                    <option value="student" {% if inspected_user.role == 'student' %}selected{% endif %}>student</option>
+                    <option value="content_admin" {% if inspected_user.role == 'content_admin' %}selected{% endif %}>content_admin</option>
+                    <option value="platform_admin" {% if inspected_user.role == 'platform_admin' %}selected{% endif %}>platform_admin</option>
+                </select>
+                <button type="submit" class="btn btn-surface btn-sm">Set Role</button>
+            </form>
+            {% endif %}
+            <a href="{{ url_for('admin_bp.students') }}" class="btn btn-ghost btn-sm">Close</a>
+        </div>
+    </div>
+
+    <div class="two-col-grid">
+        <div>
+            <strong style="font-size:0.84rem;display:block;margin-bottom:0.4rem;">Recent Assessment Attempts ({{ inspected_attempts|length }})</strong>
+            {% for att in inspected_attempts[:6] %}
+            <div style="display:flex;justify-content:space-between;padding:0.45rem 0;border-bottom:1px solid var(--border-hairline);font-size:0.83rem;">
+                <span>{{ att.title }} ({{ att.mode }})</span>
+                <span class="mono">{{ att.score_pct }}% / {{ att.accuracy_pct }}% acc</span>
+            </div>
+            {% else %}
+            <p style="font-size:0.82rem;color:var(--ink-muted);">No attempts yet.</p>
+            {% endfor %}
+        </div>
+        <div>
+            <strong style="font-size:0.84rem;display:block;margin-bottom:0.4rem;">Entitlements ({{ inspected_entitlements|length }})</strong>
+            {% for ent in inspected_entitlements %}
+            <div style="display:flex;justify-content:space-between;padding:0.45rem 0;border-bottom:1px solid var(--border-hairline);font-size:0.83rem;">
+                <span>{{ ent.subject.name if ent.subject else ent.scope_type }} ({{ ent.source }})</span>
+                <span class="badge badge-{{ 'strong' if ent.status == 'active' else 'weak' }}">{{ ent.status }}</span>
+            </div>
+            {% else %}
+            <p style="font-size:0.82rem;color:var(--ink-muted);">Free tier only.</p>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<div class="two-col-grid" style="margin-bottom:1.5rem;">
+    <div class="surface-card">
+        <div class="card-title-row">
+            <h2>Users Directory</h2>
+        </div>
+        <form method="GET" style="display:flex;gap:0.5rem;margin-bottom:1rem;flex-wrap:wrap;">
+            <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Search email or name..." style="flex:1;min-width:180px;">
+            <select name="role" class="form-control" style="width:auto;">
+                <option value="">All Roles</option>
+                <option value="student" {% if role_filter == 'student' %}selected{% endif %}>Students</option>
+                <option value="content_admin" {% if role_filter == 'content_admin' %}selected{% endif %}>Content Admins</option>
+                <option value="platform_admin" {% if role_filter == 'platform_admin' %}selected{% endif %}>Platform Admins</option>
+            </select>
+            <button type="submit" class="btn btn-obsidian btn-sm">Filter</button>
+        </form>
+
+        <table class="clean-table">
+            <thead><tr><th>User</th><th>Role</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+                {% for u in users_list %}
+                <tr>
+                    <td>
+                        <strong style="display:block;font-size:0.88rem;">{{ u.full_name }}</strong>
+                        <span style="font-size:0.78rem;color:var(--ink-muted);">{{ u.email }}</span>
+                    </td>
+                    <td><span class="badge badge-muted">{{ u.role }}</span></td>
+                    <td><span class="badge {% if u.is_suspended %}badge-weak{% else %}badge-strong{% endif %}">{{ 'Suspended' if u.is_suspended else 'Active' }}</span></td>
+                    <td><a href="{{ url_for('admin_bp.students', inspect=u.id) }}" class="btn btn-surface btn-sm">Inspect</a></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="surface-card">
+        <div class="card-title-row">
+            <h2>Grant Access Manually</h2>
+        </div>
+        <form method="POST" action="{{ url_for('admin_bp.grant_entitlement') }}" style="display:grid;gap:0.85rem;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div>
+                <label style="display:block;font-size:0.82rem;font-weight:600;margin-bottom:0.3rem;">Student Email(s)</label>
+                <textarea name="emails" rows="2" class="form-control" placeholder="student1@example.com, student2@example.com" required></textarea>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.65rem;">
+                <div>
+                    <label style="display:block;font-size:0.82rem;font-weight:600;margin-bottom:0.3rem;">Scope</label>
+                    <select name="scope_type" class="form-control">
+                        <option value="subject">Selected Subject(s)</option>
+                        <option value="category_all">All Subjects in Category</option>
+                        <option value="platform_all">Full Platform Access</option>
+                    </select>
+                </div>
+                <div>
+                    <label style="display:block;font-size:0.82rem;font-weight:600;margin-bottom:0.3rem;">Category (if Category-wide)</label>
+                    <select name="category_id" class="form-control">
+                        {% for c in categories %}<option value="{{ c.id }}">{{ c.code }}</option>{% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.65rem;">
+                <div>
+                    <label style="display:block;font-size:0.82rem;font-weight:600;margin-bottom:0.3rem;">Academic Session</label>
+                    <select name="academic_session_id" class="form-control">
+                        {% for s in sessions %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label style="display:block;font-size:0.82rem;font-weight:600;margin-bottom:0.3rem;">Override Days (Optional)</label>
+                    <input type="number" name="duration_days" class="form-control mono" placeholder="Uses session end">
+                </div>
+            </div>
+            <div>
+                <label style="display:block;font-size:0.82rem;font-weight:600;margin-bottom:0.35rem;">Subject(s) (for Subject scope)</label>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.35rem;max-height:160px;overflow-y:auto;padding:0.5rem;border:1px solid var(--border-hairline);border-radius:8px;">
+                    {% for s in subjects %}
+                    <label style="font-size:0.8rem;display:flex;align-items:center;gap:0.4rem;">
+                        <input type="checkbox" name="subject_ids" value="{{ s.id }}"> {{ s.category.code }} · {{ s.name }}
+                    </label>
+                    {% endfor %}
+                </div>
+            </div>
+            <label style="font-size:0.82rem;display:flex;align-items:center;gap:0.45rem;">
+                <input type="checkbox" name="includes_keypoints" value="1" checked> Include IES Keypoints Flag
+            </label>
+            <input type="text" name="notes" class="form-control" placeholder="Reason / payment receipt reference">
+            <button type="submit" class="btn btn-obsidian">Grant Entitlement</button>
+        </form>
+    </div>
+</div>
+
+<div class="surface-card">
+    <div class="card-title-row"><h2>Recent Entitlements &amp; Grants</h2></div>
+    <table class="clean-table">
+        <thead><tr><th>Email</th><th>Scope / Subject</th><th>Source</th><th>Expires</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+            {% for ent in entitlements %}
+            <tr>
+                <td>{{ ent.email }}</td>
+                <td>{{ ent.subject.name if ent.subject else ent.scope_type }}</td>
+                <td><span class="badge badge-muted">{{ ent.source }}</span></td>
+                <td class="mono" style="font-size:0.8rem;">{{ ent.expires_at.strftime('%d %b %Y') if ent.expires_at else '—' }}</td>
+                <td><span class="badge {% if ent.status == 'active' %}badge-strong{% else %}badge-weak{% endif %}">{{ ent.status }}</span></td>
+                <td>
+                    {% if ent.status == 'active' and not ent.revoked_at %}
+                    <form method="POST" action="{{ url_for('admin_bp.revoke_entitlement', grant_id=ent.id) }}" style="margin:0;">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-danger btn-sm">Revoke</button>
+                    </form>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

@@ -1,25 +1,34 @@
-# iTest
+# iTEST 2.0
 
-Exam creation, taking, grading, and AI proctoring app. Flask + MongoDB (exam/question/session content) + PostgreSQL (`ExamScore`/`Payment` ledger, via SQLAlchemy). Authentication is via [iGlobals Central Auth (ICA)](../Iglobals-CAuth), not a local password.
+Web-based A-Level (JUPEB & IJMB) examination preparation and assessment platform by **IGLOBALS Educational Services (IES)** / **IGLOBALS Technology Inc.**
 
-## Running locally
+## Architecture
+- **Backend:** Python 3.12 + Flask 3.0 (`app/__init__.py`)
+- **Database:** Neon PostgreSQL (`app/models.py`, `scripts/run_migrations.py`)
+- **Authentication:** iGlobals Central Auth (ICA) OAuth 2.0 + PKCE (`iglobals-auth`)
+- **Hosting:** Vercel Serverless (`vercel.json` -> `run.py`)
+- **Payments & Bundles:** IES Keypoints Webhook (`/api/webhooks/igs/exam-access`) + Paystack via ICA Webhook Relay (`/billing/webhook`)
 
-1. **Databases**: you need a Postgres instance (`POSTGRES_URI`) and a MongoDB instance (`MONGODB_URI`) reachable - either local installs or free-tier hosted ones (Neon for Postgres, MongoDB Atlas both work fine for dev). Redis (`REDIS_URL`) is used for rate limiting.
-2. **ICA**: get [Iglobals-CAuth](../Iglobals-CAuth) running first (see its own `web/README.md`), then register iTest as a client there - see `CLIENT_REGISTRATION_GUIDE.md` in that repo. You'll get a `client_id`/`client_secret` to put in this app's `.env`.
-3. **Copy env file**: `cp .env.example .env` and fill in `POSTGRES_URI`, `MONGODB_URI`, `REDIS_URL`, and the `ICA_*` vars from step 2. `.env.example` has inline comments on every var, including where each one is actually consumed in the code - Paystack, `PROCTOR_API_*` (the sibling `anticheat-system-roboflow` service), and Cloudinary vars are only needed if you're testing those specific features.
-4. **Install and run**:
-   ```bash
-   pip install -r requirements.txt
-   python run.py
+## Local Development Setup
+1. Activate the Python 3.12 virtual environment and install dependencies:
+   ```cmd
+   .venv\Scripts\python.exe -m pip install -r requirements.txt
    ```
-5. Open [http://localhost:5000](http://localhost:5000). New accounts are created automatically on first ICA login - there's no local signup form or password.
+2. Configure `.env` (copy from `.env.example`) with `POSTGRES_URI`, `ICA_*`, `FLASK_SECRET_KEY`, and `IGS_WEBHOOK_SECRET`.
+3. Run schema migrations and seed reference data:
+   ```cmd
+   .venv\Scripts\python.exe scripts\run_migrations.py
+   ```
+4. Start the server:
+   ```cmd
+   .venv\Scripts\python.exe run.py
+   ```
+5. Run automated tests:
+   ```cmd
+   .venv\Scripts\python.exe -m unittest discover -s tests -v
+   ```
 
-Note: iGlobal_edu also defaults to port 5000. If you need both running locally against the same ICA instance at once, change one app's port (and its registered `redirect_uri` in ICA to match).
-
-## Payments
-
-Paystack webhooks are **not** sent to iTest directly - they go through ICA's centralized relay (one shared Paystack account across the whole iGlobals ecosystem). See `app/billing/routes.py` for the receiving/dispatch logic, and `Iglobals-CAuth/CLIENT_REGISTRATION_GUIDE.md` for how to register this app's webhook URL and get its `ICA_WEBHOOK_RELAY_SECRET`.
-
-## AI Proctoring
-
-`PROCTOR_API_BASE_URL`/`PROCTOR_API_KEY` point at the sibling `anticheat-system-roboflow` service. Run it locally with `uvicorn app.main:app --reload` (default `http://localhost:8000`) while testing proctored exams.
+## Documentation
+- [Architecture & Database Schema](docs/ARCHITECTURE.md)
+- [IES Integration Contract](docs/IES_INTEGRATION_CONTRACT.md)
+- [API Reference](docs/API_REFERENCE.md)

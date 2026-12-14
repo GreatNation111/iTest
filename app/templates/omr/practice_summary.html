@@ -1,0 +1,73 @@
+{% extends "omr/base.html" %}
+{% from "omr/_macros.html" import desktop_sidebar, desktop_topbar %}
+{% set title = "iTEST — Practice Summary" %}
+{% block body %}
+{% set sh = vm.shell %}
+
+{% macro summary_body() %}
+<div style="border-radius:32px;background:var(--ink);color:var(--paper);padding:24px 22px 22px;position:relative;overflow:hidden">
+  <div class="eyebrow on-night">Session done · 18 min</div>
+  <div class="row" style="align-items:flex-end;gap:12px;margin-top:10px">
+    <div class="kicker-num num" style="font-size:96px;color:var(--shade)">{{ vm.correct }}<span style="font-size:40px;color:var(--on-night-2)">/{{ vm.total }}</span></div>
+  </div>
+  <div class="t-sm" style="color:var(--on-night-2);margin-top:6px">Score {{ vm.pct }}% · {{ vm.delta_note }}</div>
+  <div style="display:grid;grid-template-columns:repeat({{ [vm.bubbles|length, 15]|min }},1fr);gap:4px;margin-top:20px">
+    {% for r in vm.bubbles[:15] %}
+    <span class="bub {{ 'on' if r=='o' else ('bad' if r=='x' else '') }}" style="--s:17px;{% if r=='-' %}background:transparent;box-shadow:inset 0 0 0 1.25px rgba(244,242,236,.35){% endif %}"></span>
+    {% endfor %}
+  </div>
+  <div class="row t-xs" style="gap:14px;margin-top:12px;color:var(--on-night-2)">
+    <span>{{ vm.correct }} right</span><span>{{ vm.wrong }} wrong</span><span>{{ [0, vm.total - vm.correct - vm.wrong]|max }} skipped</span>
+  </div>
+</div>
+
+<div class="panel" style="margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:8px">
+  <div class="card" style="padding:14px;border-radius:20px">
+    <div class="t-xs meta">Electrochemistry</div>
+    <div class="row" style="gap:8px;margin-top:8px"><span class="meter good" style="--s:20px"></span><span class="kicker-num num" style="font-size:28px">78%</span></div>
+    <div class="t-xs muted" style="margin-top:4px">7/9 · +38 pts on your average</div>
+  </div>
+  <div class="card" style="padding:14px;border-radius:20px">
+    <div class="t-xs meta">Chemical Kinetics</div>
+    <div class="row" style="gap:8px;margin-top:8px"><span class="meter strong" style="--s:20px"></span><span class="kicker-num num" style="font-size:28px">80%</span></div>
+    <div class="t-xs muted" style="margin-top:4px">4/5 · +26 pts on your average</div>
+  </div>
+</div>
+
+<div class="card" style="margin-top:12px;padding:16px;display:flex;gap:12px;align-items:flex-start">
+  <span class="sq shade" style="width:36px;height:36px;border-radius:12px">{{ omr_icon('sparkles', 'width:18px;height:18px') }}</span>
+  <div style="flex:1"><b class="t-sm">{{ vm.title }} updated</b><p class="t-xs muted" style="margin-top:3px">One strong session isn't a trend yet. Do one more set this week to lock it in.</p></div>
+</div>
+
+<div class="stack" style="--gap:8px;margin-top:18px">
+  <a href="{{ vm.review_url }}" class="btn btn-ink btn-lg btn-block">Review {{ vm.wrong }} wrong answers</a>
+  <div class="row" style="gap:8px">
+    <a href="{{ vm.drill_url }}" class="btn btn-ghost btn-lg" style="flex:1">{{ omr_icon('rotate-ccw') }}Retry set</a>
+    <a href="/dashboard" class="btn btn-ghost btn-lg" style="flex:1">Done</a>
+  </div>
+</div>
+{% endmacro %}
+
+<div class="comp-desktop">
+  <div class="omr-desk-shell">
+    {{ desktop_sidebar(sh, active='practice') }}
+    <div class="omr-desk-main">
+      {{ desktop_topbar(sh) }}
+      <main class="main">
+        <div style="max-width:480px;margin:16px auto 48px">{{ summary_body() }}</div>
+      </main>
+    </div>
+  </div>
+</div>
+
+<div class="comp-mobile">
+  <div class="omr-mobile-shell">
+    <div class="m-top">
+      <a href="/practice" class="icon-btn flat" aria-label="Close">{{ omr_icon('x') }}</a>
+      <span class="t-sm meta">Custom practice · {{ vm.total }} Qs</span>
+      <a href="{{ vm.review_url }}" class="icon-btn flat" aria-label="Share">{{ omr_icon('share') }}</a>
+    </div>
+    <div class="m-body" style="padding-top:16px;padding-bottom:48px">{{ summary_body() }}</div>
+  </div>
+</div>
+{% endblock %}

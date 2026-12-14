@@ -1,84 +1,124 @@
-{% extends "raw_base.html" %}
+{% extends "dashboard/base.html" %}
 
-{% block title %}Manage subscription - iTest{% endblock %}
+{% block page_title %}Subscriptions &amp; Entitlements{% endblock %}
+{% block page_subtitle %}Manage your IES Keypoints + iTEST access and payment records.{% endblock %}
 
-{% block head %}
-<style>
-  :root { --primary-color: #6d28d9; --bg-color: #f8fafc; --card-bg: #fff; --text-primary: #0f172a; --text-secondary: #64748b; --border-color: #e2e8f0; }
-  body { background-color: var(--bg-color); color: var(--text-primary); font-family: 'Inter', system-ui, -apple-system, sans-serif; margin: 0; }
-  .container { max-width: 640px; margin: 0 auto; padding: clamp(1rem, 5vw, 4rem) 1.5rem; }
-  h1 { font-size: 1.75rem; font-weight: 800; margin-bottom: 2rem; }
-  .flash { padding: 0.75rem 1rem; border-radius: 0.5rem; text-align: center; font-weight: 600; margin-bottom: 1.5rem; }
-  .flash.error { background: #fee2e2; color: #991b1b; }
-  .flash.success { background: #dcfce7; color: #166534; }
-  .card { background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 1rem; padding: 2rem; margin-bottom: 1.5rem; }
-  .row { display: flex; justify-content: space-between; padding: 0.75rem 0; border-bottom: 1px solid var(--border-color); }
-  .row:last-child { border-bottom: none; }
-  .row .label { color: var(--text-secondary); }
-  .row .value { font-weight: 600; }
-  .badge { display: inline-block; padding: 0.2rem 0.75rem; border-radius: 1rem; font-size: 0.8rem; font-weight: 700; }
-  .badge.active { background: #dcfce7; color: #166534; }
-  .badge.cancelled, .badge.expired { background: #fee2e2; color: #991b1b; }
-  .btn { display: inline-block; padding: 0.75rem 1.5rem; border-radius: 0.5rem; border: none; font-weight: 700; cursor: pointer; }
-  .btn-danger { background: #fee2e2; color: #991b1b; }
-  .btn-outline { background: transparent; border: 1px solid var(--border-color); color: var(--text-primary); text-decoration: none; }
-</style>
-{% endblock %}
-
-{% block content %}
-<div class="container">
-  <h1>Manage subscription</h1>
-
-  {% with messages = get_flashed_messages(with_categories=true) %}
-    {% for category, message in messages %}
-      <div class="flash {{ category }}">{{ message }}</div>
-    {% endfor %}
-  {% endwith %}
-
-  <div class="card">
-    <div class="row">
-      <span class="label">Current plan</span>
-      <span class="value">{{ (plan.type or 'free')|capitalize }}{% if plan.interval %} ({{ plan.interval }}){% endif %}</span>
+{% block dashboard_content %}
+<div class="hero-greeting-banner">
+    <div>
+        <div style="display:flex;align-items:center;gap:0.55rem;margin-bottom:0.4rem;">
+            <span class="badge" style="background:{% if entitlement_summary.has_any_active %}var(--emerald-500){% else %}var(--amber-400){% endif %};color:{% if entitlement_summary.has_any_active %}#FFFFFF{% else %}#180A36{% endif %};border-color:transparent;font-weight:700;">{{ entitlement_summary.status_label }}</span>
+            {% if entitlement_summary.nearest_expiry %}
+            <span class="mono" style="font-size:0.78rem;color:#E2DAF6;">Expires {{ entitlement_summary.nearest_expiry.strftime('%d %b %Y') }}</span>
+            {% endif %}
+        </div>
+        <h2 style="color:#FFFFFF;font-size:1.2rem;margin-bottom:0.2rem;">IES Keypoints &amp; iTEST Entitlement Center</h2>
+        <p style="margin:0;color:#DED6F3;font-size:0.87rem;">
+            Your bundled IES Keypoints purchases unlock your iTEST subjects automatically via your shared ICA account.
+        </p>
     </div>
-    <div class="row">
-      <span class="label">Status</span>
-      <span class="value"><span class="badge {{ plan.subscription_status or 'active' }}">{{ plan.subscription_status or (plan.type == 'free' and 'free' or 'active') }}</span></span>
+    <a href="{{ entitlement_summary.keypoints_base_url }}" target="_blank" rel="noopener" class="btn btn-gold btn-sm">
+        Open IES Keypoints Portal &rarr;
+    </a>
+</div>
+
+<div class="two-col-grid" style="margin-bottom:1.5rem;">
+    <div class="surface-card">
+        <div class="card-title-row">
+            <h2>Active Access</h2>
+            <span class="badge {% if entitlement_summary.has_any_active %}badge-strong{% else %}badge-muted{% endif %}">{{ entitlement_summary.status_label }}</span>
+        </div>
+
+        {% if entitlement_summary.active_entitlements %}
+        <div style="display:flex;flex-direction:column;gap:0.65rem;">
+            {% for ent in entitlement_summary.active_entitlements %}
+            <div style="padding:0.9rem;border:1px solid #A7F3D0;border-radius:11px;background:var(--emerald-50);display:flex;justify-content:space-between;align-items:center;gap:0.75rem;flex-wrap:wrap;">
+                <div>
+                    <strong style="font-size:0.93rem;color:#065F46;">
+                        {% if ent.scope_type == 'category_all' %}
+                            All {{ ent.category.code if ent.category else '' }} Subjects
+                        {% elif ent.scope_type == 'platform_all' %}
+                            Full Platform Access
+                        {% elif ent.subject %}
+                            {{ ent.subject.name }}
+                        {% else %}
+                            Subject Entitlement
+                        {% endif %}
+                    </strong>
+                    <span style="display:block;font-size:0.78rem;color:var(--emerald-700);">
+                        Source: {{ ent.source }} &middot; Ref: <span class="mono">{{ ent.payment_reference }}</span>
+                    </span>
+                </div>
+                <span class="badge badge-strong mono" style="background:#FFFFFF;">
+                    Expires {{ ent.expires_at.strftime('%d %b %Y') if ent.expires_at else 'Session End' }}
+                </span>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div style="padding:1rem;border-radius:11px;background:#F6F3FF;border:1px solid #DDD6FE;font-size:0.9rem;color:var(--ink-secondary);">
+            You are currently on the Free starter tier ({{ entitlement_summary.free_practice_limit_per_subject }} practice questions per subject, {{ entitlement_summary.free_timed_limit }} timed assessment).
+        </div>
+        {% endif %}
     </div>
-    {% if plan_row %}
-    <div class="row">
-      <span class="label">Price</span>
-      <span class="value">₦{{ '{:,.0f}'.format(plan_row.price_ngn) }} ({{ plan.interval }})</span>
+
+    <div class="surface-card">
+        <div class="card-title-row">
+            <h2>Available Packages</h2>
+        </div>
+        {% if direct_packages %}
+        <div style="display:flex;flex-direction:column;gap:0.85rem;">
+            {% for pkg in direct_packages %}
+            <form method="POST" action="{{ url_for('billing.select_plan') }}" style="padding:1rem;border:1px solid #DDD0FE;border-radius:12px;background:linear-gradient(135deg,#F6F3FF 0%,#FFFFFF 100%);">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="package_code" value="{{ pkg.code }}">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.35rem;">
+                    <strong>{{ pkg.name }}</strong>
+                    <span class="mono" style="font-weight:800;color:var(--indigo-700);">{{ pkg.price_ngn|fmt_ngn }}</span>
+                </div>
+                <p style="margin:0 0 0.75rem;font-size:0.83rem;color:var(--ink-secondary);">{{ pkg.description }}</p>
+                <button type="submit" class="btn btn-indigo btn-sm">Activate via Paystack</button>
+            </form>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p style="margin:0 0 0.85rem;font-size:0.88rem;color:var(--ink-secondary);">
+            iTEST access is currently bundled with IES JUPEB Keypoints packages. Direct standalone subscriptions appear here once activated by administrators.
+        </p>
+        {% for pkg in ies_packages %}
+        <div style="padding:0.9rem;border:1px solid #FDE68A;border-radius:11px;background:#FFFBF2;margin-bottom:0.65rem;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+                <strong style="font-size:0.9rem;">{{ pkg.name }}</strong>
+                <span class="mono" style="font-weight:800;color:var(--amber-ink);">{{ pkg.price_ngn|fmt_ngn }}</span>
+            </div>
+            <p style="margin:0.25rem 0 0;font-size:0.79rem;color:var(--ink-secondary);">{{ pkg.description }}</p>
+        </div>
+        {% endfor %}
+        {% endif %}
     </div>
+</div>
+
+<div class="surface-card">
+    <div class="card-title-row">
+        <h2>Payment History</h2>
+    </div>
+    {% if payments %}
+    <table class="clean-table">
+        <thead><tr><th>Reference</th><th>Package</th><th>Amount</th><th>Status</th><th>Date</th></tr></thead>
+        <tbody>
+            {% for p in payments %}
+            <tr>
+                <td class="mono">{{ p.provider_ref }}</td>
+                <td>{{ p.package_code or 'Subscription' }}</td>
+                <td class="mono">{{ p.amount_ngn|fmt_ngn }}</td>
+                <td><span class="badge badge-strong">{{ p.status|title }}</span></td>
+                <td style="font-size:0.8rem;color:var(--ink-muted);">{{ p.paid_at.strftime('%d %b %Y') if p.paid_at else '' }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p style="margin:0;color:var(--ink-secondary);font-size:0.88rem;">No direct payment transactions recorded on this account.</p>
     {% endif %}
-    {% if plan.expires_at %}
-    <div class="row">
-      <span class="label">{{ 'Renews' if plan.subscription_status == 'active' else 'Access until' }}</span>
-      <span class="value">{{ plan.expires_at.strftime('%d %b %Y') }}</span>
-    </div>
-    {% endif %}
-  </div>
-
-  {% if last_payment %}
-  <div class="card">
-    <div class="row"><span class="label">Last payment</span><span class="value">₦{{ '{:,.0f}'.format(last_payment.amount_ngn) }}</span></div>
-    <div class="row"><span class="label">Paid on</span><span class="value">{{ last_payment.paid_at.strftime('%d %b %Y') if last_payment.paid_at else '-' }}</span></div>
-    <div class="row"><span class="label">Reference</span><span class="value">{{ last_payment.provider_ref }}</span></div>
-  </div>
-  {% endif %}
-
-  <a href="{{ url_for('billing.select_plan') }}" class="btn btn-outline" style="margin-right: 0.75rem;">Change plan</a>
-
-  {% if plan.type != 'free' and plan.subscription_status == 'active' %}
-  <form id="cancelSubForm" method="POST" action="{{ url_for('billing.cancel') }}" style="display:inline;" onsubmit="return false;">
-    <button type="button" class="btn btn-danger" onclick="confirmCancelSubscription()">Cancel subscription</button>
-  </form>
-  <script>
-    function confirmCancelSubscription() {
-        showConfirm('Cancel your subscription? You will keep access until the current period ends.', () => {
-            document.getElementById('cancelSubForm').submit();
-        }, { title: 'Cancel Subscription', confirmText: 'Cancel Subscription', danger: true });
-    }
-  </script>
-  {% endif %}
 </div>
 {% endblock %}

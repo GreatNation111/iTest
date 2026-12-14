@@ -1,0 +1,118 @@
+{% extends "omr/base.html" %}
+{% from "omr/_macros.html" import desktop_sidebar, desktop_topbar, mobile_tabbar %}
+{% set title = "iTEST — Weak Areas" %}
+{% block body %}
+{% set sh = vm.shell %}
+
+{% macro threshold_pills() %}
+<div class="row" style="gap:6px;flex-wrap:wrap">
+  {% for b, t, r in vm.thresholds %}
+  <span class="pill pill-white" style="height:30px"><span class="meter {{ b }}" style="--s:12px"></span>{{ t }}<span class="meta" style="font-weight:400">{{ r }}</span></span>
+  {% endfor %}
+</div>
+{% endmacro %}
+
+{% macro weak_card(w, desk=false) %}
+<div class="card" style="padding:16px 18px;border-radius:22px">
+  <a href="/weak-areas/{{ w.topic_id }}" class="row" style="gap:12px">
+    <span class="meter {{ w.band }}" style="--s:24px"></span>
+    <div style="flex:1;min-width:0"><b style="font-weight:600">{{ w.t }}</b><div class="t-xs meta">{{ w.s }} · {{ w.cor }} of {{ w.att }} correct</div></div>
+    <div class="kicker-num num" style="font-size:26px;{{ 'color:#C2401C' if w.band=='weak' else '' }}">{{ w.acc }}%</div>
+  </a>
+  <div class="row" style="gap:8px;margin-top:14px">
+    <a href="/practice/topics?subject_id={{ w.subject_id }}&topic_id={{ w.topic_id }}" class="btn btn-ink btn-sm" style="flex:{{ 'none' if desk else '1' }}">Practise 15 {{ omr_icon('arrow-right') }}</a>
+    <a href="/keypoints" class="btn btn-soft btn-sm" style="flex:{{ 'none' if desk else '1' }}">{{ omr_icon('book-open-text') }}Keypoints</a>
+    {% if desk %}<a href="/assistant" class="btn btn-soft btn-sm">{{ omr_icon('sparkles') }}Explain</a>{% endif %}
+  </div>
+</div>
+{% endmacro %}
+
+<!-- Desktop Weak Areas (D-55-weak-areas) -->
+<div class="comp-desktop">
+  <div class="omr-desk-shell">
+    {{ desktop_sidebar(sh, active='weak') }}
+    <div class="omr-desk-main">
+      {{ desktop_topbar(sh) }}
+      <main class="main">
+        <div class="row between" style="align-items:flex-end;margin-top:6px">
+          <div><div class="eyebrow">Updated after every assessment</div><h1 class="d2" style="font-size:52px;margin-top:10px">Weak areas</h1></div>
+          {{ threshold_pills() }}
+        </div>
+
+        <div style="display:grid;grid-template-columns:1.15fr 1fr;gap:16px;margin-top:24px">
+          {% if vm.spotlight %}
+          {% set sp = vm.spotlight %}
+          <div style="border-radius:30px;background:var(--ink);color:var(--paper);padding:26px 28px;position:relative;overflow:hidden">
+            <div class="row between"><span class="eyebrow on-night">Biggest gap · {{ sp.subject }}</span><span class="band" style="color:var(--paper)"><span class="meter {{ sp.band }}"></span>Weak</span></div>
+            <div class="d2" style="font-size:46px;margin-top:16px">{{ sp.topic }}</div>
+            <div class="row" style="gap:30px;margin-top:20px">
+              <div><div class="kicker-num num" style="font-size:64px;color:var(--shade)">{{ sp.acc }}%</div><div class="t-xs" style="color:var(--on-night-2);margin-top:4px">{{ sp.cor }} of {{ sp.att }} correct</div></div>
+              <div style="flex:1">{{ omr_line_chart(w=300, h=110, series=[{'data': sp.spark_data, 'color': 'var(--shade)', 'fill': 'rgba(200,240,60,.12)'}], labels=['']*sp.spark_data|length, y_ticks=[], pad=(8,8,6,8)) }}</div>
+            </div>
+            <div class="card-n" style="padding:16px;margin-top:18px">
+              <div class="row" style="gap:8px">{{ omr_icon('sparkles', 'color:var(--shade);width:17px;height:17px') }}<b class="t-sm">{{ sp.mistake_title }}</b></div>
+              <p class="t-sm" style="color:var(--on-night-2);margin-top:6px">{{ sp.mistake_desk }}</p>
+            </div>
+            <div class="row" style="gap:8px;margin-top:18px">
+              <a href="/practice/topics?subject_id={{ sp.subject_id }}&topic_id={{ sp.topic_id }}" class="btn btn-shade">Practise 15 questions {{ omr_icon('arrow-right') }}</a>
+              <a href="/keypoints" class="btn" style="background:var(--night-2);color:var(--paper)">{{ omr_icon('book-open-text') }}{{ sp.keypoints_label }}</a>
+            </div>
+          </div>
+          {% else %}
+          <div class="card" style="padding:28px"><h2 class="d3">No weak areas flagged yet</h2><p class="muted" style="margin-top:8px">Complete 15+ questions in any topic to see diagnostic weak areas here.</p><a href="/practice/topics" class="btn btn-ink" style="margin-top:18px">Start practice</a></div>
+          {% endif %}
+          <div class="stack" style="--gap:10px">
+            {% for w in vm.other_weak %}{{ weak_card(w, true) }}{% endfor %}
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1.15fr 1fr;gap:16px;margin-top:16px">
+          <div class="card" style="padding:18px 22px">
+            <div class="row between"><b>Consistently strong</b><span class="t-xs meta">keep warm with mocks</span></div>
+            <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:14px">
+              {% for t, a in vm.strong_list %}
+              <span class="pill pill-white" style="height:34px;padding:0 12px"><span class="meter strong" style="--s:13px"></span>{{ t }}<b class="num" style="margin-left:2px">{{ a }}%</b></span>
+              {% else %}
+              <span class="t-sm muted">Topics scoring 80%+ will appear here.</span>
+              {% endfor %}
+            </div>
+          </div>
+          {% if vm.improving.has_data %}
+          <div class="card" style="padding:18px 22px;display:flex;align-items:center;gap:16px">
+            <span class="meter good" style="--s:28px"></span>
+            <div style="flex:1"><b>{{ vm.improving.topic }} moved up to Good</b><div class="t-sm muted">{{ vm.improving.desk_sub }}</div></div>
+            {{ omr_line_chart(w=150, h=50, series=[{'data': vm.improving.spark}], labels=[], y_ticks=[], pad=(6,8,6,8)) }}
+          </div>
+          {% endif %}
+        </div>
+      </main>
+    </div>
+  </div>
+</div>
+
+<!-- Mobile Weak Areas (M-55-weak-areas) -->
+<div class="comp-mobile">
+  <div class="omr-mobile-shell">
+    <div class="m-top"><span></span><a href="/performance" class="icon-btn" aria-label="Performance">{{ omr_icon('info') }}</a></div>
+    <h1 class="m-title" style="font-size:40px">Weak areas</h1>
+    <p class="muted" style="padding:8px 20px 0">Topics where your answers keep going wrong, with what to do about each.</p>
+    <div class="m-body" style="margin-top:16px">
+      {{ threshold_pills() }}
+      <div class="row between" style="margin-top:22px"><span class="eyebrow">Weak · {{ vm.weak_only|length }}</span></div>
+      <div class="stack" style="--gap:10px;margin-top:10px">{% for w in vm.weak_only %}{{ weak_card(w, false) }}{% else %}<div class="t-sm muted">No weak topics right now.</div>{% endfor %}</div>
+      <div class="row between" style="margin-top:22px"><span class="eyebrow">Needs improvement · {{ vm.needs_only|length }}</span></div>
+      <div class="stack" style="--gap:10px;margin-top:10px">{% for w in vm.needs_only %}{{ weak_card(w, false) }}{% else %}<div class="t-sm muted">None in this band.</div>{% endfor %}</div>
+      {% if vm.improving.has_data %}
+      <div class="eyebrow" style="margin-top:22px">Getting better</div>
+      <div class="card" style="padding:16px 18px;margin-top:10px;display:flex;gap:12px;align-items:center">
+        <span class="meter good" style="--s:24px"></span>
+        <div style="flex:1"><b style="font-weight:600">{{ vm.improving.topic }}</b><div class="t-xs meta">{{ vm.improving.subject }} · was Needs work</div></div>
+        <span class="pill pill-shade">{{ omr_icon('trending-up') }}{{ vm.improving.pill }}</span>
+      </div>
+      {% endif %}
+      <div style="height:130px"></div>
+    </div>
+    {{ mobile_tabbar(active='progress') }}
+  </div>
+</div>
+{% endblock %}

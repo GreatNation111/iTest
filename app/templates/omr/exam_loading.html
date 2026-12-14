@@ -1,0 +1,50 @@
+{% extends "omr/base.html" %}
+{% set title = "iTEST — Shading your paper" %}
+{% block body %}
+<div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:40px">
+  <div style="position:relative;width:132px;height:132px">
+    <div style="position:absolute;inset:0;border-radius:50%;box-shadow:inset 0 0 0 3px var(--ink);background:var(--card)"></div>
+    <div style="position:absolute;inset:0;border-radius:50%;overflow:hidden;clip-path:inset(0 0 0 0 round 50%)">
+      <div class="omr-loader-fill" style="position:absolute;left:0;right:0;bottom:0;height:62%;background:var(--shade)"></div>
+      <div style="position:absolute;inset:0;background:repeating-linear-gradient(-58deg,rgba(20,21,18,.12) 0 2px,transparent 2px 6px)"></div>
+    </div>
+    <div style="position:absolute;inset:0;border-radius:50%;box-shadow:inset 0 0 0 3px var(--ink)"></div>
+    <div class="omr-loader-pencil-shade">
+      <div style="width:16px;height:18px;background:#E2C08A;clip-path:polygon(50% 0,100% 100%,0 100%);position:relative">
+        <i style="position:absolute;left:50%;top:0;transform:translateX(-50%);width:6px;height:6px;background:var(--ink);clip-path:polygon(50% 0,100% 100%,0 100%)"></i>
+      </div>
+      <div style="width:16px;height:86px;background:var(--ink);border-radius:0 0 4px 4px"></div>
+    </div>
+  </div>
+  <div class="d2" style="font-size:30px;margin-top:40px">Shading your paper</div>
+  <p class="muted t-sm" style="margin-top:10px">Shuffling {{ vm.questions }} questions and syncing the clock with our server.</p>
+  <div class="stack t-sm" style="--gap:10px;margin-top:28px;text-align:left">
+    <div class="row" style="gap:10px"><span class="bub on" style="--s:18px"></span><span>Questions drawn</span></div>
+    <div class="row" style="gap:10px"><span class="bub on" style="--s:18px"></span><span>Options shuffled</span></div>
+    <div class="row" style="gap:10px"><span class="bub" style="--s:18px"><i style="width:8px;height:8px;border-radius:50%;border:2px solid var(--ink);border-top-color:transparent;display:block"></i></span><span class="muted">Clock synced</span></div>
+  </div>
+</div>
+{% if vm.is_live and vm.assessment_id %}
+<script>
+(async function() {
+  const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
+  try {
+    const res = await fetch('/api/sessions/start', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },
+      body: JSON.stringify({ assessment_id: {{ vm.assessment_id | tojson }}, mode: 'mock' })
+    });
+    const data = await res.json();
+    if (res.ok && data.attempt_id) {
+      window.location.replace('/exam/' + data.attempt_id);
+      return;
+    }
+    alert(data.error || 'Could not start exam.');
+    window.location.replace('/mocks');
+  } catch (e) {
+    window.location.replace('/mocks');
+  }
+})();
+</script>
+{% endif %}
+{% endblock %}

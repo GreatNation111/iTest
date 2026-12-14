@@ -1,155 +1,263 @@
 {% extends "dashboard/base.html" %}
 
-{% block page_title %}Welcome back, {{ g.current_user.full_name.split(' ')[0] }}!{% endblock %}
-{% block page_subtitle %}Here is your current academic progress.{% endblock %}
+{% block page_title %}Welcome back, {{ g.current_user.full_name.split(' ')[0] }}{% endblock %}
+{% block page_subtitle %}
+    {{ profile.exam_category.code if (profile and profile.exam_category) else 'A-Level' }} &middot;
+    {{ profile.academic_session.name if (profile and profile.academic_session) else 'Academic Session' }}
+    {% if profile and profile.study_streak_days %} &middot; <span class="mono" style="color:var(--indigo-600);font-weight:700;">{{ profile.study_streak_days }}d streak</span>{% endif %}
+{% endblock %}
 
 {% block dashboard_content %}
-<div class="dashboard-body">
+<!-- Section B: Hero Subscription & IES Keypoints Banner -->
+<div class="hero-greeting-banner">
+    <div>
+        <div style="display:flex;align-items:center;gap:0.55rem;margin-bottom:0.45rem;flex-wrap:wrap;">
+            <span class="badge" style="background:linear-gradient(135deg,#FBBF24,#F59E0B);color:#180A36;border-color:transparent;font-weight:700;">{{ entitlement.status_label }}</span>
+            {% if entitlement.nearest_expiry %}
+            <span class="mono" style="font-size:0.78rem;color:#E2DAF6;background:rgba(255,255,255,0.12);padding:0.2rem 0.6rem;border-radius:999px;">Expires {{ entitlement.nearest_expiry.strftime('%d %b %Y') }}</span>
+            {% endif %}
+        </div>
+        <h2 style="color:#FFFFFF;font-size:1.25rem;margin-bottom:0.25rem;">
+            {% if entitlement.has_any_active %}
+                Full Study Access Unlocked ({{ entitlement.unlocked_subject_ids | length }} Subject{{ '' if (entitlement.unlocked_subject_ids | length) == 1 else 's' }})
+            {% else %}
+                Explore iTEST with {{ entitlement.free_practice_limit_per_subject }} Free Questions per Subject
+            {% endif %}
+        </h2>
+        <p style="margin:0;font-size:0.88rem;color:#DED6F3;max-width:60ch;">
+            {% if entitlement.has_any_active %}
+                Unlimited topic drills, timed CBT mocks, and intelligent weak-area recovery are active on your account.
+            {% else %}
+                Practice syllabus topics immediately or activate an IES Keypoints bundle to unlock full access across your subjects.
+            {% endif %}
+        </p>
+    </div>
+    <div style="display:flex;gap:0.55rem;flex-wrap:wrap;">
+        <a href="{{ entitlement.keypoints_base_url }}" target="_blank" rel="noopener" class="btn btn-surface btn-sm">
+            <i data-lucide="book-open" style="width:15px;height:15px;"></i> IES Keypoints
+        </a>
+        <a href="{{ url_for('billing.manage') }}" class="btn btn-gold btn-sm">
+            Manage Access
+        </a>
+    </div>
+</div>
 
-    <!-- LEFT COLUMN -->
-    <div class="left-col">
+<!-- Section C: Chromatic Performance Overview (4 KPIs) -->
+<div class="kpi-grid">
+    <div class="kpi-card">
+        <div class="kpi-card-head">
+            <span class="kpi-label" style="margin:0;">Questions Attempted</span>
+            <span class="icon-pod icon-pod-violet" style="width:32px;height:32px;border-radius:9px;"><i data-lucide="layers" style="width:16px;height:16px;"></i></span>
+        </div>
+        <div class="kpi-val">{{ analytics.total_questions_attempted }}</div>
+        <div class="kpi-sub">Across all modes</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-card-head">
+            <span class="kpi-label" style="margin:0;">Assessments Completed</span>
+            <span class="icon-pod icon-pod-sky" style="width:32px;height:32px;border-radius:9px;"><i data-lucide="check-circle-2" style="width:16px;height:16px;"></i></span>
+        </div>
+        <div class="kpi-val">{{ analytics.total_assessments }}</div>
+        <div class="kpi-sub">Practice, timed &amp; mocks</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-card-head">
+            <span class="kpi-label" style="margin:0;">Average Score</span>
+            <span class="icon-pod icon-pod-amber" style="width:32px;height:32px;border-radius:9px;"><i data-lucide="award" style="width:16px;height:16px;"></i></span>
+        </div>
+        <div class="kpi-val">{{ analytics.avg_score_pct }}%</div>
+        <div class="kpi-sub">Score against total marks</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-card-head">
+            <span class="kpi-label" style="margin:0;">Overall Accuracy</span>
+            <span class="icon-pod icon-pod-emerald" style="width:32px;height:32px;border-radius:9px;"><i data-lucide="target" style="width:16px;height:16px;"></i></span>
+        </div>
+        <div class="kpi-val">{{ analytics.overall_accuracy_pct }}%</div>
+        <div class="kpi-sub">
+            {% if analytics.trend_delta is not none %}
+                {{ '+' if analytics.trend_delta >= 0 else '' }}{{ analytics.trend_delta }}% recent trend
+            {% else %}
+                Correct / Attempted
+            {% endif %}
+        </div>
+    </div>
+</div>
 
-        <!-- Hero Card -->
-        <div class="hero-card">
-            <div class="hero-content">
-                <div class="hero-left">
-                    <h2>Ready to<br>Test your<br>Knowledge?</h2>
-                    <p>Track your progress and ace your next examination.</p>
-                    <div class="hero-buttons">
-                        <a href="{{ url_for('dashboard.my_exams') }}" class="btn-primary">
-                            <i data-lucide="play-circle" style="width: 14px; height: 14px;"></i>
-                            Take Exam
-                        </a>
-                        <a href="{{ url_for('dashboard.grades') }}" class="btn-secondary">
-                            <i data-lucide="award" style="width: 14px; height: 14px;"></i>
-                            View Results
-                        </a>
-                    </div>
+<div class="two-col-grid">
+    <!-- Left Column -->
+    <div style="display:flex;flex-direction:column;gap:1.25rem;">
+        <!-- Quick Actions & Pillar Trend Chart -->
+        <div class="surface-card">
+            <div class="card-title-row">
+                <h2>Performance Trend</h2>
+                <div style="display:flex;gap:0.5rem;">
+                    <a href="{{ url_for('dashboard.practice') }}" class="btn btn-indigo btn-sm">Start Practice</a>
+                    <a href="{{ url_for('dashboard.exams') }}" class="btn btn-surface btn-sm">Take Mock</a>
                 </div>
             </div>
-            <div class="hero-yellow-circle"></div>
-            <div class="hero-dots"></div>
-            <div class="hero-person">
-                <img src="https://res.cloudinary.com/dicut7e2y/image/upload/v1781626476/dashboard1_zov2he.png" alt="Student">
+            {% if analytics.trend_series %}
+            <div class="trend-pillar-row">
+                {% for pt in analytics.trend_series %}
+                <div class="trend-pillar-col" title="{{ pt.title }} — {{ pt.accuracy_pct }}% accuracy">
+                    <span class="mono" style="font-size:0.7rem;font-weight:700;color:var(--indigo-700);">{{ pt.accuracy_pct|int }}%</span>
+                    <div class="trend-pillar-track">
+                        <div class="trend-pillar-fill {% if pt.mode == 'mock' %}is-mock{% endif %}" style="height:{{ [12, pt.accuracy_pct]|max }}%;"></div>
+                    </div>
+                    <span style="font-size:0.68rem;color:var(--ink-muted);white-space:nowrap;">{{ pt.label }}</span>
+                </div>
+                {% endfor %}
             </div>
+            {% else %}
+            <div style="padding:1.85rem 1.25rem;text-align:center;background:linear-gradient(135deg,#F4F0FF 0%,#EFF8FF 100%);border-radius:var(--radius-lg);border:1px dashed #C4B5FD;">
+                <div class="icon-pod-lg icon-pod-violet-solid" style="margin:0 auto 0.75rem;">
+                    <i data-lucide="trending-up" style="width:22px;height:22px;"></i>
+                </div>
+                <p style="margin:0 0 0.85rem;color:var(--ink-secondary);font-size:0.92rem;max-width:44ch;margin-inline:auto;">
+                    No completed assessments yet. Complete your first practice set to unlock visual accuracy trends.
+                </p>
+                <a href="{{ url_for('dashboard.practice') }}" class="btn btn-indigo btn-sm">Launch First Practice</a>
+            </div>
+            {% endif %}
         </div>
 
-        <!-- Upcoming Exams -->
-        <div class="section-card">
-            <div class="section-header">
-                <h2>Upcoming Exams</h2>
-                {% if exams %}
-                <a href="#" class="view-all">View all</a>
-                {% endif %}
+        <!-- Section D: Registered Subject Performance -->
+        <div class="surface-card">
+            <div class="card-title-row">
+                <h2>Subject Performance</h2>
+                <a href="{{ url_for('dashboard.settings') }}" style="font-size:0.82rem;color:var(--indigo-600);font-weight:700;text-decoration:none;">Edit Subjects &rarr;</a>
             </div>
-            {% if exams %}
-            <div class="exam-list">
-                {% for exam in exams %}
-                <div class="exam-item">
-                    <div class="exam-icon">
-                        <i data-lucide="file-text"></i>
+            {% if analytics.subject_stats %}
+            <div style="display:flex;flex-direction:column;gap:0.9rem;">
+                {% for s in analytics.subject_stats %}
+                {% set accent = s.accent_color or '#6320EE' %}
+                <div style="padding:0.95rem 1rem;border:1px solid var(--border-hairline);border-left:4px solid {{ accent }};border-radius:var(--radius-md);background:#FDFCFF;">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;margin-bottom:0.5rem;flex-wrap:wrap;">
+                        <div style="display:flex;align-items:center;gap:0.5rem;">
+                            <span class="badge mono" style="background:color-mix(in srgb, {{ accent }} 14%, #ffffff);color:{{ accent }};border-color:color-mix(in srgb, {{ accent }} 28%, #ffffff);">{{ s.code }}</span>
+                            <strong style="font-size:0.96rem;">{{ s.name }}</strong>
+                        </div>
+                        <div style="display:flex;align-items:center;gap:0.65rem;">
+                            <span class="mono" style="font-size:0.86rem;font-weight:700;color:{{ accent }};">{{ s.accuracy_pct }}% acc</span>
+                            <a href="{{ url_for('dashboard.practice', subject_id=s.subject_id) }}" class="btn btn-surface btn-sm">Practice</a>
+                        </div>
                     </div>
-                    <div class="exam-details">
-                        <h4>{{ exam.title }}</h4>
-                        <p>Starts: {{ exam.start_time.strftime('%b %d, %Y - %I:%M %p') if exam.start_time else 'TBD' }}</p>
+                    <div class="progress-track">
+                        <div class="progress-fill" style="width:{{ s.accuracy_pct }}%;background:{{ accent }};"></div>
                     </div>
-                    <div class="exam-meta">
-                        <a href="{{ url_for('dashboard.take_exam', exam_id=exam._id) }}" class="btn-primary" style="width:auto;height:auto;padding:0.4em 0.8em;font-size:0.75em;text-decoration:none;">Enter</a>
+                    <div style="display:flex;justify-content:space-between;font-size:0.76rem;color:var(--ink-muted);margin-top:0.45rem;">
+                        <span>{{ s.assessments_count }} assessment(s) &middot; {{ s.questions_attempted }} Qs attempted</span>
+                        <span>Avg Score: <strong class="mono" style="color:var(--ink-primary);">{{ s.avg_score_pct }}%</strong></span>
                     </div>
                 </div>
                 {% endfor %}
             </div>
             {% else %}
-            <div class="empty-state">
-                <i data-lucide="calendar"></i>
-                <h3>No Upcoming Exams</h3>
-                <p>You're all caught up. Check back later for new tests.</p>
+            <p style="margin:0;color:var(--ink-secondary);font-size:0.9rem;">No subjects registered yet. Add your JUPEB or IJMB subjects in My Account.</p>
+            {% endif %}
+        </div>
+
+        <!-- Section F: Recent Activities -->
+        <div class="surface-card">
+            <div class="card-title-row">
+                <h2>Recent Activities</h2>
+                <a href="{{ url_for('dashboard.exams') }}" style="font-size:0.82rem;color:var(--indigo-600);font-weight:700;text-decoration:none;">View History &rarr;</a>
+            </div>
+            {% if analytics.recent_attempts %}
+            <table class="clean-table">
+                <thead>
+                    <tr><th>Assessment</th><th>Mode</th><th>Score</th><th>Accuracy</th><th></th></tr>
+                </thead>
+                <tbody>
+                    {% for att in analytics.recent_attempts[:5] %}
+                    <tr>
+                        <td>
+                            <strong style="display:block;font-size:0.88rem;">{{ att.title }}</strong>
+                            <span style="font-size:0.76rem;color:var(--ink-muted);">{{ att.submitted_at.strftime('%d %b %Y') if att.submitted_at else '' }}</span>
+                        </td>
+                        <td><span class="badge {% if att.mode == 'mock' %}badge-amber{% elif att.mode == 'timed' %}badge-sky{% else %}badge-indigo{% endif %}">{{ att.mode|title }}</span></td>
+                        <td class="mono">{{ att.score_pct }}%</td>
+                        <td class="mono">{{ att.accuracy_pct }}%</td>
+                        <td><a href="{{ url_for('dashboard.view_result', attempt_id=att.id) }}" class="btn btn-ghost btn-sm">Review</a></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <p style="margin:0;color:var(--ink-secondary);font-size:0.88rem;">Your recent practice sets and mock results will appear here.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Right Column -->
+    <div style="display:flex;flex-direction:column;gap:1.25rem;">
+        <!-- Section E: Weak Areas -->
+        <div class="surface-card">
+            <div class="card-title-row">
+                <h2>Weak Areas</h2>
+                <a href="{{ url_for('dashboard.weak_areas') }}" style="font-size:0.82rem;color:var(--indigo-600);font-weight:700;text-decoration:none;">Details &rarr;</a>
+            </div>
+            {% if analytics.weak_areas %}
+            <div style="display:flex;flex-direction:column;gap:0.7rem;">
+                {% for wa in analytics.weak_areas[:4] %}
+                <div style="padding:0.85rem;border-radius:var(--radius-md);background:linear-gradient(135deg,#FFF1F3 0%,#FFF8EC 100%);border:1px solid #FECDD3;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;margin-bottom:0.3rem;">
+                        <strong style="font-size:0.89rem;">{{ wa.topic_name }}</strong>
+                        <span class="badge badge-{{ wa.status }} mono">{{ wa.accuracy_pct }}%</span>
+                    </div>
+                    <div style="font-size:0.78rem;color:var(--ink-secondary);margin-bottom:0.55rem;">{{ wa.subject_name }} &middot; {{ wa.attempted }} attempted</div>
+                    <a href="{{ url_for('dashboard.practice', subject_id=wa.subject_id, topic_id=wa.topic_id) }}" class="btn btn-surface btn-sm" style="width:100%;">Drill Topic &rarr;</a>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div style="padding:0.9rem;border-radius:var(--radius-md);background:var(--indigo-50);border:1px solid #DDD6FE;font-size:0.87rem;color:var(--ink-secondary);">
+                No weak topics detected yet. Attempt at least {{ analytics.thresholds.min_questions }} questions per topic to unlock diagnostic insights.
             </div>
             {% endif %}
         </div>
 
-        <!-- Performance Chart -->
-        <div class="section-card">
-            <div class="chart-header">
-                <h2>Performance Overview</h2>
-                <button class="chart-filter">
-                    This Month
-                    <i data-lucide="chevron-down" style="width:12px;height:12px;"></i>
-                </button>
+        <!-- Section G: Recommended Activities -->
+        <div class="surface-card">
+            <div class="card-title-row">
+                <h2>Recommended Next</h2>
             </div>
-            <div class="chart-body" style="display:block;">
-                <!-- Empty state for chart since we have no real data yet -->
-                <div class="empty-state" style="padding: 2em 1em; background: transparent; border: none;">
-                    <i data-lucide="bar-chart-2"></i>
-                    <h3>Not enough data</h3>
-                    <p>Complete more exams to see your performance trends here.</p>
-                </div>
-            </div>
-        </div>
-
-    </div><!-- /left-col -->
-
-    <!-- RIGHT COLUMN -->
-    <div class="right-col">
-
-        <!-- Overview Stats -->
-        <div class="overview-card">
-            <h3>Overview</h3>
-            
-            <div class="overview-stat">
-                <div class="overview-stat-icon" style="background:var(--purple-bg);color:var(--purple);">
-                    <i data-lucide="book"></i>
-                </div>
-                <div class="overview-stat-info">
-                    <h4>{{ classes | length }}</h4>
-                    <p>Enrolled Classes</p>
-                </div>
-            </div>
-            
-            <div class="overview-stat">
-                <div class="overview-stat-icon" style="background:var(--success-bg);color:var(--success);">
-                    <i data-lucide="trending-up"></i>
-                </div>
-                <div class="overview-stat-info">
-                    <h4>--</h4>
-                    <p>Average Score</p>
-                </div>
-            </div>
-            
-            <div class="overview-stat">
-                <div class="overview-stat-icon" style="background:#fef3c7;color:#d97706;">
-                    <i data-lucide="award"></i>
-                </div>
-                <div class="overview-stat-info">
-                    <h4>0</h4>
-                    <p>Completed Exams</p>
-                </div>
-            </div>
-
-        </div>
-
-        {% if classes %}
-        <!-- Recent Classes (Snippet in Right Col) -->
-        <div class="section-card">
-            <div class="section-header">
-                <h2>My Classes</h2>
-            </div>
-            <div class="exam-list">
-                {% for cls in classes[:3] %}
-                <div class="exam-item">
-                    <div class="exam-icon">
-                        <i data-lucide="users"></i>
-                    </div>
-                    <div class="exam-details">
-                        <h4>{{ cls.name }}</h4>
-                    </div>
+            {% if analytics.recommendations %}
+            <div style="display:flex;flex-direction:column;gap:0.7rem;">
+                {% for rec in analytics.recommendations %}
+                <div style="padding:0.9rem;background:linear-gradient(135deg,#F6F3FF 0%,#EFF8FF 100%);border:1px solid #DDD6FE;border-radius:var(--radius-md);">
+                    <strong style="display:block;font-size:0.9rem;">{{ rec.title }}</strong>
+                    <span style="display:block;font-size:0.77rem;color:var(--indigo-600);font-weight:700;margin:0.15rem 0;">{{ rec.subtitle }}</span>
+                    <p style="margin:0 0 0.6rem;font-size:0.81rem;color:var(--ink-secondary);">{{ rec.reason }}</p>
+                    <a href="{{ url_for('dashboard.practice', subject_id=rec.subject_id, topic_id=rec.topic_id) if rec.topic_id else url_for('dashboard.practice', subject_id=rec.subject_id) }}" class="btn btn-indigo btn-sm">Start Now</a>
                 </div>
                 {% endfor %}
             </div>
+            {% endif %}
         </div>
-        {% endif %}
 
-    </div><!-- /right-col -->
-
+        <!-- Available Timed / Mock Exams -->
+        <div class="surface-card">
+            <div class="card-title-row">
+                <h2>Available Mock Exams</h2>
+                <a href="{{ url_for('dashboard.exams') }}" style="font-size:0.82rem;color:var(--indigo-600);font-weight:700;text-decoration:none;">All &rarr;</a>
+            </div>
+            {% if available_exams %}
+            <div style="display:flex;flex-direction:column;gap:0.6rem;">
+                {% for ex in available_exams[:4] %}
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;padding:0.75rem 0.85rem;background:#FFFBF2;border:1px solid #FDE68A;border-radius:var(--radius-md);">
+                    <div>
+                        <strong style="display:block;font-size:0.87rem;">{{ ex.title }}</strong>
+                        <span class="mono" style="font-size:0.75rem;color:var(--amber-ink);">{{ ex.duration_minutes }} min &middot; {{ ex.total_questions }} Qs</span>
+                    </div>
+                    <a href="{{ url_for('dashboard.pre_exam', assessment_id=ex.id) }}" class="btn btn-indigo btn-sm">Open</a>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p style="margin:0;font-size:0.87rem;color:var(--ink-secondary);">No published mock examinations in this category yet.</p>
+            {% endif %}
+        </div>
+    </div>
 </div>
 {% endblock %}

@@ -1,0 +1,148 @@
+{% extends "omr/base.html" %}
+{% from "omr/_macros.html" import desktop_sidebar, desktop_topbar %}
+{% set title = "iTEST — Result" %}
+{% block body %}
+{% set sh = vm.shell %}
+
+{% macro hero_card(desk=false) %}
+<div style="border-radius:32px;background:var(--ink);color:var(--paper);padding:{{ '30px 32px' if desk else '22px 22px 20px' }};position:relative;overflow:hidden">
+  <div class="row between">
+    <span class="eyebrow on-night">{{ vm.eyebrow }}</span>
+    {% if desk %}<a href="/results/{{ vm.attempt_id }}/proctoring" class="pill" style="background:rgba(255,255,255,.08);color:var(--paper)">{{ omr_icon('shield-check', 'color:var(--shade)') }}{{ vm.proctor_pill }}</a>{% endif %}
+  </div>
+  <div style="display:grid;grid-template-columns:{{ 'auto auto 1fr' if desk else '1fr 1fr' }};gap:{{ 48 if desk else 12 }}px;margin-top:{{ 18 if desk else 16 }}px;align-items:end">
+    <div>
+      <div class="kicker-num num" data-countup="{{ vm.score_pct }}" style="font-size:{{ 128 if desk else 84 }}px;color:var(--shade)">{{ vm.score_pct }}<span style="font-size:{{ 48 if desk else 34 }}px">%</span></div>
+      <div class="t-sm" style="color:var(--on-night-2);margin-top:6px">Score · {{ vm.correct_q }} of all {{ vm.total_q }}</div>
+    </div>
+    <div>
+      <div class="kicker-num num" data-countup="{{ vm.acc_pct }}" style="font-size:{{ 128 if desk else 84 }}px">{{ vm.acc_pct }}<span style="font-size:{{ 48 if desk else 34 }}px;color:var(--on-night-2)">%</span></div>
+      <div class="t-sm" style="color:var(--on-night-2);margin-top:6px">Accuracy · {{ vm.correct_q }} of {{ vm.tried_q }} tried</div>
+    </div>
+    {% if desk %}
+    <div style="justify-self:end;max-width:260px" class="t-sm">
+      <span style="color:var(--on-night-2)">Two numbers on purpose. Score counts every question; accuracy only the ones you answered. The {{ vm.skipped_q }} you skipped were worth {{ vm.skipped_pts }} points.</span>
+    </div>
+    {% endif %}
+  </div>
+  <div style="display:grid;grid-template-columns:repeat({{ 30 if desk else 15 }},1fr);gap:5px;margin-top:{{ 26 if desk else 20 }}px">
+    {% for r in vm.bubbles %}
+    <span class="bub {{ 'on' if r=='o' else ('bad' if r=='x' else '') }}" style="--s:{{ 20 if desk else 16 }}px;{% if r=='-' %}background:transparent;box-shadow:inset 0 0 0 1.25px rgba(244,242,236,.35){% endif %}"></span>
+    {% endfor %}
+  </div>
+  <div class="row t-xs" style="gap:{{ 16 if desk else 12 }}px;margin-top:12px;color:var(--on-night-2);white-space:nowrap">
+    <span class="row" style="gap:6px"><span class="bub on" style="--s:10px"></span>{{ vm.correct_q }} correct</span>
+    <span class="row" style="gap:6px"><span class="bub bad" style="--s:10px"></span>{{ vm.wrong_q }} wrong</span>
+    <span class="row" style="gap:6px"><span class="bub" style="--s:10px;background:transparent;box-shadow:inset 0 0 0 1.25px rgba(244,242,236,.4)"></span>{{ vm.skipped_q }} skipped</span>
+    <span style="margin-left:auto">{{ vm.dur_desk if desk else vm.dur_mob }}</span>
+  </div>
+</div>
+{% endmacro %}
+
+{% macro topic_row(t, bar_w, first=false) %}
+<div class="row" style="gap:12px;padding:11px 0;{{ '' if first else 'border-top:1px solid var(--line)' }}">
+  <span class="meter {{ t.band }}" style="--s:16px"></span>
+  <span style="flex:1;font-weight:550;font-size:14px">{{ t.name }}</span>
+  <span class="mono t-xs meta" style="width:44px;text-align:right">{{ t.cor }}/{{ t.att }}</span>
+  <div class="track" style="width:{{ bar_w }}px;height:6px"><i style="width:{{ t.pct }}%;background:{{ 'var(--coral)' if t.band=='weak' else ('var(--ink)' if t.band=='needs' else 'var(--shade)') }}"></i></div>
+  <span class="num" style="font-weight:600;width:40px;text-align:right">{{ t.pct }}%</span>
+</div>
+{% endmacro %}
+
+<!-- Desktop Result (D-50-result) -->
+<div class="comp-desktop">
+  <div class="omr-desk-shell">
+    {{ desktop_sidebar(sh, active='mocks') }}
+    <div class="omr-desk-main">
+      {{ desktop_topbar(sh) }}
+      <main class="main">
+        <div class="row between" style="margin-top:4px">
+          <div class="row" style="gap:10px"><a href="/mocks" class="icon-btn flat" aria-label="Back">{{ omr_icon('arrow-left') }}</a><span class="t-sm muted">Mock exams / Results</span></div>
+          <div class="row" style="gap:8px">
+            <button type="button" class="btn btn-ghost btn-sm" onclick="window.print()">{{ omr_icon('download') }}Download PDF</button>
+            <a href="{{ vm.do_next.review_url }}" class="btn btn-ink btn-sm">Review answers</a>
+          </div>
+        </div>
+        <div style="margin-top:16px">{{ hero_card(true) }}</div>
+        <div style="display:grid;grid-template-columns:1.3fr 1fr;gap:16px;margin-top:16px">
+          <div class="card" style="padding:20px 22px 8px">
+            <div class="row between">
+              <b>Topic performance</b>
+              <div class="row t-xs meta" style="gap:12px">
+                <span class="band" style="font-size:11.5px;font-weight:500"><span class="meter strong" style="--s:12px"></span>Strong</span>
+                <span class="band" style="font-size:11.5px;font-weight:500"><span class="meter good" style="--s:12px"></span>Good</span>
+                <span class="band" style="font-size:11.5px;font-weight:500"><span class="meter needs" style="--s:12px"></span>Needs</span>
+                <span class="band" style="font-size:11.5px;font-weight:500"><span class="meter weak" style="--s:12px"></span>Weak</span>
+              </div>
+            </div>
+            <div style="margin-top:8px">
+              {% for t in vm.topics %}{{ topic_row(t, 160, false) }}{% endfor %}
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:12px">
+            <div class="panel" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
+              {% for l, v, m in vm.insights %}
+              <div class="card" style="padding:14px;border-radius:20px">
+                <div class="t-xs meta">{{ l }}</div>
+                <div style="font-weight:600;font-size:14px;margin-top:6px;line-height:1.25">{{ v }}</div>
+                <div class="t-xs muted" style="margin-top:2px">{{ m }}</div>
+              </div>
+              {% endfor %}
+            </div>
+            <div style="border-radius:24px;background:var(--shade);padding:20px;flex:1;display:flex;flex-direction:column">
+              <div class="eyebrow" style="color:var(--ink-2)">Do next</div>
+              <div class="d3" style="font-size:24px;margin-top:10px">{{ vm.do_next.misses_in_top }} of your {{ vm.do_next.total_misses }} misses were {{ vm.do_next.topic }}.</div>
+              <p class="t-sm" style="color:var(--ink-2);margin-top:6px">A 15-question drill there is the fastest way to lift this score.</p>
+              <div class="row" style="gap:8px;margin-top:auto;padding-top:16px">
+                <a href="{{ vm.do_next.drill_url }}" class="btn btn-ink">Start the drill {{ omr_icon('arrow-right') }}</a>
+                <a href="/keypoints" class="btn" style="background:rgba(255,255,255,.5)">{{ omr_icon('book-open-text') }}Keypoints</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+</div>
+
+<!-- Mobile Result (M-50-result) -->
+<div class="comp-mobile">
+  <div class="omr-mobile-shell">
+    <div class="m-top">
+      <a href="/mocks" class="icon-btn flat" aria-label="Close">{{ omr_icon('x') }}</a>
+      <a href="/results/{{ vm.attempt_id }}/proctoring" class="pill pill-shade">{{ omr_icon('shield-check') }}{{ vm.proctor_pill }}</a>
+      <button type="button" class="icon-btn flat" aria-label="Share" onclick="window.print()">{{ omr_icon('share') }}</button>
+    </div>
+    <div class="m-body" style="padding-top:12px">
+      {{ hero_card(false) }}
+      <div class="row" style="gap:12px;margin-top:12px;padding:14px 16px;border-radius:20px;background:var(--card);box-shadow:var(--e1);align-items:flex-start">
+        {{ omr_icon('info', 'flex:none;width:18px;height:18px;margin-top:1px') }}
+        <span class="t-sm muted">Score counts all {{ vm.total_q }} questions. Accuracy counts the {{ vm.tried_q }} you answered. The {{ vm.skipped_q }} you skipped were worth {{ vm.skipped_pts }} points.</span>
+      </div>
+      <div class="row between" style="margin-top:26px"><h2 class="d3" style="font-size:22px">By topic</h2><span class="t-xs meta">{{ vm.topics|length }} topics</span></div>
+      <div class="card" style="padding:4px 16px 4px;margin-top:10px">
+        {% for t in vm.topics %}{{ topic_row(t, 40, loop.first) }}{% endfor %}
+      </div>
+      <div class="row between" style="margin-top:26px"><h2 class="d3" style="font-size:22px">Do next</h2></div>
+      <div class="stack" style="--gap:8px;margin-top:10px">
+        <a href="{{ vm.do_next.drill_url }}" style="border-radius:22px;background:var(--shade);padding:16px;display:flex;gap:12px;align-items:center">
+          <span class="sq ink" style="width:40px;height:40px">{{ omr_icon('target') }}</span>
+          <div style="flex:1"><b style="font-size:14.5px">{{ vm.do_next.topic }} drill</b><div class="t-xs" style="color:var(--ink-2)">15 questions · {{ vm.do_next.misses_in_top }} of your {{ vm.do_next.total_misses }} misses were here</div></div>
+          {{ omr_icon('arrow-right') }}
+        </a>
+        <a href="{{ vm.do_next.review_url }}" class="card" style="padding:16px;display:flex;gap:12px;align-items:center">
+          <span class="sq">{{ omr_icon('list-checks') }}</span>
+          <div style="flex:1"><b style="font-size:14.5px">Review {{ vm.do_next.review_count }} questions</b><div class="t-xs meta">{{ vm.wrong_q }} wrong, {{ vm.skipped_q }} unanswered, with explanations</div></div>
+          {{ omr_icon('chevron-right', 'color:var(--ink-3)') }}
+        </a>
+        <a href="/keypoints" class="card" style="padding:16px;display:flex;gap:12px;align-items:center">
+          <span class="sq">{{ omr_icon('book-open-text') }}</span>
+          <div style="flex:1"><b style="font-size:14.5px">{{ vm.do_next.kp_title }}</b><div class="t-xs meta">The chapter behind most of your misses</div></div>
+          {{ omr_icon('chevron-right', 'color:var(--ink-3)') }}
+        </a>
+      </div>
+      <div style="height:40px"></div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,195 @@
+{% extends "dashboard/base.html" %}
+
+{% block page_title %}Question Bank &amp; Review Studio{% endblock %}
+{% block page_subtitle %}Create, review, import, preview, and publish questions across JUPEB and IJMB topics.{% endblock %}
+
+{% block dashboard_head %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+<script src="{{ url_for('static', filename='js/math-render.js') }}"></script>
+{% endblock %}
+
+{% block dashboard_content %}
+<div class="two-col-grid" style="margin-bottom:1.5rem;">
+    <!-- Manual Question Composer -->
+    <div class="surface-card">
+        <div class="card-title-row"><h3>Create Question</h3></div>
+        <form method="POST" action="{{ url_for('admin_bp.save_question') }}" style="display:grid;gap:0.75rem;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.6rem;">
+                <select name="subject_id" id="qSubjectSel" class="form-control" onchange="filterTopicsForSubject()" required>
+                    {% for s in subjects %}<option value="{{ s.id }}">{{ s.category.code }} · {{ s.name }}</option>{% endfor %}
+                </select>
+                <select name="topic_id" id="qTopicSel" class="form-control">
+                    <option value="">General Topic</option>
+                    {% for t in topics %}<option value="{{ t.id }}" data-subj="{{ t.subject_id }}">{{ t.name }}</option>{% endfor %}
+                </select>
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:0.6rem;">
+                <select name="question_type" id="qTypeSel" class="form-control" onchange="toggleQTypeFields()">
+                    <option value="mcq">Multiple Choice (MCQ)</option>
+                    <option value="true_false">True / False</option>
+                    <option value="fill_gap">Fill-in-the-Gap</option>
+                    <option value="numerical">Numerical</option>
+                </select>
+                <select name="difficulty" class="form-control">
+                    <option value="easy">Easy</option>
+                    <option value="medium" selected>Medium</option>
+                    <option value="hard">Hard</option>
+                </select>
+                <select name="review_status" class="form-control">
+                    <option value="draft">Draft</option>
+                    <option value="under_review">Under Review</option>
+                    <option value="approved">Approved</option>
+                    <option value="published" selected>Published</option>
+                </select>
+            </div>
+
+            <textarea name="question_text" rows="3" class="form-control" placeholder="Enter question prompt..." required></textarea>
+
+            <div id="mcqFields" style="display:grid;gap:0.45rem;">
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.45rem;">
+                    <input type="text" name="option_a" class="form-control" placeholder="Option A">
+                    <input type="text" name="option_b" class="form-control" placeholder="Option B">
+                    <input type="text" name="option_c" class="form-control" placeholder="Option C">
+                    <input type="text" name="option_d" class="form-control" placeholder="Option D">
+                </div>
+                <select name="correct_key" class="form-control">
+                    <option value="A">Correct Option: A</option>
+                    <option value="B">Correct Option: B</option>
+                    <option value="C">Correct Option: C</option>
+                    <option value="D">Correct Option: D</option>
+                </select>
+            </div>
+
+            <div id="tfFields" class="hidden">
+                <select name="correct_tf" class="form-control">
+                    <option value="true">Correct Answer: True</option>
+                    <option value="false">Correct Answer: False</option>
+                </select>
+            </div>
+
+            <div id="textAnswerFields" class="hidden" style="display:grid;grid-template-columns:2fr 1fr;gap:0.5rem;">
+                <input type="text" name="correct_answer" class="form-control" placeholder="Exact answer (or pipe-separated: ethene|ethylene)">
+                <input type="number" step="0.0001" name="numeric_tolerance" class="form-control mono" value="0.001" placeholder="Tolerance">
+            </div>
+
+            <textarea name="explanation" rows="2" class="form-control" placeholder="Verified explanation shown after grading..."></textarea>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:0.5rem;">
+                <input type="number" name="exam_year" class="form-control mono" placeholder="Year (e.g. 2025)">
+                <input type="text" name="source_reference" class="form-control" placeholder="Source / Provenance">
+                <input type="url" name="image_url" class="form-control" placeholder="Image URL (optional)">
+            </div>
+
+            <button type="submit" class="btn btn-obsidian">Save Question</button>
+        </form>
+    </div>
+
+    <!-- Bulk Importer -->
+    <div class="surface-card">
+        <div class="card-title-row"><h3>Bulk Import (CSV / JSON)</h3></div>
+        <p style="font-size:0.84rem;color:var(--ink-secondary);margin:0 0 0.85rem;">
+            CSV columns supported: <code class="mono">question_text, question_type, topic, option_a, option_b, option_c, option_d, correct_answer, explanation, difficulty, exam_year, source</code>.
+        </p>
+        <form method="POST" action="{{ url_for('admin_bp.bulk_import_questions') }}" enctype="multipart/form-data" style="display:grid;gap:0.75rem;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <select name="subject_id" class="form-control" required>
+                {% for s in subjects %}<option value="{{ s.id }}">{{ s.category.code }} · {{ s.name }}</option>{% endfor %}
+            </select>
+            <select name="review_status" class="form-control">
+                <option value="draft">Import as Draft (Recommended)</option>
+                <option value="under_review">Import as Under Review</option>
+                {% if g.current_user.role == 'platform_admin' %}
+                <option value="published">Import Directly as Published</option>
+                {% endif %}
+            </select>
+            <input type="file" name="file" accept=".csv,.json" class="form-control" required>
+            <button type="submit" class="btn btn-indigo">Upload &amp; Import Questions</button>
+        </form>
+    </div>
+</div>
+
+<!-- Question Bank Filter & Table -->
+<div class="surface-card">
+    <div class="card-title-row">
+        <h3>Question Bank ({{ questions|length }})</h3>
+        <form method="GET" style="display:flex;gap:0.45rem;flex-wrap:wrap;">
+            <select name="subject_id" class="form-control" style="width:auto;">
+                <option value="">All Subjects</option>
+                {% for s in subjects %}<option value="{{ s.id }}" {% if subject_id == s.id %}selected{% endif %}>{{ s.category.code }} · {{ s.name }}</option>{% endfor %}
+            </select>
+            <select name="status" class="form-control" style="width:auto;">
+                <option value="">All Statuses</option>
+                <option value="draft" {% if status_filter == 'draft' %}selected{% endif %}>Draft</option>
+                <option value="under_review" {% if status_filter == 'under_review' %}selected{% endif %}>Under Review</option>
+                <option value="approved" {% if status_filter == 'approved' %}selected{% endif %}>Approved</option>
+                <option value="published" {% if status_filter == 'published' %}selected{% endif %}>Published</option>
+                <option value="archived" {% if status_filter == 'archived' %}selected{% endif %}>Archived</option>
+                <option value="placeholder" {% if status_filter == 'placeholder' %}selected{% endif %}>Starter Placeholders</option>
+            </select>
+            <select name="qtype" class="form-control" style="width:auto;">
+                <option value="">All Types</option>
+                <option value="mcq" {% if qtype_filter == 'mcq' %}selected{% endif %}>MCQ</option>
+                <option value="true_false" {% if qtype_filter == 'true_false' %}selected{% endif %}>True/False</option>
+                <option value="fill_gap" {% if qtype_filter == 'fill_gap' %}selected{% endif %}>Fill-in-Gap</option>
+                <option value="numerical" {% if qtype_filter == 'numerical' %}selected{% endif %}>Numerical</option>
+            </select>
+            <button type="submit" class="btn btn-surface btn-sm">Apply</button>
+        </form>
+    </div>
+
+    <table class="clean-table">
+        <thead><tr><th>Question</th><th>Subject / Topic</th><th>Type</th><th>Status</th><th>Review Workflow</th></tr></thead>
+        <tbody>
+            {% for q in questions %}
+            <tr>
+                <td style="max-width:360px;">
+                    <div style="font-size:0.86rem;">{{ q.question_text | striptags | truncate(110) }}</div>
+                    {% if q.is_placeholder %}<span class="badge badge-amber" style="margin-top:0.2rem;">Starter Placeholder</span>{% endif %}
+                </td>
+                <td style="font-size:0.82rem;">
+                    <strong>{{ q.subject.name if q.subject else '' }}</strong>
+                    <div style="color:var(--ink-muted);">{{ q.topic.name if q.topic else 'General' }}</div>
+                </td>
+                <td class="mono" style="font-size:0.78rem;">{{ q.question_type }}</td>
+                <td><span class="badge {% if q.review_status == 'published' %}badge-strong{% elif q.review_status == 'archived' %}badge-muted{% else %}badge-amber{% endif %}">{{ q.review_status.replace('_',' ')|title }}</span></td>
+                <td>
+                    <form method="POST" action="{{ url_for('admin_bp.update_question_status', question_id=q.id) }}" style="display:flex;gap:0.3rem;margin:0;">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <select name="review_status" class="form-control" style="padding:0.25rem 0.4rem;font-size:0.78rem;width:auto;">
+                            <option value="draft" {% if q.review_status == 'draft' %}selected{% endif %}>Draft</option>
+                            <option value="under_review" {% if q.review_status == 'under_review' %}selected{% endif %}>Under Review</option>
+                            <option value="approved" {% if q.review_status == 'approved' %}selected{% endif %}>Approved</option>
+                            <option value="published" {% if q.review_status == 'published' %}selected{% endif %}>Published</option>
+                            <option value="archived" {% if q.review_status == 'archived' %}selected{% endif %}>Archived</option>
+                        </select>
+                        <button type="submit" class="btn btn-surface btn-sm">Update</button>
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}
+
+{% block dashboard_js %}
+<script>
+function toggleQTypeFields() {
+    const t = document.getElementById('qTypeSel').value;
+    document.getElementById('mcqFields').classList.toggle('hidden', t !== 'mcq');
+    document.getElementById('tfFields').classList.toggle('hidden', t !== 'true_false');
+    document.getElementById('textAnswerFields').classList.toggle('hidden', !['fill_gap', 'numerical'].includes(t));
+}
+function filterTopicsForSubject() {
+    const sid = document.getElementById('qSubjectSel').value;
+    document.querySelectorAll('#qTopicSel option[data-subj]').forEach(opt => {
+        opt.hidden = opt.dataset.subj !== sid;
+    });
+}
+filterTopicsForSubject();
+toggleQTypeFields();
+</script>
+{% endblock %}

@@ -1,0 +1,222 @@
+{% extends "dashboard/base.html" %}
+
+{% block page_title %}Practice Mode{% endblock %}
+{% block page_subtitle %}Drill syllabus topics at your own pace with instant explanations and zero proctoring.{% endblock %}
+
+{% block dashboard_content %}
+<div class="two-col-grid">
+    <div class="surface-card" style="border-top:4px solid var(--indigo-600);">
+        <div class="card-title-row">
+            <div style="display:flex;align-items:center;gap:0.65rem;">
+                <span class="icon-pod icon-pod-violet"><i data-lucide="layers" style="width:18px;height:18px;"></i></span>
+                <h2>Configure Practice Session</h2>
+            </div>
+            <span class="badge badge-strong">No Camera / Untimed</span>
+        </div>
+
+        <div style="display:flex;gap:0.4rem;margin-bottom:1.25rem;background:var(--bg-subtle);padding:0.32rem;border-radius:var(--radius-pill);">
+            <button type="button" class="btn btn-sm mode-tab active" data-mode="topic">Topic-Based</button>
+            <button type="button" class="btn btn-sm mode-tab" data-mode="subject">General Subject</button>
+            <button type="button" class="btn btn-sm mode-tab" data-mode="custom">Custom Multi-Topic</button>
+        </div>
+
+        <div style="display:grid;gap:1rem;">
+            <div>
+                <label style="display:flex;align-items:center;justify-content:space-between;font-weight:600;font-size:0.85rem;margin-bottom:0.4rem;">
+                    <span>Subject</span>
+                    <span id="subjectAccentBadge" class="badge badge-indigo"></span>
+                </label>
+                <select id="practiceSubject" class="form-control">
+                    {% for s in subjects_payload %}
+                    <option value="{{ s.id }}" {% if preselect_subject_id == s.id %}selected{% endif %}>
+                        {{ s.name }} ({{ s.published_questions }} Qs){% if not s.unlocked %} — Free Tier{% endif %}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div id="topicPickerWrap">
+                <label style="display:block;font-weight:600;font-size:0.85rem;margin-bottom:0.4rem;" id="topicPickerLabel">Select Topic</label>
+                <div id="topicPickerList" style="display:grid;gap:0.48rem;"></div>
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.85rem;">
+                <div>
+                    <label style="display:block;font-weight:600;font-size:0.85rem;margin-bottom:0.4rem;">Questions</label>
+                    <select id="practiceCount" class="form-control">
+                        <option value="5">5 questions</option>
+                        <option value="10" selected>10 questions</option>
+                        <option value="20">20 questions</option>
+                        <option value="30">30 questions</option>
+                        <option value="50">50 questions</option>
+                    </select>
+                </div>
+                <div id="difficultyWrap">
+                    <label style="display:block;font-weight:600;font-size:0.85rem;margin-bottom:0.4rem;">Difficulty (Optional)</label>
+                    <select id="practiceDifficulty" class="form-control">
+                        <option value="all">All Levels</option>
+                        <option value="easy">Easy</option>
+                        <option value="medium">Medium</option>
+                        <option value="hard">Hard</option>
+                    </select>
+                </div>
+            </div>
+
+            <div id="practiceErr" class="flash-item flash-error hidden"></div>
+
+            <button type="button" id="startPracticeBtn" class="btn btn-indigo btn-lg" onclick="launchPractice()">
+                Start Practice Session <i data-lucide="play" style="width:16px;height:16px;"></i>
+            </button>
+        </div>
+    </div>
+
+    <div class="surface-card">
+        <div class="card-title-row">
+            <div style="display:flex;align-items:center;gap:0.65rem;">
+                <span class="icon-pod icon-pod-sky"><i data-lucide="history" style="width:18px;height:18px;"></i></span>
+                <h2>Recent Practice History</h2>
+            </div>
+        </div>
+        {% if practice_history %}
+        <div style="display:flex;flex-direction:column;gap:0.65rem;">
+            {% for att in practice_history %}
+            <div style="padding:0.9rem;border:1px solid var(--border-hairline);border-radius:var(--radius-md);background:#FDFCFF;">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:0.5rem;">
+                    <div>
+                        <strong style="font-size:0.91rem;">{{ att.title }}</strong>
+                        <div style="font-size:0.77rem;color:var(--ink-muted);margin-top:0.15rem;">
+                            {{ att.correct_count }}/{{ att.attempted_count }} correct &middot; {{ att.accuracy_pct }}% accuracy
+                        </div>
+                    </div>
+                    <span class="mono badge badge-indigo">{{ att.accuracy_pct }}%</span>
+                </div>
+                <div style="display:flex;gap:0.45rem;margin-top:0.65rem;flex-wrap:wrap;">
+                    <a href="{{ url_for('dashboard.view_result', attempt_id=att.id) }}" class="btn btn-surface btn-sm">Review</a>
+                    <button type="button" class="btn btn-ghost btn-sm" onclick="retryPractice('{{ att.id }}', false)">Retry Set</button>
+                    {% if att.incorrect_count > 0 %}
+                    <button type="button" class="btn btn-ghost btn-sm" onclick="retryPractice('{{ att.id }}', true)">Retry Missed</button>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div style="padding:1.5rem 1rem;text-align:center;background:linear-gradient(135deg,#F4F0FF 0%,#EFF8FF 100%);border-radius:var(--radius-md);border:1px dashed #C4B5FD;">
+            <p style="margin:0;color:var(--ink-secondary);font-size:0.9rem;">Completed practice sessions appear here with 1-click retry for missed questions.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block dashboard_js %}
+<script>
+const SUBJECTS = {{ subjects_payload | tojson }};
+const PRESELECT_TOPIC = {{ preselect_topic_id | tojson }};
+let currentMode = 'topic';
+
+function renderTopics() {
+    const sid = parseInt(document.getElementById('practiceSubject').value, 10);
+    const subj = SUBJECTS.find(s => s.id === sid);
+    const wrap = document.getElementById('topicPickerWrap');
+    const list = document.getElementById('topicPickerList');
+    const badge = document.getElementById('subjectAccentBadge');
+
+    if (badge && subj) {
+        badge.textContent = subj.code + (subj.unlocked ? ' · Unlocked' : ' · Free Tier');
+        badge.style.borderColor = subj.accent_color || 'var(--indigo-500)';
+        badge.style.color = subj.accent_color || 'var(--indigo-700)';
+    }
+
+    if (currentMode === 'subject') {
+        wrap.classList.add('hidden');
+        return;
+    }
+    wrap.classList.remove('hidden');
+    document.getElementById('topicPickerLabel').textContent = currentMode === 'topic' ? 'Select Topic' : 'Select Multiple Topics';
+
+    if (!subj || !subj.topics || !subj.topics.length) {
+        list.innerHTML = '<div style="font-size:0.85rem;color:var(--ink-muted);">No published topics in this subject yet.</div>';
+        return;
+    }
+    const inputType = currentMode === 'topic' ? 'radio' : 'checkbox';
+    list.innerHTML = subj.topics.map((t, i) => {
+        const checked = PRESELECT_TOPIC ? (t.id === PRESELECT_TOPIC) : (currentMode === 'topic' && i === 0);
+        const badgeHtml = t.accuracy_pct !== null
+            ? `<span class="badge badge-${t.status || 'muted'} mono">${t.accuracy_pct}%</span>`
+            : `<span class="mono badge badge-muted">${t.question_count} Qs</span>`;
+        return `
+            <label class="choice-pill" style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;padding:0.65rem 0.85rem;border:1px solid var(--border-hairline);border-radius:11px;cursor:pointer;background:#FFFFFF;">
+                <span style="display:flex;align-items:center;gap:0.55rem;font-size:0.89rem;font-weight:500;">
+                    <input type="${inputType}" name="topic_pick" value="${t.id}" ${checked ? 'checked' : ''} style="accent-color:var(--indigo-600);">
+                    <span>${t.name}</span>
+                </span>
+                ${badgeHtml}
+            </label>
+        `;
+    }).join('');
+}
+
+document.querySelectorAll('.mode-tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+        currentMode = btn.dataset.mode;
+        document.querySelectorAll('.mode-tab').forEach(b => b.classList.toggle('active', b === btn));
+        renderTopics();
+    });
+});
+
+document.getElementById('practiceSubject').addEventListener('change', renderTopics);
+renderTopics();
+
+async function launchPractice() {
+    const errEl = document.getElementById('practiceErr');
+    errEl.classList.add('hidden');
+    const subjectId = parseInt(document.getElementById('practiceSubject').value, 10);
+    const topicIds = Array.from(document.querySelectorAll('input[name="topic_pick"]:checked')).map(el => parseInt(el.value, 10));
+    const count = parseInt(document.getElementById('practiceCount').value, 10);
+    const diff = document.getElementById('practiceDifficulty').value;
+
+    const btn = document.getElementById('startPracticeBtn');
+    btn.disabled = true;
+    try {
+        const res = await fetch('/api/practice/start', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                subject_id: subjectId,
+                mode_variant: currentMode,
+                topic_ids: topicIds,
+                question_count: count,
+                difficulty: diff,
+            }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+            errEl.textContent = data.error || 'Could not start practice session.';
+            errEl.classList.remove('hidden');
+            btn.disabled = false;
+            return;
+        }
+        window.location.href = data.redirect_url;
+    } catch (e) {
+        errEl.textContent = 'Network error starting practice session.';
+        errEl.classList.remove('hidden');
+        btn.disabled = false;
+    }
+}
+
+async function retryPractice(attemptId, missedOnly) {
+    const res = await fetch('/api/practice/start', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ retry_attempt_id: attemptId, missed_only: missedOnly }),
+    });
+    const data = await res.json();
+    if (res.ok && data.redirect_url) {
+        window.location.href = data.redirect_url;
+    } else {
+        showToast(data.error || 'Unable to retry session.', 'error');
+    }
+}
+</script>
+{% endblock %}

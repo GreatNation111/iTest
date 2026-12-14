@@ -1,0 +1,484 @@
+{% extends "omr/base.html" %}
+{% set title = "iTEST — " ~ vm.title %}
+{% block body %}
+{% set ov = vm.overlay %}
+{% set is_warn = (ov == 'warning') %}
+{% set is_off = (ov == 'offline') %}
+{% set is_sheet = (ov == 'sheet') %}
+{% set is_sub = (ov == 'submit') %}
+{% set is_timeup = (ov == 'timeup') %}
+
+{% set qa_ans = [1,2,3,4,6,7,8,10,11,12,13,20,21] %}
+{% set qa_flg = [7,11,9] %}
+
+{% macro timer_pill(t, warn=false, big=false) %}
+<div class="row" data-exam-timer-pill style="gap:8px;height:{{ 44 if big else 40 }}px;padding:0 14px 0 12px;border-radius:999px;background:{{ 'var(--coral)' if warn else 'var(--ink)' }};color:{{ '#fff' if warn else 'var(--paper)' }}">
+  {{ omr_icon('timer', 'width:17px;height:17px;' + ('' if warn else 'color:var(--shade)')) }}
+  <span class="mono" data-exam-timer style="font-size:{{ 19 if big else 17 }}px;font-weight:600;letter-spacing:.02em">{{ t }}</span>
+</div>
+{% endmacro %}
+
+{% macro nav_bubble(i, s=36) %}
+{% set is_cur = (i == 14) %}
+{% set is_a = (i in qa_ans) %}
+{% set is_f = (i in qa_flg) %}
+<span class="bub {{ 'on' if is_a else '' }}" style="--s:{{ s }}px;font-size:{{ 12 if s>30 else 11 }}px;{% if is_cur %}box-shadow:inset 0 0 0 2px var(--ink);background:var(--card);color:var(--ink);{% elif is_f and not is_a %}box-shadow:inset 0 0 0 1.5px var(--coral);color:#B8381A;{% endif %}">
+  {{ i }}{% if is_f %}<i style="position:absolute;top:-2px;right:-2px;width:11px;height:11px;border-radius:50%;background:var(--coral);box-shadow:0 0 0 2px var(--card);z-index:2"></i>{% endif %}
+</span>
+{% endmacro %}
+
+<div aria-live="polite" class="sr-only" id="examTimerLive"></div>
+
+{% if is_timeup %}
+<!-- M-37-exam-timeup (both mobile & desktop full night screen) -->
+<div style="min-height:100vh;background:var(--ink);color:var(--paper);display:flex;flex-direction:column">
+  <div style="max-width:440px;width:100%;margin:0 auto;padding:48px 24px 40px;flex:1;display:flex;flex-direction:column">
+    <div class="mono" style="font-size:88px;font-weight:600;letter-spacing:-.02em;color:var(--shade);line-height:1;margin-top:24px">00:00</div>
+    <div class="d2" style="font-size:42px;margin-top:22px">Time's up.<br>Paper submitted.</div>
+    <p style="color:var(--on-night-2);margin-top:14px">We submitted your {{ vm.submit_answered }} answers at 11:15:00 AM, server time. Nothing was lost.</p>
+    <div style="margin-top:26px;border-radius:22px;background:var(--night-2);padding:16px" class="stack t-sm">
+      <div class="row between"><span style="color:var(--on-night-2)">Submitted</span><span class="mono" style="font-size:13px">Sat 5 Dec, 11:15:00 AM</span></div>
+      <div class="row between"><span style="color:var(--on-night-2)">Answered</span><span class="mono" style="font-size:13px">{{ vm.submit_answered }} of {{ vm.total_questions }}</span></div>
+      <div class="row between"><span style="color:var(--on-night-2)">Reference</span><span class="mono" style="font-size:13px">{{ 'PHY-M2-7F3K-91Q' if vm.qa_mode else vm.timeup_ref }}</span></div>
+    </div>
+    <div style="margin-top:auto;padding-top:32px">
+      <a href="/results/{{ vm.attempt_id }}" class="btn btn-shade btn-lg btn-block">See my result {{ omr_icon('arrow-right') }}</a>
+    </div>
+  </div>
+</div>
+
+{% else %}
+<!-- =================== DESKTOP EXAM (D-33, D-36, D-42) =================== -->
+<div class="comp-desktop">
+  <div style="min-height:100vh;display:flex;flex-direction:column">
+    <div class="row between" style="height:72px;padding:0 32px;border-bottom:1px solid var(--line);background:var(--paper)">
+      <div class="row" style="gap:16px">
+        {{ omr_logo(22) }}
+        <span style="width:1px;height:22px;background:var(--line-2)"></span>
+        <b style="font-weight:600">{{ vm.title }}</b>
+        <span class="t-sm meta">{{ vm.shell.full_name }} · {{ vm.shell.ies_id }}</span>
+      </div>
+      <div class="row" style="gap:12px">
+        <span id="deskOfflinePill" class="pill pill-coral" style="height:36px;padding:0 14px;{{ '' if is_off else 'display:none' }}">{{ omr_icon('wifi-off') }}Offline · saving on this device</span>
+        <span id="deskSavedPill" class="row t-xs meta" style="gap:6px;{{ 'display:none' if is_off else '' }}">{{ omr_icon('cloud-check', 'width:15px;height:15px') }}<span data-save-status>All answers saved</span></span>
+        {% if vm.proctored or is_warn %}
+        <span class="pill pill-white" style="height:36px;padding:0 6px 0 12px">
+          <span style="width:8px;height:8px;border-radius:50%;background:var(--coral)"></span>Monitoring
+          <span style="width:40px;height:26px;border-radius:9px;background:linear-gradient(160deg,#3A3C35,#1C1D1A);position:relative;overflow:hidden">
+            <i style="position:absolute;left:14px;top:5px;width:12px;height:12px;border-radius:50%;background:#6B6D64"></i>
+            <i style="position:absolute;left:8px;top:17px;width:24px;height:14px;border-radius:12px 12px 0 0;background:#6B6D64"></i>
+          </span>
+        </span>
+        {% endif %}
+        {{ timer_pill('04:52' if (vm.qa_mode and is_warn) else vm.timer_display, is_warn, true) }}
+        <button type="button" class="btn btn-ink" onclick="openExamSubmitModal()">Submit exam</button>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 400px;flex:1;min-height:0">
+      <div style="padding:44px 24px 48px;position:relative">
+        {% if is_warn %}
+        <div id="deskWarnToast" style="position:absolute;left:50%;top:18px;transform:translateX(-50%);z-index:5" class="toast">
+          <span class="sq" style="background:var(--coral);color:#fff">{{ omr_icon('app-window', 'width:15px;height:15px') }}</span>
+          You left the exam tab at 10:14:32. It's been logged for review.
+          <button type="button" style="color:var(--shade);margin-left:6px;font-weight:700" onclick="this.parentElement.style.display='none'">OK</button>
+        </div>
+        {% endif %}
+
+        <div style="max-width:700px;margin:{{ '40px' if is_warn else '0' }} auto 0" id="deskExamStage">
+          {% if vm.qa_mode %}
+          <div class="row between"><span class="mono" style="font-size:13px"><b>Question 14</b> <span class="meta">of {{ 60 if is_warn else 50 }}</span></span><span class="t-xs meta">Organic Chemistry · Hydrocarbons</span></div>
+          <div class="track" style="margin-top:12px;height:4px"><i style="width:26%"></i></div>
+          <p style="font-size:26px;line-height:1.42;font-weight:550;letter-spacing:-.014em;margin-top:34px">Which of the following compounds decolourises bromine water rapidly at room temperature?</p>
+          <div class="stack" style="--gap:10px;margin-top:28px">
+            <div class="opt" style="font-size:17px"><span class="bub">A</span>Ethane</div>
+            <div class="opt sel" style="font-size:17px"><span class="bub on">B</span>Ethene</div>
+            <div class="opt" style="font-size:17px"><span class="bub">C</span>Benzene</div>
+            <div class="opt" style="font-size:17px"><span class="bub">D</span>Cyclohexane</div>
+          </div>
+          <div class="row between" style="margin-top:28px">
+            <div class="row" style="gap:8px">
+              <button type="button" class="btn btn-ghost">{{ omr_icon('chevron-left') }}Previous</button>
+              <button type="button" class="btn btn-ghost">{{ omr_icon('flag') }}Flag for review</button>
+            </div>
+            <button type="button" class="btn btn-ink">Next {{ omr_icon('chevron-right') }}</button>
+          </div>
+          {% else %}
+          <div id="liveDeskExamRoot"></div>
+          {% endif %}
+          <div class="row t-xs meta" style="gap:16px;margin-top:22px">
+            <span><span class="kbd" style="margin:0 4px 0 0">A–D</span>choose</span>
+            <span><span class="kbd" style="margin:0 4px 0 0">F</span>flag</span>
+            <span><span class="kbd" style="margin:0 4px 0 0">← →</span>move</span>
+          </div>
+        </div>
+      </div>
+
+      <aside style="border-left:1px solid var(--line);padding:28px 30px;background:var(--card)">
+        <div class="row between"><b>Answer sheet</b><span class="mono t-xs meta" id="deskAnsCount">{{ vm.answered_count }} / {{ 60 if (vm.qa_mode and is_warn) else vm.total_questions }}</span></div>
+        <div style="margin-top:12px" class="row t-xs muted" id="deskLegend" style="gap:14px;flex-wrap:wrap">
+          <span class="row" style="gap:6px;margin-right:10px"><span class="bub on" style="--s:12px"></span>Answered <span data-cnt-ans>{{ vm.answered_count }}</span></span>
+          <span class="row" style="gap:6px;margin-right:10px"><span class="bub" style="--s:12px"></span>Not answered <span data-cnt-unans>{{ vm.unanswered_count }}</span></span>
+          <span class="row" style="gap:6px"><span style="width:10px;height:10px;border-radius:50%;background:var(--coral)"></span>Flagged <span data-cnt-flg>{{ vm.flagged_count }}</span></span>
+        </div>
+        <div style="position:relative;margin-top:18px;padding-left:14px">
+          <div style="position:absolute;left:0;top:4px;bottom:4px;display:flex;flex-direction:column;justify-content:space-between">
+            {% for _ in range(12) %}<i style="display:block;width:7px;height:3px;background:rgba(20,21,18,.22)"></i>{% endfor %}
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(8,1fr);gap:10px 6px;justify-items:center" id="deskNavGrid">
+            {% if vm.qa_mode %}
+              {% for i in range(1, (61 if is_warn else 51)) %}{{ nav_bubble(i, 36) }}{% endfor %}
+            {% endif %}
+          </div>
+        </div>
+        <div id="deskOfflineCard" style="margin-top:20px;padding:14px;border-radius:18px;background:var(--coral-3);color:#8F2A0E;{{ '' if is_off else 'display:none' }}" class="t-sm"><b>You're offline.</b> Keep answering. 3 answers are waiting to sync. The clock keeps running on our server.</div>
+        <div id="deskOnlineCard" style="margin-top:22px;padding:14px;border-radius:18px;background:var(--paper);{{ 'display:none' if is_off else '' }}" class="t-sm muted">Time is kept on our server. Closing this tab won't stop the clock.</div>
+      </aside>
+    </div>
+  </div>
+</div>
+
+<!-- =================== MOBILE EXAM (M-33, M-34, M-35, M-36, M-42) =================== -->
+<div class="comp-mobile">
+  <div class="omr-mobile-shell" style="min-height:100vh;padding-bottom:100px">
+    <div class="row between" style="padding:6px 20px 0;height:52px;{{ 'opacity:.35' if (is_sheet or is_sub or is_warn) else '' }}">
+      <button type="button" class="icon-btn flat" style="width:40px;height:40px" aria-label="Exam menu" onclick="openExamSubmitModal()">{{ omr_icon('pause') }}</button>
+      {{ timer_pill('41:07' if (vm.qa_mode and is_off) else ('36:12' if (vm.qa_mode and is_warn) else vm.timer_display), false, false) }}
+      <button type="button" class="icon-btn flat" style="width:40px;height:40px" aria-label="More" onclick="openExamSheet()">{{ omr_icon('ellipsis') }}</button>
+    </div>
+
+    {% if is_off %}
+    <div id="mobOfflineBanner" style="margin:10px 16px 0;padding:14px 16px;border-radius:20px;background:var(--ink);color:var(--paper);display:flex;gap:12px;align-items:flex-start">
+      <span class="sq" style="width:34px;height:34px;border-radius:50%;background:var(--coral);color:#fff">{{ omr_icon('wifi-off', 'width:17px;height:17px') }}</span>
+      <div style="flex:1"><b class="t-sm">You're offline. Keep going.</b><div class="t-xs" style="color:var(--on-night-2);margin-top:3px">3 answers are safe on this phone and will sync when you reconnect. The clock is still running on our server.</div></div>
+    </div>
+    {% endif %}
+
+    {% if not is_sheet and not is_sub and not is_warn %}
+    <div class="m-body" style="padding-top:{{ 20 if is_off else 12 }}px">
+      {% if vm.qa_mode %}
+        {% if is_off %}
+        <div class="row between"><span class="mono t-sm"><b>Question 23</b> <span class="meta">of 50</span></span><span class="row t-xs" style="gap:5px;color:#B8381A">{{ omr_icon('cloud-off', 'width:14px;height:14px') }}Saved on device</span></div>
+        <div class="track" style="margin-top:10px;height:4px"><i style="width:46%"></i></div>
+        <p style="font-size:21px;line-height:1.42;font-weight:550;letter-spacing:-.012em;margin-top:24px">A body moving in a circle of radius 2.0 m at a constant speed of 4.0 m s<sup>−1</sup> has a centripetal acceleration of</p>
+        <div class="stack" style="--gap:10px;margin-top:20px">
+          <div class="opt"><span class="bub">A</span><span>2.0 m s<sup>−2</sup></span></div>
+          <div class="opt"><span class="bub">B</span><span>4.0 m s<sup>−2</sup></span></div>
+          <div class="opt sel"><span class="bub on">C</span><span>8.0 m s<sup>−2</sup></span></div>
+          <div class="opt"><span class="bub">D</span><span>16 m s<sup>−2</sup></span></div>
+        </div>
+        {% else %}
+        <div class="row between"><span class="mono t-sm"><b>Question 14</b> <span class="meta">of 50</span></span><span class="row t-xs meta" style="gap:5px">{{ omr_icon('cloud-check', 'width:14px;height:14px') }}Saved 2s ago</span></div>
+        <div class="track" style="margin-top:10px;height:4px"><i style="width:26%"></i></div>
+        <p style="font-size:21px;line-height:1.42;font-weight:550;letter-spacing:-.012em;margin-top:26px">Which of the following compounds decolourises bromine water rapidly at room temperature?</p>
+        <div class="stack" style="--gap:10px;margin-top:22px">
+          <div class="opt"><span class="bub">A</span>Ethane</div>
+          <div class="opt sel"><span class="bub on">B</span>Ethene</div>
+          <div class="opt"><span class="bub">C</span>Benzene</div>
+          <div class="opt"><span class="bub">D</span>Cyclohexane</div>
+        </div>
+        <div class="row" style="gap:8px;margin-top:16px">
+          <button type="button" class="pill pill-line" style="height:36px">{{ omr_icon('flag') }}Flag for review</button>
+          <button type="button" class="pill" style="height:36px;background:transparent;color:var(--ink-3)">Clear answer</button>
+        </div>
+        {% endif %}
+      {% else %}
+      <div id="liveMobExamRoot"></div>
+      {% endif %}
+    </div>
+
+    <div style="position:fixed;left:0;right:0;bottom:0;padding:12px 16px 28px;background:var(--paper);border-top:1px solid var(--line);z-index:9">
+      <div class="row" style="gap:8px">
+        <button type="button" class="icon-btn" style="width:52px;height:52px" aria-label="Previous" onclick="examNav(-1)">{{ omr_icon('chevron-left') }}</button>
+        <button type="button" class="btn btn-white" style="flex:1;height:52px;justify-content:space-between;padding:0 14px" onclick="openExamSheet()">
+          <span class="row" style="gap:8px">{{ omr_icon('grid-3x3', 'width:17px;height:17px') }}Answer sheet</span>
+          <span class="mono t-xs muted" id="mobSheetSummary">{{ '22/50' if (vm.qa_mode and is_off) else (vm.answered_count ~ '/' ~ vm.total_questions ~ ' · ' ~ vm.flagged_count) }}{% if not (vm.qa_mode and is_off) %}{{ omr_icon('flag', 'width:11px;height:11px;display:inline;color:var(--coral);vertical-align:-1px;margin-left:2px') }}{% endif %}</span>
+        </button>
+        <button type="button" class="btn btn-ink" style="width:52px;height:52px;padding:0" aria-label="Next" onclick="examNav(1)">{{ omr_icon('chevron-right') }}</button>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- M-42-proctor-warning modal -->
+    {% if is_warn %}
+    <div class="scrim" style="position:fixed;inset:0;background:rgba(20,21,18,.55);z-index:40"></div>
+    <div style="position:fixed;left:16px;right:16px;top:180px;z-index:50;background:var(--paper);border-radius:32px;padding:24px">
+      <div class="row between">
+        <span class="sq" style="width:48px;height:48px;border-radius:16px;background:var(--coral-3);color:#B8381A">{{ omr_icon('users', 'width:22px;height:22px') }}</span>
+        <span class="mono t-xs meta">10:41:08 AM</span>
+      </div>
+      <h2 class="d2" style="font-size:28px;margin-top:16px">We saw a second face.</h2>
+      <p class="muted t-sm" style="margin-top:8px">If someone came into the room, that's okay. Make sure only you are in view. This moment is noted for a person to review, not marked as cheating.</p>
+      <div style="margin-top:16px;padding:12px;border-radius:16px;background:var(--card);box-shadow:var(--e1)" class="row t-sm">
+        <span style="flex:1" class="muted">Notices this exam</span>
+        <span class="row" style="gap:4px"><span class="bub bad" style="--s:14px"></span><span class="bub" style="--s:14px"></span><span class="bub" style="--s:14px"></span></span>
+      </div>
+      <a href="/exam/{{ vm.attempt_id }}" class="btn btn-ink btn-lg btn-block" style="margin-top:16px">Back to question 31</a>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Answer Sheet Bottom Sheet (M-34-exam-sheet) -->
+<div id="examAnswerSheet" class="omr-sheet-wrap {{ 'is-open' if is_sheet else '' }}" role="dialog" aria-modal="true" aria-label="Answer sheet">
+  <div class="scrim" onclick="closeExamSheet()"></div>
+  <div class="sheet" style="padding-bottom:36px">
+    <div class="grab"></div>
+    <div class="row between">
+      <div><div class="eyebrow">{{ vm.title }}</div><h2 class="d2" style="font-size:28px;margin-top:6px">Answer sheet</h2></div>
+      {{ timer_pill(vm.timer_display, false, false) }}
+    </div>
+    <div style="margin-top:14px" class="row t-xs muted" style="gap:14px;flex-wrap:wrap">
+      <span class="row" style="gap:6px;margin-right:10px"><span class="bub on" style="--s:12px"></span>Answered <span data-cnt-ans>{{ vm.answered_count }}</span></span>
+      <span class="row" style="gap:6px;margin-right:10px"><span class="bub" style="--s:12px"></span>Not answered <span data-cnt-unans>{{ vm.unanswered_count }}</span></span>
+      <span class="row" style="gap:6px"><span style="width:10px;height:10px;border-radius:50%;background:var(--coral)"></span>Flagged <span data-cnt-flg>{{ vm.flagged_count }}</span></span>
+    </div>
+    <div style="position:relative;margin-top:16px;padding:16px 14px;border-radius:24px;background:var(--card);box-shadow:var(--e1)">
+      <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:9px 8px;justify-items:center" id="mobNavGrid">
+        {% if vm.qa_mode %}
+          {% for i in range(1, 51) %}{{ nav_bubble(i, 36) }}{% endfor %}
+        {% endif %}
+      </div>
+    </div>
+    <div class="row" style="gap:8px;margin-top:16px">
+      <button type="button" class="btn btn-ghost" style="flex:1" onclick="toggleFlaggedFilter()">{{ omr_icon('flag', 'color:var(--coral)') }}Flagged only</button>
+      <button type="button" class="btn btn-ink" style="flex:1" onclick="closeExamSheet();openExamSubmitModal()">Submit exam</button>
+    </div>
+  </div>
+</div>
+
+<!-- Submit Confirmation Sheet / Modal (M-35-exam-submit) -->
+<div id="examSubmitSheet" class="omr-sheet-wrap {{ 'is-open' if is_sub else '' }}" role="dialog" aria-modal="true" aria-label="Submit your paper">
+  <div class="scrim" onclick="closeExamSubmitModal()"></div>
+  <div class="sheet" style="max-width:480px;margin:0 auto">
+    <div class="grab"></div>
+    <div class="sq" style="width:52px;height:52px;border-radius:16px;background:var(--shade)">{{ omr_icon('send', 'width:22px;height:22px') }}</div>
+    <h2 class="d2" style="font-size:30px;margin-top:18px">Submit your paper?</h2>
+    <p class="muted" style="margin-top:8px">You still have <span id="subMinsLeft">58</span> minutes. Once you submit, answers can't be changed.</p>
+    <div class="panel" style="margin-top:18px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
+      <div class="card" style="padding:12px;border-radius:18px"><div class="kicker-num num" style="font-size:30px" id="subAnsNum">{{ 44 if vm.qa_mode else vm.answered_count }}</div><div class="t-xs meta" style="margin-top:2px">answered</div></div>
+      <div class="card" style="padding:12px;border-radius:18px"><div class="kicker-num num" style="font-size:30px;color:#C2401C" id="subUnansNum">{{ 6 if vm.qa_mode else vm.unanswered_count }}</div><div class="t-xs meta" style="margin-top:2px">not answered</div></div>
+      <div class="card" style="padding:12px;border-radius:18px"><div class="kicker-num num" style="font-size:30px;color:#C2401C" id="subFlgNum">{{ 3 if vm.qa_mode else vm.flagged_count }}</div><div class="t-xs meta" style="margin-top:2px">flagged</div></div>
+    </div>
+    <div class="row" style="gap:6px;margin-top:14px;flex-wrap:wrap" id="subMissingList">
+      <span class="t-xs meta" style="margin-right:4px">Not answered:</span>
+      {% for n in [5,9,27,33,41,48] %}<span class="bub" style="--s:28px;font-size:11px">{{ n }}</span>{% endfor %}
+    </div>
+    <div class="row" style="gap:8px;margin-top:22px">
+      <button type="button" class="btn btn-ghost btn-lg" style="flex:1" onclick="closeExamSubmitModal()">Go back</button>
+      <button type="button" class="btn btn-ink btn-lg" style="flex:1" onclick="confirmExamSubmit()">Submit now</button>
+    </div>
+  </div>
+</div>
+
+<script>
+function openExamSheet() { document.getElementById('examAnswerSheet')?.classList.add('is-open'); }
+function closeExamSheet() { document.getElementById('examAnswerSheet')?.classList.remove('is-open'); }
+function openExamSubmitModal() { document.getElementById('examSubmitSheet')?.classList.add('is-open'); }
+function closeExamSubmitModal() { document.getElementById('examSubmitSheet')?.classList.remove('is-open'); }
+function toggleFlaggedFilter() {}
+function examNav() {}
+function confirmExamSubmit() { window.location.href = '/results/{{ vm.attempt_id }}'; }
+</script>
+
+{% if not vm.qa_mode %}
+<script>
+(function() {
+  const ATTEMPT_ID = {{ vm.attempt_id | tojson }};
+  const QUESTIONS = {{ vm.questions | tojson }};
+  const CSRF = document.querySelector('meta[name="csrf-token"]')?.content || '';
+  const LS_KEY = 'itest_exam_' + ATTEMPT_ID;
+  const savedLocal = JSON.parse(localStorage.getItem(LS_KEY) || '{}');
+  const state = {
+    idx: savedLocal.idx || 0,
+    answers: Object.assign({}, {{ vm.draft_answers | tojson }}, savedLocal.answers || {}),
+    flagged: new Set(savedLocal.flagged || {{ vm.flagged | tojson }}),
+    remaining: {{ vm.duration_seconds | tojson }},
+    flaggedOnly: false
+  };
+
+  function persistLocal() {
+    localStorage.setItem(LS_KEY, JSON.stringify({ idx: state.idx, answers: state.answers, flagged: Array.from(state.flagged) }));
+  }
+  function esc(s) { return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+  async function saveToServer() {
+    persistLocal();
+    if (!navigator.onLine) {
+      document.getElementById('deskOfflinePill')?.style.setProperty('display', '');
+      document.getElementById('deskSavedPill')?.style.setProperty('display', 'none');
+      return;
+    }
+    try {
+      const res = await fetch('/api/sessions/' + ATTEMPT_ID + '/save-answer', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
+        body: JSON.stringify({ draft_answers: state.answers, flagged_questions: Array.from(state.flagged) })
+      });
+      if (res.ok) {
+        document.querySelectorAll('[data-save-status]').forEach(el => el.textContent = 'All answers saved');
+      }
+    } catch (_) {}
+  }
+
+  function renderNav() {
+    const ansCnt = QUESTIONS.filter(q => state.answers[String(q.id)]).length;
+    const unansCnt = Math.max(0, QUESTIONS.length - ansCnt);
+    const flgCnt = state.flagged.size;
+    document.querySelectorAll('[data-cnt-ans]').forEach(el => el.textContent = ansCnt);
+    document.querySelectorAll('[data-cnt-unans]').forEach(el => el.textContent = unansCnt);
+    document.querySelectorAll('[data-cnt-flg]').forEach(el => el.textContent = flgCnt);
+    const deskCnt = document.getElementById('deskAnsCount');
+    if (deskCnt) deskCnt.textContent = `${ansCnt} / ${QUESTIONS.length}`;
+    const mobSum = document.getElementById('mobSheetSummary');
+    if (mobSum) mobSum.textContent = `${ansCnt}/${QUESTIONS.length} · ${flgCnt}`;
+    const subA = document.getElementById('subAnsNum'), subU = document.getElementById('subUnansNum'), subF = document.getElementById('subFlgNum');
+    if (subA) subA.textContent = ansCnt;
+    if (subU) subU.textContent = unansCnt;
+    if (subF) subF.textContent = flgCnt;
+
+    const html = QUESTIONS.map((q, i) => {
+      const qid = String(q.id);
+      const isA = !!state.answers[qid];
+      const isF = state.flagged.has(qid);
+      if (state.flaggedOnly && !isF) return '';
+      const isC = i === state.idx;
+      const st = isC ? 'box-shadow:inset 0 0 0 2px var(--ink);background:var(--card);color:var(--ink);' : (isF && !isA ? 'box-shadow:inset 0 0 0 1.5px var(--coral);color:#B8381A;' : '');
+      const dot = isF ? '<i style="position:absolute;top:-2px;right:-2px;width:11px;height:11px;border-radius:50%;background:var(--coral);box-shadow:0 0 0 2px var(--card);z-index:2"></i>' : '';
+      return `<button type="button" class="bub ${isA ? 'on' : ''}" data-qjump="${i}" style="--s:36px;font-size:12px;cursor:pointer;${st}">${i+1}${dot}</button>`;
+    }).join('');
+    ['deskNavGrid','mobNavGrid'].forEach(id => {
+      const g = document.getElementById(id);
+      if (g) {
+        g.innerHTML = html;
+        g.querySelectorAll('[data-qjump]').forEach(b => b.addEventListener('click', () => {
+          state.idx = parseInt(b.getAttribute('data-qjump'), 10);
+          closeExamSheet();
+          render();
+        }));
+      }
+    });
+  }
+
+  function render() {
+    const q = QUESTIONS[state.idx];
+    if (!q) return;
+    const qid = String(q.id);
+    const chosen = state.answers[qid] || '';
+    const isFlg = state.flagged.has(qid);
+    const pct = Math.round(((state.idx + 1) / Math.max(1, QUESTIONS.length)) * 100);
+    const optsHtml = (q.options || []).map((o, i) => {
+      const letter = o.key || ['A','B','C','D','E'][i] || String(i+1);
+      const val = String(o.id || o.key || letter);
+      const sel = chosen && (chosen.toLowerCase() === val.toLowerCase() || chosen.toLowerCase() === letter.toLowerCase());
+      return `<button type="button" class="opt ${sel ? 'sel' : ''}" data-epick="${esc(val)}" style="font-size:17px"><span class="bub ${sel ? 'on' : ''}">${esc(letter)}</span><span>${esc(o.text || o.label || '')}</span></button>`;
+    }).join('');
+
+    const html = `
+      <div class="row between"><span class="mono" style="font-size:13px"><b>Question ${state.idx + 1}</b> <span class="meta">of ${QUESTIONS.length}</span></span><span class="t-xs meta">${esc(q.topic_name || '')}</span></div>
+      <div class="track" style="margin-top:12px;height:4px"><i style="width:${pct}%"></i></div>
+      <p style="font-size:24px;line-height:1.42;font-weight:550;letter-spacing:-.014em;margin-top:28px">${esc(q.question_text || q.text || '')}</p>
+      <div class="stack" style="--gap:10px;margin-top:24px">${optsHtml}</div>
+      <div class="row between" style="margin-top:26px">
+        <div class="row" style="gap:8px">
+          <button type="button" class="btn btn-ghost" onclick="examNav(-1)" ${state.idx === 0 ? 'disabled' : ''}>Previous</button>
+          <button type="button" class="btn btn-ghost" onclick="toggleExamFlag()">${isFlg ? 'Flagged' : 'Flag for review'}</button>
+        </div>
+        <button type="button" class="btn btn-ink" onclick="examNav(1)">${state.idx < QUESTIONS.length - 1 ? 'Next' : 'Review & submit'}</button>
+      </div>`;
+
+    ['liveDeskExamRoot','liveMobExamRoot'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.innerHTML = html;
+    });
+    document.querySelectorAll('[data-epick]').forEach(b => b.addEventListener('click', () => {
+      state.answers[qid] = b.getAttribute('data-epick');
+      render();
+      saveToServer();
+    }));
+    renderNav();
+  }
+
+  window.examNav = function(delta) {
+    const next = state.idx + delta;
+    if (next >= QUESTIONS.length) { openExamSubmitModal(); return; }
+    if (next >= 0) { state.idx = next; persistLocal(); render(); }
+  };
+  window.toggleExamFlag = function() {
+    const q = QUESTIONS[state.idx];
+    if (!q) return;
+    const qid = String(q.id);
+    if (state.flagged.has(qid)) state.flagged.delete(qid); else state.flagged.add(qid);
+    render();
+    saveToServer();
+  };
+  window.toggleFlaggedFilter = function() { state.flaggedOnly = !state.flaggedOnly; renderNav(); };
+  window.confirmExamSubmit = async function() {
+    try {
+      const res = await fetch('/api/sessions/' + ATTEMPT_ID + '/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
+        body: JSON.stringify({ answers: state.answers, flagged_questions: Array.from(state.flagged) })
+      });
+      localStorage.removeItem(LS_KEY);
+      if (res.ok) { window.location.href = '/results/' + ATTEMPT_ID; return; }
+    } catch (_) {}
+    window.location.href = '/results/' + ATTEMPT_ID;
+  };
+
+  // Keyboard shortcuts: A-D, F, Left/Right arrows (handoff section 7)
+  document.addEventListener('keydown', e => {
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+    const k = e.key.toLowerCase();
+    if (['a','b','c','d'].includes(k)) {
+      const q = QUESTIONS[state.idx];
+      const o = (q && q.options || [])[['a','b','c','d'].indexOf(k)];
+      if (o) { state.answers[String(q.id)] = String(o.id || o.key || k.toUpperCase()); render(); saveToServer(); }
+    } else if (k === 'f') {
+      toggleExamFlag();
+    } else if (e.key === 'ArrowRight') {
+      examNav(1);
+    } else if (e.key === 'ArrowLeft') {
+      examNav(-1);
+    }
+  });
+
+  // Countdown with polite aria-live announcements at 10:00, 5:00, 1:00 only
+  const liveEl = document.getElementById('examTimerLive');
+  setInterval(() => {
+    if (state.remaining <= 0) return;
+    state.remaining -= 1;
+    const mm = String(Math.floor(state.remaining / 60)).padStart(2, '0');
+    const ss = String(state.remaining % 60).padStart(2, '0');
+    document.querySelectorAll('[data-exam-timer]').forEach(el => el.textContent = `${mm}:${ss}`);
+    const subM = document.getElementById('subMinsLeft');
+    if (subM) subM.textContent = Math.ceil(state.remaining / 60);
+    if (state.remaining === 600 && liveEl) liveEl.textContent = '10 minutes remaining.';
+    if (state.remaining === 300 && liveEl) liveEl.textContent = '5 minutes remaining.';
+    if (state.remaining === 60 && liveEl) liveEl.textContent = '1 minute remaining.';
+    if (state.remaining <= 300) {
+      document.querySelectorAll('[data-exam-timer-pill]').forEach(p => { p.style.background = 'var(--coral)'; p.style.color = '#fff'; });
+    }
+    if (state.remaining === 0) confirmExamSubmit();
+  }, 1000);
+
+  window.addEventListener('offline', () => {
+    document.getElementById('deskOfflinePill')?.style.setProperty('display', '');
+    document.getElementById('deskSavedPill')?.style.setProperty('display', 'none');
+    document.getElementById('deskOfflineCard')?.style.setProperty('display', '');
+    document.getElementById('deskOnlineCard')?.style.setProperty('display', 'none');
+  });
+  window.addEventListener('online', () => {
+    document.getElementById('deskOfflinePill')?.style.setProperty('display', 'none');
+    document.getElementById('deskSavedPill')?.style.setProperty('display', '');
+    document.getElementById('deskOfflineCard')?.style.setProperty('display', 'none');
+    document.getElementById('deskOnlineCard')?.style.setProperty('display', '');
+    saveToServer();
+  });
+
+  render();
+})();
+</script>
+{% endif %}
+{% endif %}
+{% endblock %}

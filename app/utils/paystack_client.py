@@ -65,16 +65,18 @@ def get_plan(plan_code: str) -> dict:
     return _request("GET", f"/plan/{plan_code}")
 
 
-def initialize_transaction(email: str, amount_kobo: int, plan_code: str, callback_url: str, metadata: dict) -> dict:
+def initialize_transaction(email: str, amount_kobo: int, plan_code: str | None, callback_url: str, metadata: dict) -> dict:
     """Starts a checkout. Returns data including `authorization_url` (redirect
     the user here) and `reference` (used to verify the result later)."""
-    return _request("POST", "/transaction/initialize", json={
+    body = {
         "email": email,
         "amount": amount_kobo,
-        "plan": plan_code,
         "callback_url": callback_url,
         "metadata": metadata,
-    })
+    }
+    if plan_code:
+        body["plan"] = plan_code
+    return _request("POST", "/transaction/initialize", json=body)
 
 
 def verify_transaction(reference: str) -> dict:

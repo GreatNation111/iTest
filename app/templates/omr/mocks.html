@@ -1,0 +1,171 @@
+{% extends "omr/base.html" %}
+{% from "omr/_macros.html" import desktop_sidebar, desktop_topbar, mobile_tabbar %}
+{% set title = "iTEST — Mock Exams" %}
+{% block body %}
+{% set sh = vm.shell %}
+
+<!-- =================== DESKTOP MOCKS (D-30-mocks) =================== -->
+<div class="comp-desktop">
+  <div class="omr-desk-shell">
+    {{ desktop_sidebar(sh, active='mocks') }}
+    <div class="omr-desk-main">
+      {{ desktop_topbar(sh) }}
+      <main class="main">
+        <div class="row between" style="align-items:flex-end;margin-top:6px">
+          <div>
+            <div class="eyebrow">{{ sh.cat_code }} · {{ sh.session_name }}</div>
+            <h1 class="d2" style="font-size:52px;margin-top:10px">Mock exams</h1>
+          </div>
+          <div class="seg" style="width:420px">
+            <button type="button" class="on">Available · {{ vm.avail_cnt }}</button>
+            <button type="button">Upcoming · {{ vm.upcoming_cnt }}</button>
+            <button type="button">Done · {{ vm.done_cnt }}</button>
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:16px;margin-top:26px">
+          {% if vm.featured %}
+          {% set f = vm.featured %}
+          <div style="border-radius:30px;background:var(--ink);color:var(--paper);padding:26px;position:relative;overflow:hidden;grid-row:span 2">
+            <div style="position:absolute;right:-20px;bottom:-60px;font-family:var(--display);font-weight:800;font-size:240px;letter-spacing:-.06em;color:rgba(244,242,236,.05);line-height:1">03</div>
+            <div class="row" style="gap:6px">
+              <span class="pill pill-mono pill-shade" style="height:22px;font-size:10px;padding:0 8px">{{ f.subject }}</span>
+              {% if f.proctored %}<span class="pill pill-mono" style="height:22px;font-size:10px;padding:0 8px;background:transparent;color:var(--paper);box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)">Proctored</span>{% endif %}
+            </div>
+            <div class="d2" style="font-size:44px;margin-top:20px">{{ f.title_html|safe }}</div>
+            <div class="row" style="gap:28px;margin-top:26px">
+              <div><div class="kicker-num num" style="font-size:40px">{{ f.questions }}</div><div class="t-xs" style="color:var(--on-night-2);margin-top:4px">questions</div></div>
+              <div><div class="kicker-num num" style="font-size:40px">{{ f.hours_label }}</div><div class="t-xs" style="color:var(--on-night-2);margin-top:4px">hours</div></div>
+              <div><div class="kicker-num num" style="font-size:40px">{{ f.pass_pct }}</div><div class="t-xs" style="color:var(--on-night-2);margin-top:4px">pass mark</div></div>
+            </div>
+            <p class="t-sm" style="color:var(--on-night-2);margin-top:26px;max-width:380px">{{ f.desc }}</p>
+            <div class="row" style="gap:10px;margin-top:26px;position:relative">
+              <a href="{{ '/mocks/' ~ f.id ~ '/proctoring' if f.proctored else '/mocks/' ~ f.id ~ '/instructions' }}" class="btn btn-shade btn-lg">View instructions {{ omr_icon('arrow-right') }}</a>
+              <span class="t-xs" style="color:var(--on-night-2)">{{ f.open_note }}</span>
+            </div>
+          </div>
+          {% endif %}
+
+          {% for c in vm.cards %}
+          <div style="border-radius:26px;padding:18px;background:var(--card);color:var(--ink);box-shadow:var(--e1)">
+            <div class="row" style="gap:6px;flex-wrap:wrap">
+              <span class="pill pill-mono" style="height:22px;font-size:10px;padding:0 8px">{{ c.subject }}</span>
+              {% if c.in_progress %}<span class="pill pill-mono pill-coral" style="height:22px;font-size:10px;padding:0 8px">In progress</span>{% endif %}
+            </div>
+            <div class="d3" style="font-size:22px;margin-top:12px">{{ c.title }}</div>
+            <div class="row t-sm" style="gap:14px;margin-top:8px;color:var(--ink-2)">
+              <span class="row" style="gap:5px">{{ omr_icon('list-checks', 'width:15px;height:15px') }}{{ c.qs }}</span>
+              <span class="row" style="gap:5px">{{ omr_icon('timer', 'width:15px;height:15px') }}{{ c.dur }}</span>
+              {% if c.pass_pct %}<span class="row" style="gap:5px">{{ omr_icon('target', 'width:15px;height:15px') }}{{ c.pass_pct }}</span>{% endif %}
+            </div>
+            <div style="margin-top:16px">
+              {% if c.in_progress %}
+              <div class="track"><i style="width:{{ c.pct }}%"></i></div>
+              <div class="row between" style="margin-top:10px">
+                <span class="t-xs meta">{{ c.prog_desk }}</span>
+                <a href="/exam/{{ c.attempt_id }}" class="btn btn-ink btn-sm">Resume</a>
+              </div>
+              {% else %}
+              <a href="/mocks/{{ c.id }}/instructions" class="btn {{ 'btn-ghost' if c.cta_style=='ghost' else 'btn-ink' }} btn-sm">View instructions</a>
+              {% endif %}
+            </div>
+          </div>
+          {% endfor %}
+
+          {% if vm.upcoming %}
+          <div style="border-radius:26px;padding:18px;box-shadow:inset 0 0 0 1.5px var(--line-2);border:0;background:repeating-linear-gradient(-45deg,transparent 0 10px,rgba(20,21,18,.025) 10px 20px)">
+            <div class="row" style="gap:6px"><span class="pill pill-mono pill-line" style="height:22px;font-size:10px;padding:0 8px">Upcoming</span></div>
+            <div class="d3" style="font-size:22px;margin-top:12px">{{ vm.upcoming.title }}</div>
+            <div class="t-sm muted" style="margin-top:8px">{{ vm.upcoming.note }}</div>
+            <button type="button" class="btn btn-soft btn-sm" style="margin-top:16px" onclick="window.omrToast && omrToast('Reminder set')">{{ omr_icon('bell') }}Remind me</button>
+          </div>
+          {% endif %}
+        </div>
+
+        <div class="row between" style="margin-top:30px"><h2 class="d3" style="font-size:22px">Recent results</h2><a href="/history" class="t-sm muted">All {{ vm.done_cnt }}</a></div>
+        <div class="card" style="margin-top:12px;padding:4px 20px">
+          {% for r in vm.recent_results %}
+          <a href="/results/{{ r.id }}" class="lrow">
+            <div class="sq ink">{{ omr_icon('timer') }}</div>
+            <div style="flex:1"><b style="font-weight:600">{{ r.title }}</b><div class="t-xs meta">{{ r.meta }}</div></div>
+            <span class="band muted" style="margin-right:20px"><span class="meter {{ r.band }}"></span>{{ r.band_label }}</span>
+            <div class="d3 num" style="font-size:22px;width:60px;text-align:right">{{ r.score }}</div>
+            {{ omr_icon('chevron-right', 'color:var(--ink-3);margin-left:12px') }}
+          </a>
+          {% else %}
+          <div class="t-sm muted" style="padding:16px 0">No completed mock exams yet.</div>
+          {% endfor %}
+        </div>
+      </main>
+    </div>
+  </div>
+</div>
+
+<!-- =================== MOBILE MOCKS (M-30-mocks) =================== -->
+<div class="comp-mobile">
+  <div class="omr-mobile-shell">
+    <div class="m-top">
+      <span></span>
+      <div class="row" style="gap:8px">
+        <a href="/history" class="icon-btn" aria-label="History">{{ omr_icon('history') }}</a>
+        <a href="/account" class="avatar sm" style="width:40px;height:40px">{{ sh.initials }}</a>
+      </div>
+    </div>
+    <h1 class="m-title" style="font-size:40px">Mock exams</h1>
+    <p class="muted" style="padding:8px 20px 0">Full papers under real time pressure. Marked when you submit.</p>
+
+    <div class="m-body" style="margin-top:18px">
+      <div class="seg">
+        <button type="button" class="on">Available · {{ vm.avail_cnt }}</button>
+        <button type="button">Upcoming · {{ vm.upcoming_cnt }}</button>
+        <button type="button">Done · {{ vm.done_cnt }}</button>
+      </div>
+      <div class="stack" style="--gap:10px;margin-top:16px">
+        {% if vm.featured %}
+        {% set f = vm.featured %}
+        <div style="border-radius:26px;padding:18px;background:var(--ink);color:var(--paper)">
+          <div class="row" style="gap:6px;flex-wrap:wrap">
+            <span class="pill pill-mono pill-shade" style="height:22px;font-size:10px;padding:0 8px">{{ f.subject }}</span>
+            {% if f.proctored %}<span class="pill pill-mono pill-line" style="height:22px;font-size:10px;padding:0 8px;color:var(--paper);box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)">Proctored</span>{% endif %}
+          </div>
+          <div class="d3" style="font-size:22px;margin-top:12px">{{ f.title_flat }}</div>
+          <div class="row t-sm" style="gap:14px;margin-top:8px;color:var(--on-night-2)">
+            <span class="row" style="gap:5px">{{ omr_icon('list-checks', 'width:15px;height:15px') }}{{ f.questions }} Qs</span>
+            <span class="row" style="gap:5px">{{ omr_icon('timer', 'width:15px;height:15px') }}{{ f.dur_label }}</span>
+            <span class="row" style="gap:5px">{{ omr_icon('target', 'width:15px;height:15px') }}Pass {{ f.pass_pct }}</span>
+          </div>
+          {% if f.proctored %}<div class="t-xs" style="margin-top:10px;color:var(--on-night-2)">Camera on. Uses face and tab checks. You'll see the rules first.</div>{% endif %}
+          <div style="margin-top:16px"><a href="{{ '/mocks/' ~ f.id ~ '/proctoring' if f.proctored else '/mocks/' ~ f.id ~ '/instructions' }}" class="btn btn-shade btn-block">View instructions {{ omr_icon('arrow-right') }}</a></div>
+        </div>
+        {% endif %}
+
+        {% for c in vm.cards if not c.desk_only %}
+        <div style="border-radius:26px;padding:18px;background:var(--card);color:var(--ink);box-shadow:var(--e1)">
+          <div class="row" style="gap:6px;flex-wrap:wrap">
+            <span class="pill pill-mono" style="height:22px;font-size:10px;padding:0 8px">{{ c.subject }}</span>
+            {% if c.in_progress %}<span class="pill pill-mono pill-coral" style="height:22px;font-size:10px;padding:0 8px">In progress</span>{% endif %}
+          </div>
+          <div class="d3" style="font-size:22px;margin-top:12px">{{ c.title }}</div>
+          <div class="row t-sm" style="gap:14px;margin-top:8px;color:var(--ink-2)">
+            <span class="row" style="gap:5px">{{ omr_icon('list-checks', 'width:15px;height:15px') }}{{ c.qs }}</span>
+            <span class="row" style="gap:5px">{{ omr_icon('timer', 'width:15px;height:15px') }}{{ c.dur }}</span>
+          </div>
+          <div style="margin-top:16px">
+            {% if c.in_progress %}
+            <div class="row" style="gap:10px">
+              <div style="flex:1"><div class="track"><i style="width:{{ c.pct }}%"></i></div><div class="t-xs meta" style="margin-top:6px">{{ c.prog_mob }}</div></div>
+              <a href="/exam/{{ c.attempt_id }}" class="btn btn-ink btn-sm">Resume</a>
+            </div>
+            {% else %}
+            <a href="/mocks/{{ c.id }}/instructions" class="btn btn-ink btn-block">View instructions</a>
+            {% endif %}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      <div style="height:130px"></div>
+    </div>
+    {{ mobile_tabbar(active='mocks') }}
+  </div>
+</div>
+{% endblock %}

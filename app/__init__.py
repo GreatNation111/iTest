@@ -1,48 +1,38 @@
-from flask import Flask
+from flask import Flask, g, render_template
+from flask_sqlalchemy import SQLAlchemy
 from config import config
-from app.extensions import db, init_mongo
+from app.extensions import csrf, db, limiter
+
 
 def create_app(config_name='default'):
     app = Flask(__name__)
-    app.config.from_object(config[config_name])
-    
-    # Initialize extensions
+    app.config.from_object(config.get(config_name, config['default']))
+
     db.init_app(app)
-    init_mongo(app)
-    
-    # Register blueprints
+    csrf.init_app(app)
+    limiter.init_app(app)
+
+    # Register PRD 2.0 Blueprints
     from app.landing.routes import landing_bp
     app.register_blueprint(landing_bp)
 
     from app.auth.routes import auth_bp
     app.register_blueprint(auth_bp, url_prefix='/auth')
-    
-    from app.dashboard.routes import dashboard_bp
-    app.register_blueprint(dashboard_bp)
-    
+
     from app.onboarding.routes import onboarding_bp
     app.register_blueprint(onboarding_bp)
 
-    from app.billing.routes import billing_bp
-    app.register_blueprint(billing_bp)
-    
-    from app.organizations.routes import org_bp
-    app.register_blueprint(org_bp)
-    
-    from app.classes.routes import classes_bp
-    app.register_blueprint(classes_bp)
-    
-    from app.media.routes import media_bp
-    app.register_blueprint(media_bp)
-    
-    from app.exams.routes import exams_bp
-    app.register_blueprint(exams_bp)
-    
+    from app.dashboard.routes import dashboard_bp
+    app.register_blueprint(dashboard_bp)
+
+    from app.assessments.routes import assessments_bp
+    app.register_blueprint(assessments_bp)
+
     from app.sessions.routes import sessions_bp
     app.register_blueprint(sessions_bp)
 
-    from app.messaging.routes import messaging_bp
-    app.register_blueprint(messaging_bp)
+    from app.billing.routes import billing_bp
+    app.register_blueprint(billing_bp)
 
     from app.api.webhooks import webhooks_bp
     app.register_blueprint(webhooks_bp)
@@ -50,39 +40,89 @@ def create_app(config_name='default'):
     from app.users.routes import users_bp
     app.register_blueprint(users_bp)
 
-    # iGlobal Educational Services admin (platform_admin) pages
+    from app.analytics.routes import analytics_bp
+    app.register_blueprint(analytics_bp)
+
+    from app.ai_assistant.routes import ai_bp
+    app.register_blueprint(ai_bp)
+
+    from app.media.routes import media_bp
+    app.register_blueprint(media_bp)
+
     from app.admin.routes import admin_bp
     app.register_blueprint(admin_bp)
 
-    # TODO: Register other blueprints here
-    
+    from app.student_ui.routes import student_ui_bp
+    app.register_blueprint(student_ui_bp)
+
+    from app.services.omr_icons import (
+        omr_arrow_svg,
+        omr_badge_rot,
+        omr_icon,
+        omr_line_chart,
+        omr_logo,
+        omr_sparkle_svg,
+        omr_squig_svg,
+    )
+    app.jinja_env.globals.update(
+        omr_icon=omr_icon,
+        omr_logo=omr_logo,
+        omr_badge_rot=omr_badge_rot,
+        omr_arrow_svg=omr_arrow_svg,
+        omr_squig_svg=omr_squig_svg,
+        omr_sparkle_svg=omr_sparkle_svg,
+        omr_line_chart=omr_line_chart,
+    )
+
     @app.route('/health')
     def health():
         return {'status': 'ok'}
 
-    from app.utils import exam_rules
-    app.add_template_filter(exam_rules.attempt_limit_label, 'attempt_limit_label')
-    app.add_template_filter(exam_rules.is_proctored, 'is_proctored')
-    app.add_template_filter(exam_rules.is_ai_proctored, 'is_ai_proctored')
-    app.add_template_filter(exam_rules.liveness_completed, 'liveness_completed')
+    @app.template_filter('fmt_duration')
+    def _fmt_duration(seconds):
+        try:
+            s = max(0, int(seconds or 0))
+        except (TypeError, ValueError):
+            return '0m'
+        mins, sec = divmod(s, 60)
+        hrs, mins = divmod(mins, 60)
+        if hrs:
+            return f'{hrs}h {mins}m'
+        if mins:
+            return f'{mins}m {sec}s'
+        return f'{sec}s'
+
+    @app.template_filter('fmt_ngn')
+    def _fmt_ngn(amount):
+        try:
+            return f"₦{float(amount):,.0f}"
+        except (TypeError, ValueError):
+            return "₦0"
 
     @app.context_processor
-    def _plan_flags():
-        # Lets exam create/edit pages gate the AI proctoring checkbox (send
-        # the user to upgrade instead of letting them tick it) - the API
-        # enforces the same rule in exams/routes.py.
-        from flask import g
+    def _global_template_context():
+        ctx = {}
+        try:
+            from app.services.config_service import get_current_academic_session
+            ctx['current_academic_session'] = get_current_academic_session()
+        except Exception:
+            ctx['current_academic_session'] = None
+
         user = getattr(g, 'current_user', None)
-        if not user:
-            return {}
-        from app.utils.plans import get_plan_limit
-        from app.utils.admin import effective_plan_type
-        plan = effective_plan_type(user)  # admins: never limited
-        from app.utils import didit_client
-        return {
-            'can_use_ai_proctoring': bool(get_plan_limit(plan, 'can_use_ai_proctoring')),
-            # Didit replaces the manual photo flow once its env vars are set.
-            'didit_enabled': didit_client.is_configured(),
-        }
+        if user:
+            from app.models import Notification
+            try:
+                ctx['unread_notifications_count'] = Notification.query.filter_by(
+                    user_id=user.id, is_read=False
+                ).count()
+            except Exception:
+                ctx['unread_notifications_count'] = 0
+        else:
+            ctx['unread_notifications_count'] = 0
+        return ctx
+
+    @app.errorhandler(404)
+    def not_found(_e):
+        return render_template('errors/auth_error.html', title='Page Not Found', message='The requested page could not be found.'), 404
 
     return app

@@ -1,334 +1,99 @@
 {% extends "raw_base.html" %}
 
-{% block title %}Onboarding - iTest{% endblock %}
-
-{% block head %}
-<style>
-  :root {
-    --primary-color: #6d28d9; /* Purple */
-    --primary-hover: #5b21b6;
-    --bg-color: #f8fafc;
-    --card-bg: #ffffff;
-    --text-primary: #0f172a;
-    --text-secondary: #64748b;
-    --border-color: #e2e8f0;
-    --ring-color: rgba(109, 40, 217, 0.5);
-  }
-
-  body {
-    background-color: var(--bg-color);
-    color: var(--text-primary);
-    font-family: 'Inter', system-ui, -apple-system, sans-serif;
-    margin: 0;
-    padding: 0;
-  }
-
-  .onboarding-container {
-    width: 100%;
-    max-width: 800px;
-    margin: 0 auto;
-    padding: clamp(1rem, 5vw, 4rem) clamp(1rem, 5vw, 2rem);
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-  }
-
-  .wizard-header {
-    text-align: center;
-    margin-bottom: clamp(2rem, 5vw, 4rem);
-  }
-
-  .wizard-title {
-    font-size: clamp(1.5rem, 4vw, 2.5rem);
-    font-weight: 800;
-    margin: 0 0 0.5rem 0;
-    color: var(--text-primary);
-  }
-
-  .wizard-subtitle {
-    font-size: clamp(1rem, 2vw, 1.125rem);
-    color: var(--text-secondary);
-    margin: 0;
-  }
-
-  .step {
-    display: none;
-    animation: fadeIn 0.3s ease-out forwards;
-  }
-
-  .step.active {
-    display: block;
-  }
-
-  @keyframes fadeIn {
-    from { opacity: 0; transform: translateY(10px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-
-  /* Cards Grid */
-  .role-cards {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-    gap: 1.5rem;
-    margin-bottom: 2rem;
-  }
-
-  .role-card {
-    background: var(--card-bg);
-    border: 2px solid var(--border-color);
-    border-radius: 1rem;
-    padding: 2rem;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    text-align: center;
-    position: relative;
-    overflow: hidden;
-  }
-
-  .role-card:hover {
-    border-color: var(--primary-color);
-    transform: translateY(-4px);
-    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
-  }
-
-  .role-card.selected {
-    border-color: var(--primary-color);
-    background-color: #f3f0ff;
-  }
-
-  .role-icon {
-    width: 48px;
-    height: 48px;
-    color: var(--primary-color);
-    margin-bottom: 1rem;
-  }
-
-  .role-title {
-    font-size: 1.25rem;
-    font-weight: 700;
-    margin-bottom: 0.5rem;
-  }
-
-  .role-desc {
-    color: var(--text-secondary);
-    font-size: 0.875rem;
-    line-height: 1.5;
-  }
-
-  .org-link-container {
-    text-align: center;
-    margin-top: 2rem;
-  }
-
-  .org-link {
-    color: var(--primary-color);
-    font-weight: 700;
-    font-size: 1.125rem;
-    text-decoration: none;
-    cursor: pointer;
-    transition: color 0.2s;
-  }
-
-  .org-link:hover {
-    color: var(--primary-hover);
-    text-decoration: underline;
-  }
-
-  /* Forms */
-  .form-group {
-    margin-bottom: 1.5rem;
-  }
-
-  .form-label {
-    display: block;
-    font-size: 0.875rem;
-    font-weight: 600;
-    margin-bottom: 0.5rem;
-    color: var(--text-primary);
-  }
-
-  .form-input {
-    width: 100%;
-    padding: 0.75rem 1rem;
-    border: 1px solid var(--border-color);
-    border-radius: 0.5rem;
-    font-size: 1rem;
-    transition: all 0.2s;
-    box-sizing: border-box;
-  }
-
-  .form-input:focus {
-    outline: none;
-    border-color: var(--primary-color);
-    box-shadow: 0 0 0 3px var(--ring-color);
-  }
-
-  .btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0.75rem 1.5rem;
-    font-weight: 600;
-    border-radius: 0.5rem;
-    cursor: pointer;
-    transition: all 0.2s;
-    border: none;
-    font-size: 1rem;
-    width: 100%;
-  }
-
-  .btn-primary {
-    background-color: var(--primary-color);
-    color: white;
-  }
-
-  .btn-primary:hover {
-    background-color: var(--primary-hover);
-  }
-
-  .btn-outline {
-    background-color: transparent;
-    color: var(--text-secondary);
-    border: 1px solid var(--border-color);
-    margin-bottom: 1rem;
-  }
-
-  .btn-outline:hover {
-    background-color: #f1f5f9;
-    color: var(--text-primary);
-  }
-  
-  .wizard-actions {
-    margin-top: 2rem;
-  }
-
-</style>
-<!-- Include Lucide Icons -->
-<script src="https://unpkg.com/lucide@latest"></script>
-{% endblock %}
+{% block title %}Student Setup — iTEST{% endblock %}
+{% block body_class %}mesh-atmosphere{% endblock %}
 
 {% block content %}
-<div class="onboarding-container">
-  <div class="wizard-header">
-    <h1 class="wizard-title">Welcome to iTest</h1>
-    <p class="wizard-subtitle">Let's get your account set up. How will you be using iTest?</p>
-  </div>
-
-  <form id="onboardingForm" method="POST" action="{{ url_for('onboarding.index') }}">
-    <input type="hidden" name="role" id="selectedRole" value="">
-
-    <!-- Step 1: Role Selection -->
-    <div id="step-1" class="step active">
-      <div class="role-cards">
-        <div class="role-card" onclick="selectRole('student')">
-          <i data-lucide="graduation-cap" class="role-icon"></i>
-          <div class="role-title">Student</div>
-          <div class="role-desc">I want to take exams, view my grades, and join classes.</div>
+<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:2rem 1rem;">
+    <div class="surface-card" style="max-width:700px;width:100%;padding:clamp(1.5rem,4vw,2.5rem);border-top:5px solid var(--indigo-600);box-shadow:var(--shadow-md);">
+        <div style="display:flex;align-items:center;gap:0.65rem;margin-bottom:1.15rem;">
+            <span class="badge badge-indigo">Student Setup</span>
+            <span class="badge badge-amber">Takes 30 seconds</span>
         </div>
-        
-        <div class="role-card" onclick="selectRole('teacher')">
-          <i data-lucide="book-open" class="role-icon"></i>
-          <div class="role-title">Examiner</div>
-          <div class="role-desc">I want to create exams, manage classes, and grade students.</div>
+        <h1 style="font-size:clamp(1.5rem,3vw,2.05rem);font-weight:800;margin-bottom:0.45rem;">Configure your A-Level exam track</h1>
+        <p style="color:var(--ink-secondary);margin:0 0 1.75rem;font-size:0.95rem;">
+            Pick your examination category, current academic session, and registered subjects so your dashboard and analytics are tailored to you.
+        </p>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        <div class="flash-stack">
+            {% for cat, msg in messages %}
+            <div class="flash-item flash-{{ cat }}">{{ msg }}</div>
+            {% endfor %}
         </div>
-      </div>
+        {% endif %}
+        {% endwith %}
 
-      <div class="org-link-container">
-        <span class="text-secondary" style="color: var(--text-secondary); margin-right: 0.5rem;">Representing a school or institution?</span>
-        <a class="org-link" onclick="selectRole('org_admin')">or Create an Organization</a>
-      </div>
-    </div>
+        <form method="POST" action="{{ url_for('onboarding.index') }}" id="onboardingForm">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
-    <!-- Step 2: Student Details -->
-    <div id="step-student" class="step">
-      <h2 class="wizard-title" style="font-size: 1.5rem; margin-bottom: 1.5rem;">Student Details</h2>
-      <div class="form-group">
-        <label class="form-label">Institution / School Name</label>
-        <input type="text" name="institution" class="form-input" placeholder="e.g. University of Science">
-      </div>
-      <div class="form-group">
-        <label class="form-label">Programme / Major</label>
-        <input type="text" name="programme" class="form-input" placeholder="e.g. Computer Science">
-      </div>
-      <div class="wizard-actions">
-        <button type="button" class="btn btn-outline" onclick="goBack()">Back</button>
-        <button type="submit" class="btn btn-primary">Complete Setup</button>
-      </div>
-    </div>
+            <div style="margin-bottom:1.5rem;">
+                <label style="display:block;font-weight:700;font-size:0.88rem;margin-bottom:0.6rem;">1. Examination Category</label>
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0.75rem;">
+                    {% for cat in categories %}
+                    <label class="surface-card cat-radio-card" style="padding:1rem;cursor:pointer;display:flex;align-items:flex-start;gap:0.65rem;">
+                        <input type="radio" name="exam_category_id" value="{{ cat.id }}" {% if loop.first %}checked{% endif %} onchange="renderSubjects({{ cat.id }})" style="margin-top:0.25rem;accent-color:var(--indigo-600);">
+                        <div>
+                            <strong style="display:block;font-size:1.02rem;">{{ cat.code }}</strong>
+                            <span style="font-size:0.8rem;color:var(--ink-secondary);">{{ cat.description or cat.name }}</span>
+                        </div>
+                    </label>
+                    {% endfor %}
+                </div>
+            </div>
 
-    <!-- Step 2: Teacher Details -->
-    <div id="step-teacher" class="step">
-      <h2 class="wizard-title" style="font-size: 1.5rem; margin-bottom: 1.5rem;">Examiner Details</h2>
-      <div class="form-group">
-        <label class="form-label">Institution / Organization</label>
-        <input type="text" name="institution" class="form-input" placeholder="Where do you teach?">
-      </div>
-      <div class="form-group">
-        <label class="form-label">Phone Number (Optional)</label>
-        <input type="tel" name="phone" class="form-input" placeholder="+1 234 567 8900">
-      </div>
-      <div class="wizard-actions">
-        <button type="button" class="btn btn-outline" onclick="goBack()">Back</button>
-        <button type="submit" class="btn btn-primary">Complete Setup</button>
-      </div>
-    </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1.5rem;">
+                <div>
+                    <label style="display:block;font-weight:700;font-size:0.88rem;margin-bottom:0.45rem;">2. Academic Session</label>
+                    <select name="academic_session_id" class="form-control" required>
+                        {% for s in sessions %}
+                        <option value="{{ s.id }}" {% if s.is_current %}selected{% endif %}>{{ s.name }}{% if s.is_current %} (Current){% endif %}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label style="display:block;font-weight:700;font-size:0.88rem;margin-bottom:0.45rem;">3. Phone Number (Optional)</label>
+                    <input type="tel" name="phone" class="form-control" placeholder="+234 800 000 0000" value="{{ g.current_user.phone or '' }}">
+                </div>
+            </div>
 
-    <!-- Step 2: Org Details -->
-    <div id="step-org_admin" class="step">
-      <h2 class="wizard-title" style="font-size: 1.5rem; margin-bottom: 1.5rem;">Organization Setup</h2>
-      <div class="form-group">
-        <label class="form-label">Organization Name *</label>
-        <input type="text" name="org_name" id="org_name_input" class="form-input" placeholder="e.g. Springfield High School">
-      </div>
-      <div class="form-group">
-        <label class="form-label">Contact Email</label>
-        <input type="email" name="org_email" class="form-input" placeholder="contact@organization.com" value="{{ g.current_user.email }}">
-      </div>
-      <div class="form-group">
-        <label class="form-label">Short Description</label>
-        <input type="text" name="org_description" class="form-input" placeholder="Brief description of your organization">
-      </div>
-      <div class="wizard-actions">
-        <button type="button" class="btn btn-outline" onclick="goBack()">Back</button>
-        <button type="submit" class="btn btn-primary" onclick="return validateOrg()">Create Organization</button>
-      </div>
+            <div style="margin-bottom:1.75rem;">
+                <label style="display:block;font-weight:700;font-size:0.88rem;margin-bottom:0.35rem;">4. Registered Subjects</label>
+                <p style="font-size:0.82rem;color:var(--ink-muted);margin:0 0 0.75rem;">Select the subjects you are preparing for (you can update this anytime in Account Settings).</p>
+                <div id="subjectPicker" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:0.6rem;"></div>
+            </div>
+
+            <button type="submit" class="btn btn-indigo btn-lg" style="width:100%;">
+                Launch Student Workspace <i data-lucide="arrow-right" style="width:18px;height:18px;"></i>
+            </button>
+        </form>
     </div>
-  </form>
 </div>
+{% endblock %}
 
+{% block extra_js %}
 <script>
-  // Initialize Lucide icons
-  lucide.createIcons();
-
-  function selectRole(role) {
-    document.getElementById('selectedRole').value = role;
-    
-    // Hide step 1
-    document.getElementById('step-1').classList.remove('active');
-    
-    // Show step 2 based on role
-    document.getElementById('step-' + role).classList.add('active');
-  }
-
-  function goBack() {
-    // Hide all step 2s
-    document.getElementById('step-student').classList.remove('active');
-    document.getElementById('step-teacher').classList.remove('active');
-    document.getElementById('step-org_admin').classList.remove('active');
-    
-    // Show step 1
-    document.getElementById('step-1').classList.add('active');
-    document.getElementById('selectedRole').value = '';
-  }
-  
-  function validateOrg() {
-    const orgName = document.getElementById('org_name_input').value.trim();
-    if (!orgName) {
-      showAlert("Please enter an Organization Name.", { title: 'Missing Information' });
-      return false;
+const SUBJECTS_BY_CAT = {{ subjects_by_cat | tojson }};
+function renderSubjects(catId) {
+    const host = document.getElementById('subjectPicker');
+    const items = SUBJECTS_BY_CAT[String(catId)] || [];
+    if (!items.length) {
+        host.innerHTML = `<div class="surface-card" style="grid-column:1/-1;padding:0.95rem;font-size:0.86rem;color:var(--ink-secondary);background:var(--indigo-50);border-color:#DDD6FE;">No published subjects in this category yet—you can still continue and select subjects once our academic team adds them.</div>`;
+        return;
     }
-    return true;
-  }
+    host.innerHTML = items.map(s => `
+        <label class="choice-pill" style="display:flex;align-items:center;gap:0.55rem;padding:0.68rem 0.85rem;border:1px solid var(--border-hairline);border-radius:11px;background:#FFFFFF;cursor:pointer;font-size:0.87rem;font-weight:600;">
+            <input type="checkbox" name="subject_ids" value="${s.id}" style="accent-color:var(--indigo-600);">
+            <span style="width:24px;height:24px;border-radius:7px;background:${s.accent_color || '#6320EE'};color:#FFFFFF;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;">
+                <i data-lucide="${s.icon || 'book-open'}" style="width:13px;height:13px;"></i>
+            </span>
+            <span>${s.name}</span>
+        </label>
+    `).join('');
+    if (typeof lucide !== 'undefined') lucide.createIcons();
+}
+const firstRadio = document.querySelector('input[name="exam_category_id"]:checked');
+if (firstRadio) renderSubjects(firstRadio.value);
 </script>
 {% endblock %}

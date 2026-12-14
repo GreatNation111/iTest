@@ -1,0 +1,137 @@
+{% extends "dashboard/base.html" %}
+
+{% block page_title %}AI Academic Assistant{% endblock %}
+{% block page_subtitle %}Grounded explanations, concept simplification, and study recommendations based on your assessment data.{% endblock %}
+
+{% block dashboard_content %}
+{% if not ai_enabled %}
+<div class="surface-card">
+    <p style="margin:0;color:var(--ink-secondary);">The AI Academic Assistant is currently paused by platform administrators.</p>
+</div>
+{% else %}
+<div class="two-col-grid">
+    <div class="surface-card" style="display:flex;flex-direction:column;gap:1rem;border-top:4px solid var(--indigo-600);">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:0.75rem;flex-wrap:wrap;">
+            <div style="display:flex;align-items:center;gap:0.6rem;">
+                <span class="icon-pod icon-pod-violet-solid"><i data-lucide="sparkles" style="width:18px;height:18px;"></i></span>
+                <h2 style="font-size:1.05rem;">Study Conversation</h2>
+            </div>
+            <select id="aiSubject" class="form-control" style="max-width:220px;padding:0.4rem 0.65rem;font-size:0.84rem;">
+                <option value="">All / General</option>
+                {% for s in subjects %}
+                <option value="{{ s.id }}">{{ s.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div id="aiFeed" style="min-height:290px;max-height:430px;overflow-y:auto;display:flex;flex-direction:column;gap:0.75rem;padding:0.95rem;background:linear-gradient(180deg,#FAF8FF 0%,#F5F3FC 100%);border:1px solid var(--border-hairline);border-radius:var(--radius-md);">
+            <div style="font-size:0.86rem;color:var(--ink-secondary);padding:0.75rem 0.9rem;background:#FFFFFF;border:1px solid #DDD6FE;border-radius:12px;">
+                Ask about any concept, formula, or topic. Your responses are tailored using your <strong>{{ g.current_user.profile.exam_category.code if (g.current_user.profile and g.current_user.profile.exam_category) else 'A-Level' }}</strong> performance (<strong class="mono" style="color:var(--indigo-600);">{{ analytics.overall_accuracy_pct }}%</strong> overall accuracy) and IES Keypoints references.
+            </div>
+        </div>
+
+        <div style="display:flex;gap:0.5rem;">
+            <input type="text" id="aiPrompt" class="form-control" placeholder="e.g. Simplify chemical equilibrium or suggest a study plan for my weak topics...">
+            <button type="button" id="aiSendBtn" class="btn btn-indigo" onclick="sendAiPrompt()">Send</button>
+        </div>
+    </div>
+
+    <div class="surface-card">
+        <div class="card-title-row">
+            <div style="display:flex;align-items:center;gap:0.6rem;">
+                <span class="icon-pod icon-pod-sky"><i data-lucide="lightbulb" style="width:18px;height:18px;"></i></span>
+                <h3>Suggested Prompts</h3>
+            </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:0.55rem;">
+            <button type="button" class="btn btn-surface btn-sm" style="justify-content:flex-start;text-align:left;white-space:normal;padding:0.7rem 0.9rem;background:#F6F3FF;border-color:#DDD6FE;" onclick="usePrompt('Build a 7-day revision plan based on my current weak areas and accuracy.')">
+                Build a 7-day revision plan for my weak areas
+            </button>
+            {% for wa in analytics.weak_areas[:3] %}
+            <button type="button" class="btn btn-surface btn-sm" style="justify-content:flex-start;text-align:left;white-space:normal;padding:0.7rem 0.9rem;" onclick="usePrompt('Simplify {{ wa.topic_name }} in {{ wa.subject_name }} and highlight common exam traps.', {{ wa.subject_id }}, {{ wa.topic_id }})">
+                Simplify {{ wa.topic_name }} ({{ wa.accuracy_pct }}%)
+            </button>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block dashboard_js %}
+<script>
+let selectedTopicId = null;
+
+function appendBubble(role, text) {
+    const feed = document.getElementById('aiFeed');
+    const div = document.createElement('div');
+    div.style.padding = '0.8rem 1rem';
+    div.style.borderRadius = '14px';
+    div.style.fontSize = '0.89rem';
+    div.style.whiteSpace = 'pre-wrap';
+    if (role === 'user') {
+        div.style.background = 'linear-gradient(135deg, #6D28D9 0%, #4F46E5 100%)';
+        div.style.color = '#fff';
+        div.style.alignSelf = 'flex-end';
+        div.style.maxWidth = '85%';
+        div.style.boxShadow = '0 6px 16px rgba(99, 32, 238, 0.22)';
+    } else {
+        div.style.background = '#FFFFFF';
+        div.style.border = '1px solid #DDD6FE';
+        div.style.color = 'var(--ink-primary)';
+    }
+    div.textContent = text;
+    feed.appendChild(div);
+    feed.scrollTop = feed.scrollHeight;
+}
+
+function usePrompt(text, subjId = null, topicId = null) {
+    if (subjId) document.getElementById('aiSubject').value = String(subjId);
+    selectedTopicId = topicId;
+    document.getElementById('aiPrompt').value = text;
+    sendAiPrompt();
+}
+
+async function sendAiPrompt() {
+    const inp = document.getElementById('aiPrompt');
+    const prompt = inp.value.trim();
+    if (!prompt) return;
+    inp.value = '';
+    appendBubble('user', prompt);
+
+    const btn = document.getElementById('aiSendBtn');
+    btn.disabled = true;
+    try {
+        const res = await fetch('/api/ai/ask', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                prompt,
+                subject_id: document.getElementById('aiSubject').value || null,
+                topic_id: selectedTopicId,
+            }),
+        });
+        const data = await res.json();
+        appendBubble('assistant', res.ok ? data.reply : (data.error || 'Could not reach AI assistant.'));
+    } catch (_) {
+        appendBubble('assistant', 'Network error reaching AI assistant.');
+    } finally {
+        btn.disabled = false;
+        selectedTopicId = null;
+    }
+}
+
+document.getElementById('aiPrompt')?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') sendAiPrompt();
+});
+
+fetch('/api/ai/history').then(r => r.json()).then(data => {
+    if (data.items && data.items.length) {
+        data.items.slice().reverse().slice(-5).forEach(it => {
+            appendBubble('user', it.prompt);
+            appendBubble('assistant', it.response);
+        });
+    }
+}).catch(() => {});
+</script>
+{% endblock %}

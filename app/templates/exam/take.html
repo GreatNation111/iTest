@@ -1,640 +1,160 @@
 {% extends "raw_base.html" %}
 
-{% block title %}Taking Exam - {{ exam.title }}{% endblock %}
+{% block title %}{{ attempt.title }} — iTEST CBT{% endblock %}
 
 {% block head %}
-<style>
-    :root {
-        --purple: #6912db;
-        --purple-bg: #f4f0f8;
-        --gray-200: #e2e8f0;
-        --gray-500: #64748b;
-        --gray-700: #334155;
-        --gray-800: #1e293b;
-        --gray-900: #0f172a;
-        --gold: #eab308;
-        --white: #ffffff;
-    }
-
-    /* Distraction-free baseline */
-    body {
-        margin: 0;
-        padding: 0;
-        background: var(--gray-50);
-        font-family: -apple-system, sans-serif;
-        overflow-x: hidden;
-    }
-
-    /* Prevent text selection and disable right-click where needed */
-    .unselectable {
-        -webkit-user-select: none;
-        -moz-user-select: none;
-        -ms-user-select: none;
-        user-select: none;
-    }
-
-    /* Top Navigation bar specifically for Exam */
-    .exam-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        background: var(--white);
-        padding: clamp(0.75rem, 2vw, 1rem) clamp(1rem, 3vw, 2rem);
-        border-bottom: 1px solid var(--gray-200);
-        position: sticky;
-        top: 0;
-        z-index: 100;
-    }
-
-    .exam-title h2 {
-        margin: 0;
-        font-size: clamp(1.1rem, 2vw, 1.5rem);
-        color: var(--gray-900);
-    }
-
-    .exam-title p {
-        margin: 0;
-        font-size: 0.85rem;
-        color: var(--gray-500);
-    }
-
-    .timer-display {
-        background: var(--gray-100);
-        border: 2px solid var(--gray-300);
-        padding: 0.5rem 1rem;
-        border-radius: 0.5rem;
-        font-weight: 700;
-        font-family: monospace;
-        font-size: clamp(1.1rem, 2vw, 1.5rem);
-        color: var(--gray-800);
-    }
-
-    .timer-warning {
-        color: var(--red) !important;
-        border-color: var(--red) !important;
-        animation: pulse 1s infinite;
-    }
-
-    @keyframes pulse {
-
-        0%,
-        100% {
-            opacity: 1;
-        }
-
-        50% {
-            opacity: 0.5;
-        }
-    }
-
-    /* Main Layout */
-    .exam-layout {
-        display: flex;
-        gap: clamp(1rem, 2vw, 1.5rem);
-        padding: clamp(1rem, 3vw, 2rem);
-        max-width: 1400px;
-        margin: 0 auto;
-        min-height: calc(100vh - 80px);
-    }
-
-    .question-area {
-        flex: 1 1 min(100%, 800px);
-        /* Responsive Trick 2 */
-        display: flex;
-        flex-direction: column;
-        background: var(--white);
-        border-radius: 1rem;
-        border: 1px solid var(--gray-200);
-        overflow: hidden;
-    }
-
-    .question-scroll {
-        flex: 1;
-        overflow-y: auto;
-        padding: clamp(1.5rem, 4vw, 2rem);
-    }
-
-    .question-container {
-        display: none;
-        animation: fadeIn 0.3s ease-out;
-    }
-
-    .question-container.active {
-        display: block;
-    }
-
-    @keyframes fadeIn {
-        from {
-            opacity: 0;
-            transform: translateY(10px);
-        }
-
-        to {
-            opacity: 1;
-            transform: translateY(0);
-        }
-    }
-
-    .q-text {
-        font-size: clamp(1.1rem, 2vw, 1.25rem);
-        font-weight: 500;
-        line-height: 1.6;
-        margin-bottom: 2rem;
-        color: var(--gray-900);
-    }
-
-    .image-wrapper img {
-        max-width: 100%;
-        height: auto;
-        object-fit: contain;
-        border-radius: 0.5rem;
-        margin: 1rem 0;
-        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-    }
-
-    .option-row {
-        display: flex;
-        align-items: center;
-        gap: 1rem;
-        padding: 1rem;
-        margin-bottom: 0.75rem;
-        border: 2px solid var(--gray-200);
-        border-radius: 0.75rem;
-        cursor: pointer;
-        transition: all 0.2s;
-    }
-
-    .option-row:hover {
-        border-color: var(--purple);
-        background: var(--purple-bg);
-    }
-
-    .option-row.selected {
-        border-color: var(--purple);
-        background: var(--purple-bg);
-    }
-
-    .option-row input[type="radio"] {
-        display: none;
-    }
-
-    .opt-bubble {
-        width: 32px;
-        height: 32px;
-        border-radius: 50%;
-        background: var(--gray-100);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-weight: bold;
-        flex-shrink: 0;
-        transition: all 0.2s;
-        color: var(--gray-600);
-    }
-
-    .option-row.selected .opt-bubble {
-        background: var(--purple);
-        color: white;
-    }
-
-    .essay-textarea {
-        width: 100%;
-        min-height: 200px;
-        padding: 1rem;
-        border: 2px solid var(--gray-200);
-        border-radius: 0.75rem;
-        font-family: inherit;
-        font-size: 1rem;
-        resize: vertical;
-        box-sizing: border-box;
-    }
-
-    .essay-textarea:focus {
-        outline: none;
-        border-color: var(--purple);
-    }
-
-    .nav-bar {
-        border-top: 1px solid var(--gray-200);
-        padding: 1rem clamp(1rem, 3vw, 2rem);
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        background: var(--gray-50);
-    }
-
-    .btn-exam {
-        padding: 0.75rem 1.5rem;
-        border-radius: 0.5rem;
-        font-weight: 600;
-        cursor: pointer;
-        border: none;
-        transition: opacity 0.2s;
-    }
-
-    .btn-prev {
-        background: var(--gray-200);
-        color: var(--gray-800);
-    }
-
-    .btn-next {
-        background: var(--purple);
-        color: white;
-    }
-
-    .btn-submit {
-        background: var(--success);
-        color: white;
-    }
-
-    .btn-leave {
-        background: transparent;
-        color: var(--gray-600);
-        border: 1px solid var(--gray-300);
-        padding: 0.5rem 1rem;
-        border-radius: 0.5rem;
-        cursor: pointer;
-        font-size: 0.875rem;
-    }
-
-    .btn-leave:hover {
-        background: var(--gray-100);
-    }
-
-    /* Palette Sidebar */
-    .palette-sidebar {
-        flex: 0 0 clamp(250px, 30%, 350px);
-        background: var(--white);
-        border-radius: 1rem;
-        border: 1px solid var(--gray-200);
-        display: flex;
-        flex-direction: column;
-        height: fit-content;
-    }
-
-    .palette-grid {
-        /* Responsive trick 1: auto-fill for palettes */
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(40px, 1fr));
-        gap: 0.5rem;
-        padding: 1rem;
-        overflow-y: auto;
-        max-height: 400px;
-    }
-
-    .p-item {
-        aspect-ratio: 1;
-        border-radius: 0.375rem;
-        border: 1px solid var(--gold);
-        background: var(--gold);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 0.85rem;
-        font-weight: bold;
-        cursor: pointer;
-        transition: all 0.2s;
-        color: white;
-    }
-
-    .p-item:hover {
-        filter: brightness(0.9);
-    }
-
-    .p-item.current {
-        border: 3px solid var(--gray-900);
-    }
-
-    .p-item.answered {
-        background: var(--purple);
-        border-color: var(--purple);
-    }
-
-    /* Proctoring Video Box */
-    .proctor-box {
-        margin: 1rem;
-        border-radius: 0.5rem;
-        overflow: hidden;
-        background: #000;
-        position: relative;
-        aspect-ratio: 16/9;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-    }
-
-    .proctor-box video {
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-    }
-
-    .proctor-badge {
-        position: absolute;
-        top: 0.5rem;
-        right: 0.5rem;
-        background: rgba(239, 68, 68, 0.9);
-        color: white;
-        padding: 0.25rem 0.5rem;
-        border-radius: 0.25rem;
-        font-size: 0.75rem;
-        font-weight: 600;
-        display: flex;
-        align-items: center;
-        gap: 0.25rem;
-    }
-
-    /* Proctoring Alert Overlay */
-    .proctor-alert {
-        display: none;
-        position: fixed;
-        inset: 0;
-        background: rgba(0, 0, 0, 0.95);
-        z-index: 9999;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        color: white;
-        padding: 2rem;
-        text-align: center;
-    }
-
-    .proctor-alert.show {
-        display: flex;
-    }
-
-    .proctor-alert-icon {
-        width: 80px;
-        height: 80px;
-        color: #ef4444;
-        margin-bottom: 1.5rem;
-    }
-
-    .proctor-alert h1 {
-        color: #ef4444;
-        margin: 0 0 1rem 0;
-        font-size: 2rem;
-    }
-
-    .proctor-alert p {
-        font-size: 1.1rem;
-        margin: 0.5rem 0;
-        max-width: 600px;
-    }
-
-    .proctor-alert .flag-count {
-        font-size: 1.5rem;
-        font-weight: bold;
-        color: #fbbf24;
-        margin: 1rem 0;
-    }
-
-    .proctor-alert .subtext {
-        font-size: 0.95rem;
-        color: #94a3b8;
-        margin-top: 0.5rem;
-    }
-
-    .modal-overlay {
-        display: none;
-        position: fixed;
-        inset: 0;
-        background: rgba(0, 0, 0, 0.75);
-        z-index: 9998;
-        align-items: center;
-        justify-content: center;
-        padding: 1rem;
-    }
-
-    .modal-overlay.show {
-        display: flex;
-    }
-
-    .modal-content {
-        background: white;
-        border-radius: 1rem;
-        padding: 2rem;
-        max-width: 500px;
-        width: 100%;
-        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
-        text-align: center;
-    }
-
-    .modal-content h2 {
-        margin: 0 0 1rem 0;
-        color: var(--gray-900);
-    }
-
-    .modal-content p {
-        margin: 0 0 1.5rem 0;
-        color: var(--gray-600);
-        line-height: 1.6;
-    }
-
-    .modal-actions {
-        display: flex;
-        gap: 1rem;
-        justify-content: center;
-    }
-
-    .modal-btn {
-        padding: 0.75rem 1.5rem;
-        border-radius: 0.5rem;
-        border: none;
-        font-weight: 600;
-        cursor: pointer;
-        transition: opacity 0.2s;
-    }
-
-    .modal-btn-primary {
-        background: var(--purple);
-        color: white;
-    }
-
-    .modal-btn-secondary {
-        background: var(--gray-200);
-        color: var(--gray-700);
-    }
-
-    .modal-btn:hover {
-        opacity: 0.9;
-    }
-
-    @media (max-width: 900px) {
-        .exam-layout {
-            flex-direction: column;
-        }
-
-        .palette-sidebar {
-            flex: 1 1 auto;
-            order: -1;
-        }
-    }
-</style>
-<script src="https://unpkg.com/lucide@latest"></script>
-<!-- Formulas in questions/options are stored as Quill .ql-formula spans; render them with KaTeX -->
+<link rel="stylesheet" href="{{ url_for('static', filename='css/cbt.css', v='2.2') }}">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
 <script src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
 <script src="{{ url_for('static', filename='js/math-render.js') }}"></script>
 {% endblock %}
 
 {% block content %}
-<!-- Proctoring Violation Alert -->
-<div class="proctor-alert" id="proctorAlert">
-    <i data-lucide="alert-triangle" class="proctor-alert-icon"></i>
-    <h1 id="proctorAlertTitle">Violation Detected</h1>
-    <p id="proctorAlertMessage">You have left the examination screen. This action has been recorded.</p>
-    <div class="flag-count" id="flagCountDisplay">Flag <span id="flagCountNumber">1</span> of 3</div>
-    <p class="subtext" id="flagSubtext">You have 2 more chances remaining. After 3 flags, your exam will be auto-submitted.</p>
-    <button class="btn-exam btn-next" onclick="dismissProctorAlert()" style="margin-top: 2rem; font-size: 1.1rem; padding: 1rem 2rem;">
-        <i data-lucide="arrow-left" style="width:18px; height:18px; vertical-align:middle;"></i>
-        Return to Exam
-    </button>
-</div>
-
-<!-- Time's Up Modal -->
-<div class="modal-overlay" id="timeUpModal">
-    <div class="modal-content">
-        <i data-lucide="clock" style="width:64px; height:64px; color: #ef4444; margin: 0 auto 1rem;"></i>
-        <h2>Time's Up</h2>
-        <p>The exam timer has reached 00:00. Your answers are being submitted automatically...</p>
-        <div style="margin-top: 1rem;">
-            <div style="display: inline-block; width: 40px; height: 40px; border: 4px solid var(--purple-bg); border-top: 4px solid var(--purple); border-radius: 50%; animation: spin 1s linear infinite;"></div>
-        </div>
+<header class="cbt-header">
+    <div class="cbt-title-wrap">
+        <h1>{{ attempt.title }}</h1>
+        <p>{{ attempt.mode|title }} Session · <span id="qCounterLabel">Question 1 of {{ questions|length }}</span></p>
     </div>
-</div>
 
-<!-- Exam Flagged Modal -->
-<div class="modal-overlay" id="flaggedModal">
-    <div class="modal-content">
-        <i data-lucide="x-circle" style="width:64px; height:64px; color: #ef4444; margin: 0 auto 1rem;"></i>
-        <h2>Exam Terminated</h2>
-        <p id="flaggedModalMessage">You were flagged 3 times for leaving the exam screen. Your current progress has been submitted, but you won't be able to continue with this exam.</p>
-        <p style="font-weight: 600; color: var(--purple);">Please reach out to your examiner for further assistance.</p>
-        <div class="modal-actions" style="margin-top: 2rem;">
-            <button class="modal-btn modal-btn-primary" onclick="goToDashboard()">
-                <i data-lucide="arrow-left" style="width:16px; height:16px; vertical-align:middle;"></i>
-                Back to Dashboard
+    <div class="cbt-controls">
+        <span class="cbt-sync-pill" id="syncPill">● Saved</span>
+        {% if attempt.mode != 'practice' and time_remaining is not none %}
+        <div class="cbt-timer" id="timerDisplay">--:--</div>
+        {% else %}
+        <span class="badge badge-strong" id="elapsedBadge">Untimed Practice</span>
+        {% endif %}
+        <a href="{{ url_for('dashboard.index') }}" class="btn btn-surface btn-sm">Save &amp; Exit</a>
+        <button type="button" class="btn btn-obsidian btn-sm" onclick="openSubmitModal()">Submit Assessment</button>
+    </div>
+</header>
+
+{% if proctoring_active %}
+<div style="background:var(--amber-50);border-bottom:1px solid #FDE68A;padding:0.45rem 1.5rem;font-size:0.8rem;color:var(--amber-ink);text-align:center;">
+    Focus &amp; tab-switch monitoring is enabled for this designated mock examination. Any flagged events are reviewed manually.
+</div>
+{% endif %}
+
+<div class="cbt-layout">
+    <div class="cbt-sheet">
+        {% for q in questions %}
+        <div class="q-slide {% if not loop.first %}hidden{% endif %}" id="slide-{{ loop.index0 }}" data-qid="{{ q.id }}" data-qtype="{{ q.question_type }}">
+            <div class="cbt-q-meta">
+                <div style="display:flex;align-items:center;gap:0.5rem;">
+                    <span class="badge badge-indigo mono">Q{{ loop.index }} / {{ questions|length }}</span>
+                    {% if q.topic_name %}
+                    <span class="badge badge-muted">{{ q.topic_name }}</span>
+                    {% endif %}
+                    <span class="mono" style="font-size:0.78rem;color:var(--ink-muted);">{{ q.marks|int if q.marks == q.marks|int else q.marks }} mark(s)</span>
+                </div>
+                <button type="button" class="btn btn-surface btn-sm flag-btn" id="flagBtn-{{ q.id }}" onclick="toggleFlag('{{ q.id }}')">
+                    <i data-lucide="flag" style="width:14px;height:14px;"></i> Flag for Review
+                </button>
+            </div>
+
+            <div class="cbt-q-body">
+                {{ q.text | safe }}
+                {% if q.image_url %}
+                <div><img src="{{ q.image_url }}" alt="Question diagram"></div>
+                {% endif %}
+            </div>
+
+            {% if q.question_type == 'mcq' %}
+            <div class="cbt-options">
+                {% for opt in q.options %}
+                <label class="cbt-option" data-qid="{{ q.id }}" data-val="{{ opt.id }}">
+                    <input type="radio" name="q_{{ q.id }}" value="{{ opt.id }}">
+                    <span class="cbt-opt-key">{{ ['A','B','C','D','E','F'][loop.index0] if loop.index0 < 6 else loop.index }}</span>
+                    <div style="flex:1;">{{ opt.text | safe }}</div>
+                </label>
+                {% endfor %}
+            </div>
+            {% elif q.question_type == 'true_false' %}
+            <div class="cbt-options" style="display:grid;grid-template-columns:1fr 1fr;gap:0.85rem;">
+                <label class="cbt-option" data-qid="{{ q.id }}" data-val="true">
+                    <input type="radio" name="q_{{ q.id }}" value="true">
+                    <span class="cbt-opt-key">T</span>
+                    <span>True</span>
+                </label>
+                <label class="cbt-option" data-qid="{{ q.id }}" data-val="false">
+                    <input type="radio" name="q_{{ q.id }}" value="false">
+                    <span class="cbt-opt-key">F</span>
+                    <span>False</span>
+                </label>
+            </div>
+            {% elif q.question_type == 'fill_gap' %}
+            <div>
+                <label style="display:block;font-size:0.84rem;font-weight:600;color:var(--ink-secondary);margin-bottom:0.4rem;">Your Answer (Fill in the blank)</label>
+                <input type="text" class="form-control text-answer-input" data-qid="{{ q.id }}" placeholder="Type your answer here..." autocomplete="off">
+            </div>
+            {% elif q.question_type == 'numerical' %}
+            <div>
+                <label style="display:block;font-size:0.84rem;font-weight:600;color:var(--ink-secondary);margin-bottom:0.4rem;">Numerical Answer</label>
+                <input type="text" inputmode="decimal" class="form-control mono text-answer-input" data-qid="{{ q.id }}" placeholder="Enter numerical value (e.g. 9.81)" autocomplete="off">
+            </div>
+            {% endif %}
+        </div>
+        {% endfor %}
+
+        <div class="cbt-nav-footer">
+            <button type="button" class="btn btn-surface" id="prevBtn" onclick="goSlide(currentIdx - 1)">
+                &larr; Previous
             </button>
+            <div style="font-size:0.82rem;color:var(--ink-muted);" id="progressNote">
+                Use keys A–D or F to flag
+            </div>
+            <div style="display:flex;gap:0.5rem;">
+                <button type="button" class="btn btn-indigo" id="nextBtn" onclick="goSlide(currentIdx + 1)">
+                    Next &rarr;
+                </button>
+                <button type="button" class="btn btn-obsidian" onclick="openSubmitModal()">
+                    Submit
+                </button>
+            </div>
         </div>
     </div>
+
+    <aside class="cbt-palette-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong style="font-size:0.94rem;">Question Navigator</strong>
+            <span class="mono" style="font-size:0.78rem;color:var(--ink-muted);" id="answeredCountBadge">0 / {{ questions|length }}</span>
+        </div>
+
+        <div class="palette-grid" id="paletteGrid">
+            {% for q in questions %}
+            <button type="button" class="pal-btn {% if loop.first %}current{% endif %}" id="pal-{{ q.id }}" onclick="goSlide({{ loop.index0 }})">{{ loop.index }}</button>
+            {% endfor %}
+        </div>
+
+        <div style="display:flex;flex-wrap:wrap;gap:0.75rem;font-size:0.75rem;color:var(--ink-secondary);padding-top:0.75rem;border-top:1px solid var(--border-hairline);">
+            <span style="display:inline-flex;align-items:center;gap:0.35rem;"><span style="width:10px;height:10px;border-radius:3px;background:var(--indigo-600);"></span> Answered</span>
+            <span style="display:inline-flex;align-items:center;gap:0.35rem;"><span style="width:10px;height:10px;border-radius:3px;border:1px solid var(--border-strong);"></span> Unanswered</span>
+            <span style="display:inline-flex;align-items:center;gap:0.35rem;"><span style="width:8px;height:8px;border-radius:50%;background:var(--amber-500);"></span> Flagged</span>
+        </div>
+    </aside>
 </div>
 
 <!-- Submit Confirmation Modal -->
-<div class="modal-overlay" id="submitModal">
-    <div class="modal-content">
-        <i data-lucide="help-circle" style="width:64px; height:64px; color: var(--purple); margin: 0 auto 1rem;"></i>
-        <h2>Submit Exam?</h2>
-        <p id="submitModalMessage">Are you sure you want to submit your exam?</p>
-        <div class="modal-actions" style="margin-top: 2rem;">
-            <button class="modal-btn modal-btn-secondary" onclick="closeSubmitModal()">Cancel</button>
-            <button class="modal-btn modal-btn-primary" onclick="confirmSubmit()">
-                <i data-lucide="check-circle" style="width:16px; height:16px; vertical-align:middle;"></i>
-                Submit Exam
-            </button>
-        </div>
-    </div>
-</div>
-
-<div class="exam-header unselectable">
-    <div class="exam-title">
-        <h2>{{ exam.title }}</h2>
-        <p>Session ID: {{ session_id }}</p>
-    </div>
-    <div style="display: flex; align-items: center; gap: 1rem;">
-        <div id="timerDisplay" class="timer-display">--:--:--</div>
-        <button type="button" class="btn-leave" onclick="leaveExam()">Save & Exit</button>
-    </div>
-</div>
-
-<div class="exam-layout unselectable">
-    <!-- Question Area -->
-    <div class="question-area">
-        <div class="question-scroll">
-            {% for q in questions %}
-            <div class="question-container" id="q-{{ loop.index0 }}" data-qid="{{ q._id }}">
-                <div
-                    style="font-size: 0.85rem; color: var(--gray-500); font-weight: 700; margin-bottom: 1rem; text-transform: uppercase;">
-                    Question {{ loop.index }} of {{ questions|length }}
-                </div>
-
-                <div class="q-text">
-                    {{ q.text | safe }}
-                    {% if q.image %}
-                    <div class="image-wrapper"><img src="{{ q.image }}" alt="Question Image"></div>
-                    {% endif %}
-                </div>
-
-                {% if q.question_type == 'essay' %}
-                <div class="options-container">
-                    <textarea class="essay-textarea" name="question_{{ q._id }}" placeholder="Type your answer here..."
-                        oninput="handleEssayInput('{{ q._id }}', this.value, '{{ loop.index0 }}')"></textarea>
-                </div>
-                {% else %}
-                <div class="options-container">
-                    {% for opt in q.options %}
-                    <label class="option-row">
-                        {# Value is the option's stable id, never its (possibly
-                           rich-HTML) text - grading compares by id now, see
-                           app/utils/grading.py, so options can safely contain
-                           markup without affecting correctness checks. #}
-                        <input type="radio" name="question_{{ q._id }}" value="{{ opt.id or opt.key }}">
-                        <span class="opt-bubble">{{ ['A', 'B', 'C', 'D', 'E', 'F'][loop.index0] }}</span>
-                        <div style="flex: 1;">
-                            {{ opt.text | safe }}
-                            {% if opt.image %}
-                            <div class="image-wrapper"><img src="{{ opt.image }}" alt="Option Image"
-                                    style="max-height: 150px;"></div>
-                            {% endif %}
-                        </div>
-                    </label>
-                    {% endfor %}
-                </div>
-                {% endif %}
+<div class="cbt-modal-backdrop hidden" id="submitModal">
+    <div class="cbt-modal-box">
+        <h2 style="font-size:1.3rem;margin-bottom:0.4rem;">Submit {{ attempt.mode|title }}?</h2>
+        <p style="font-size:0.88rem;color:var(--ink-secondary);margin:0 0 1.1rem;">Once submitted, your responses cannot be modified.</p>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:0.65rem;margin-bottom:1.25rem;text-align:center;">
+            <div style="padding:0.75rem;background:var(--bg-canvas);border-radius:10px;">
+                <strong class="mono" style="font-size:1.2rem;display:block;color:var(--indigo-600);" id="sumAnswered">0</strong>
+                <span style="font-size:0.75rem;color:var(--ink-muted);">Answered</span>
             </div>
-            {% endfor %}
-        </div>
-
-        <div class="nav-bar">
-            <button type="button" class="btn-exam btn-prev" id="btnPrev" onclick="navigate(-1)"><i
-                    data-lucide="arrow-left" style="width:16px; height:16px; vertical-align:middle;"></i>
-                Previous</button>
-            <div style="font-size: 0.875rem; color: var(--gray-500); font-weight: 500;">
-                <span id="syncStatus" style="display: flex; align-items: center; gap: 4px; color: var(--success);"><i
-                        data-lucide="cloud-check" style="width:16px;height:16px;"></i> Saved</span>
+            <div style="padding:0.75rem;background:var(--bg-canvas);border-radius:10px;">
+                <strong class="mono" style="font-size:1.2rem;display:block;" id="sumUnanswered">0</strong>
+                <span style="font-size:0.75rem;color:var(--ink-muted);">Unanswered</span>
             </div>
-            <button type="button" class="btn-exam btn-next" id="btnNext" onclick="navigate(1)">Next <i
-                    data-lucide="arrow-right" style="width:16px; height:16px; vertical-align:middle;"></i></button>
-            <button type="button" class="btn-exam btn-submit" id="btnSubmit" onclick="submitExam()"
-                style="display: none;"><i data-lucide="check-circle"
-                    style="width:16px; height:16px; vertical-align:middle;"></i> Submit Exam</button>
-        </div>
-    </div>
-
-    <!-- Palette Sidebar -->
-    <div class="palette-sidebar">
-        {% if exam.settings|is_proctored %}
-        <div class="proctor-box">
-            <video id="proctorVideo" autoplay muted playsinline></video>
-            <div class="proctor-badge"><i data-lucide="video" style="width:12px;height:12px;"></i> Recording</div>
-        </div>
-        {% endif %}
-
-        <div style="padding: 1rem; border-bottom: 1px solid var(--gray-200); font-weight: 600; color: var(--gray-800);">
-            Question Palette</div>
-        <div class="palette-grid" id="palette">
-            {% for q in questions %}
-            <div class="p-item" id="p-{{ loop.index0 }}" onclick="goTo({{ loop.index0 }})">{{ loop.index }}</div>
-            {% endfor %}
-        </div>
-        <div
-            style="padding: 1rem; border-top: 1px solid var(--gray-200); font-size: 0.8rem; color: var(--gray-500); display: flex; gap: 1rem;">
-            <div style="display: flex; align-items: center; gap: 6px;">
-                <div style="width: 12px; height: 12px; background: var(--purple); border-radius: 2px;"></div> Answered
+            <div style="padding:0.75rem;background:var(--amber-50);border-radius:10px;">
+                <strong class="mono" style="font-size:1.2rem;display:block;color:var(--amber-ink);" id="sumFlagged">0</strong>
+                <span style="font-size:0.75rem;color:var(--amber-ink);">Flagged</span>
             </div>
-            <div style="display: flex; align-items: center; gap: 6px;">
-                <div style="width: 12px; height: 12px; background: var(--gold); border-radius: 2px;"></div> Unanswered
-            </div>
+        </div>
+        <div style="display:flex;gap:0.65rem;justify-content:flex-end;">
+            <button type="button" class="btn btn-surface" onclick="closeSubmitModal()">Keep Reviewing</button>
+            <button type="button" class="btn btn-obsidian" id="confirmSubmitBtn" onclick="submitAssessment('submitted')">Confirm Submit</button>
         </div>
     </div>
 </div>
@@ -642,598 +162,259 @@
 
 {% block extra_js %}
 <script>
-    lucide.createIcons();
+const ATTEMPT_ID = {{ attempt.id | tojson }};
+const TOTAL_Q = {{ questions|length }};
+const Q_ORDER = {{ questions | map(attribute='id') | list | tojson }};
+const IS_TIMED = {{ 'true' if (attempt.mode != 'practice' and time_remaining is not none) else 'false' }};
+const PROCTORING_ACTIVE = {{ 'true' if proctoring_active else 'false' }};
+const LS_KEY = `itest_attempt_${ATTEMPT_ID}`;
 
-    const sessionId = "{{ session_id }}";
-    const totalQ = {{ questions| length }};
-    const isProctored = {{ 'true' if exam.settings|is_proctored else 'false' }};
-    const isAiProctored = {{ 'true' if exam.settings|is_ai_proctored else 'false' }};
-    let currentQ = 0;
+let currentIdx = 0;
+let timeLeft = {{ time_remaining if time_remaining is not none else 'null' }};
+let answersState = {{ (attempt.draft_answers or {}) | tojson }};
+let flaggedSet = new Set({{ (attempt.flagged_questions or []) | tojson }}.map(String));
+let syncTimer = null;
+let submitted = false;
 
-    // Check if exam is empty
-    if (totalQ === 0) {
-        document.querySelector('.question-area').innerHTML = `
-            <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; height:100%; color:var(--gray-500); gap: 1rem; text-align:center; padding: 2rem;">
-                <i data-lucide="alert-circle" style="width:48px;height:48px;"></i>
-                <p style="font-size:1.2rem; font-weight:600;">This exam has no questions yet.</p>
-                <p style="font-size:0.9rem;">The examiner has not added any questions. Please contact them.</p>
-            </div>
-        `;
-        const palette = document.getElementById('paletteGrid');
-        if (palette) palette.innerHTML = '<div style="color:var(--gray-400); text-align:center; padding: 2rem 0;">No questions</div>';
-        lucide.createIcons();
-    }
-
-    // Build empty state
-    let answersState = {};
-    const LS_KEY = `exam_${sessionId}_answers`;
-
-    if (totalQ > 0) {
-        document.querySelectorAll('.question-container').forEach(el => {
-            const qid = el.getAttribute('data-qid');
-            answersState[qid] = { selected_option: null };
-        });
-        // Merge with local storage
-        const saved = JSON.parse(localStorage.getItem(LS_KEY) || '{}');
-        answersState = { ...answersState, ...saved };
-    }
-
-    let timeLeft = parseInt("{{ time_remaining }}") || 3600;
-
-    // ── Proctoring Logic ───────────────────────────────────────────────────
-    const PROCTOR_VISION_ENDPOINT = `/api/sessions/${sessionId}/proctor/vision`;
-    const PROCTOR_AUDIO_ENDPOINT = `/api/sessions/${sessionId}/proctor/audio`;
-
-    // Randomized bounds (seconds) for routine frame captures.
-    const VISION_INTERVAL_MIN = 20;
-    const VISION_INTERVAL_MAX = 45;
-    // On an ambiguous "might_be_cheating" frame, re-check almost immediately
-    // instead of waiting for the next randomized interval, until it resolves
-    // one way or the other.
-    const VISION_RETRY_DELAY = 2;
-
-    // Sustained-loudness gate for audio - a cough, click, or chair creak
-    // never crosses this, so we don't spam the AI service with every noise.
-    const AUDIO_LOUD_THRESHOLD = 0.12;   // RMS level, 0-1 scale
-    const AUDIO_SUSTAIN_MS = 1500;       // must stay loud this long before recording starts
-    const AUDIO_MAX_CLIP_MS = 6000;      // hard cap per clip
-
-    let proctorStream = null;
-    let visionTimer = null;
-
-    function showProctorAlert(title, message, count, max) {
-        document.getElementById('proctorAlertTitle').textContent = title;
-        document.getElementById('proctorAlertMessage').textContent = message;
-        document.getElementById('flagCountDisplay').innerHTML = `Flag <span id="flagCountNumber">${count}</span> of ${max}`;
-        const remaining = max - count;
-        const subtextEl = document.getElementById('flagSubtext');
-        if (remaining <= 0) {
-            subtextEl.textContent = 'Maximum warnings reached. Your exam is being submitted...';
-        } else if (remaining === 1) {
-            subtextEl.textContent = 'This is your last warning! One more and your exam will be auto-submitted.';
-        } else {
-            subtextEl.textContent = `You have ${remaining} more chances remaining. After ${max} warnings, your exam will be auto-submitted.`;
-        }
-        document.getElementById('proctorAlert').classList.add('show');
-        lucide.createIcons();
-    }
-
-    function stopProctoring() {
-        clearTimeout(visionTimer);
-        if (proctorStream) {
-            proctorStream.getTracks().forEach(t => t.stop());
-            proctorStream = null;
-        }
-    }
-
-    if (isProctored) {
-        // 1. Camera + microphone access - both required for a proctored exam.
-        navigator.mediaDevices.getUserMedia({ video: true, audio: true })
-            .then(stream => {
-                proctorStream = stream;
-                const video = document.getElementById('proctorVideo');
-                if (video) video.srcObject = stream;
-                // AI checks only on AI-proctored exams (paid plan); basic
-                // proctoring just needs camera/mic on + tab-switch flags.
-                if (isAiProctored) {
-                    startVisionCaptureLoop();
-                    startAudioLoudnessWatch(stream);
-                }
-            })
-            .catch(err => {
-                showAlert("Camera and microphone access are required for this proctored exam. Please allow access and refresh.", { title: 'Camera Access Needed' });
-                console.error("Proctoring media error:", err);
-            });
-
-        // 2. Tab Visibility Check with flag tracking
-        document.addEventListener("visibilitychange", () => {
-            if (document.hidden) {
-                fetch(`/api/sessions/${sessionId}/flag`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ type: 'tab_switch', timestamp: new Date().toISOString() })
-                })
-                .then(response => response.json())
-                .then(data => {
-                    showProctorAlert(
-                        'Violation Detected',
-                        'You have left the examination screen. This action has been recorded.',
-                        data.flag_count, data.max_flags
-                    );
-                    if (data.force_submit) {
-                        dismissProctorAlert();
-                        setTimeout(() => submitExamForFlags('You were flagged for repeatedly leaving the exam screen.'), 1000);
-                    }
-                })
-                .catch(e => console.log('Flag logging failed:', e));
-            }
+// Merge local device backup if newer/missing on server
+try {
+    const savedLocal = JSON.parse(localStorage.getItem(LS_KEY) || '{}');
+    if (savedLocal.answers) {
+        Object.keys(savedLocal.answers).forEach(qid => {
+            if (!answersState[qid]) answersState[qid] = savedLocal.answers[qid];
         });
     }
-
-    // ── AI vision: capture a frame from the hidden video element ────────────
-    function captureVideoFrame() {
-        const video = document.getElementById('proctorVideo');
-        if (!video || !video.videoWidth) return Promise.resolve(null);
-        const canvas = document.createElement('canvas');
-        canvas.width = video.videoWidth;
-        canvas.height = video.videoHeight;
-        canvas.getContext('2d').drawImage(video, 0, 0);
-        return new Promise(resolve => canvas.toBlob(blob => resolve(blob), 'image/jpeg', 0.8));
+    if (Array.isArray(savedLocal.flagged)) {
+        savedLocal.flagged.forEach(q => flaggedSet.add(String(q)));
     }
+} catch (_) {}
 
-    function scheduleNextVisionCheck(immediate) {
-        clearTimeout(visionTimer);
-        const delaySeconds = immediate
-            ? VISION_RETRY_DELAY
-            : VISION_INTERVAL_MIN + Math.random() * (VISION_INTERVAL_MAX - VISION_INTERVAL_MIN);
-        visionTimer = setTimeout(runVisionCheck, delaySeconds * 1000);
-    }
+function persistLocal() {
+    try {
+        localStorage.setItem(LS_KEY, JSON.stringify({
+            answers: answersState,
+            flagged: Array.from(flaggedSet),
+        }));
+    } catch (_) {}
+}
 
-    function startVisionCaptureLoop() {
-        scheduleNextVisionCheck(false);
-    }
-
-    async function runVisionCheck() {
-        const blob = await captureVideoFrame();
-        if (!blob) { scheduleNextVisionCheck(false); return; }
-
-        const form = new FormData();
-        form.append('image', blob, 'frame.jpg');
-
-        try {
-            const res = await fetch(PROCTOR_VISION_ENDPOINT, { method: 'POST', body: form });
-            const data = await res.json();
-
-            if (data.classification === 'cheating') {
-                showProctorAlert(
-                    'Cheating Detected',
-                    'Our proctoring system detected a serious exam violation (for example, a phone or another device).',
-                    data.flag_count, data.max_flags
-                );
-            } else if (data.classification === 'might_be_cheating') {
-                showProctorAlert(
-                    'Possible Violation Detected',
-                    'Our proctoring system flagged unusual behavior (for example, looking away from the screen).',
-                    data.flag_count, data.max_flags
-                );
-            }
-
-            if (data.force_submit) {
-                dismissProctorAlert();
-                setTimeout(() => submitExamForFlags('Our AI proctoring system detected repeated exam violations.'), 1000);
-                return;
-            }
-
-            scheduleNextVisionCheck(data.classification === 'might_be_cheating');
-        } catch (e) {
-            console.log('Vision check failed:', e);
-            scheduleNextVisionCheck(false);
+function updatePaletteStates() {
+    let answeredCount = 0;
+    Q_ORDER.forEach((qid, idx) => {
+        const pal = document.getElementById('pal-' + qid);
+        const flagBtn = document.getElementById('flagBtn-' + qid);
+        const ans = answersState[qid];
+        const hasVal = ans && ans.value !== undefined && String(ans.value).trim() !== '';
+        if (hasVal) answeredCount++;
+        if (pal) {
+            pal.classList.toggle('answered', !!hasVal);
+            pal.classList.toggle('flagged', flaggedSet.has(qid));
+            pal.classList.toggle('current', idx === currentIdx);
         }
-    }
-
-    // ── AI audio: only send a clip once sustained loud sound is detected ────
-    function startAudioLoudnessWatch(stream) {
-        if (!stream.getAudioTracks().length) return;
-
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        const audioCtx = new AudioCtx();
-        const source = audioCtx.createMediaStreamSource(stream);
-        const analyser = audioCtx.createAnalyser();
-        analyser.fftSize = 2048;
-        source.connect(analyser);
-
-        const timeData = new Uint8Array(analyser.fftSize);
-        let loudSince = null;
-        let recording = false;
-
-        function currentRms() {
-            analyser.getByteTimeDomainData(timeData);
-            let sumSquares = 0;
-            for (let i = 0; i < timeData.length; i++) {
-                const norm = (timeData[i] - 128) / 128;
-                sumSquares += norm * norm;
-            }
-            return Math.sqrt(sumSquares / timeData.length);
+        if (flagBtn) {
+            flagBtn.classList.toggle('active', flaggedSet.has(qid));
         }
-
-        function startRecordingClip() {
-            recording = true;
-            let recorder;
-            const chunks = [];
-            try {
-                recorder = new MediaRecorder(stream, { mimeType: 'audio/webm' });
-            } catch (e) {
-                recording = false;
-                return;
-            }
-            recorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
-            recorder.onstop = () => {
-                recording = false;
-                loudSince = null;
-                if (chunks.length) sendAudioClip(new Blob(chunks, { type: 'audio/webm' }));
-            };
-            recorder.start();
-            setTimeout(() => { if (recorder.state === 'recording') recorder.stop(); }, AUDIO_MAX_CLIP_MS);
-        }
-
-        setInterval(() => {
-            if (recording) return;
-            const level = currentRms();
-            if (level >= AUDIO_LOUD_THRESHOLD) {
-                if (loudSince === null) loudSince = Date.now();
-                if (Date.now() - loudSince >= AUDIO_SUSTAIN_MS) startRecordingClip();
-            } else {
-                loudSince = null;
-            }
-        }, 200);
-    }
-
-    async function sendAudioClip(blob) {
-        const form = new FormData();
-        form.append('audio', blob, 'slice.webm');
-        try {
-            const res = await fetch(PROCTOR_AUDIO_ENDPOINT, { method: 'POST', body: form });
-            const data = await res.json();
-
-            if (data.keyword_flags && data.keyword_flags.length) {
-                showProctorAlert(
-                    'Possible Violation Detected',
-                    'Our proctoring system detected speech that may involve sharing exam answers.',
-                    data.flag_count, data.max_flags
-                );
-            }
-
-            if (data.force_submit) {
-                dismissProctorAlert();
-                setTimeout(() => submitExamForFlags('Our AI proctoring system detected repeated exam violations.'), 1000);
-            }
-        } catch (e) {
-            console.log('Audio check failed:', e);
-        }
-    }
-
-    function dismissProctorAlert() {
-        document.getElementById('proctorAlert').classList.remove('show');
-        lucide.createIcons();
-    }
-
-    function goToDashboard() {
-        window.location.href = '/dashboard';
-    }
-
-    async function submitExamForFlags(message) {
-        stopProctoring();
-        document.getElementById('flaggedModalMessage').textContent =
-            message || 'Your exam has been auto-submitted due to repeated proctoring violations.';
-        document.getElementById('flaggedModal').classList.add('show');
-        lucide.createIcons();
-
-        // Submit exam in background
-        try {
-            await fetch(`/api/sessions/${sessionId}/submit`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    answers: Object.values(answersState),
-                    reason: 'flagged_violations'
-                })
-            });
-            localStorage.removeItem(LS_KEY);
-        } catch (err) {
-            console.error('Error submitting flagged exam:', err);
-        }
-    }
-
-    function leaveExam() {
-        showConfirm("Your progress is saved. You can return to complete the exam later. Leave now?", () => {
-            window.location.href = '/dashboard';
-        }, { title: 'Leave Exam', confirmText: 'Leave' });
-    }
-
-    // ── Timer Logic ────────────────────────────────────────────────────────
-    function formatTime(secs) {
-        const h = Math.floor(secs / 3600);
-        const m = Math.floor((secs % 3600) / 60);
-        const s = secs % 60;
-        const pad = n => String(n).padStart(2, '0');
-        if (h > 0) return `${pad(h)}:${pad(m)}:${pad(s)}`;
-        return `${pad(m)}:${pad(s)}`;
-    }
-
-    const timerInterval = setInterval(() => {
-        timeLeft--;
-        const display = document.getElementById('timerDisplay');
-        display.innerText = formatTime(timeLeft);
-
-        if (timeLeft < 300) display.classList.add('timer-warning'); // 5 mins
-
-        if (timeLeft <= 0) {
-            clearInterval(timerInterval);
-            // Show time's up modal
-            document.getElementById('timeUpModal').classList.add('show');
-            lucide.createIcons();
-            
-            // Auto-submit after 2 seconds
-            setTimeout(() => {
-                submitExam(true); // Forced timeout submit
-            }, 2000);
-        }
-    }, 1000);
-
-    // ── Navigation & Palette ───────────────────────────────────────────────
-    function goTo(idx) {
-        document.querySelectorAll('.question-container').forEach(el => el.classList.remove('active'));
-        document.querySelectorAll('.p-item').forEach(el => el.classList.remove('current'));
-
-        document.getElementById('q-' + idx).classList.add('active');
-        document.getElementById('p-' + idx).classList.add('current');
-
-        document.getElementById('btnPrev').style.visibility = (idx === 0) ? 'hidden' : 'visible';
-
-        if (idx === totalQ - 1) {
-            document.getElementById('btnNext').style.display = 'none';
-            document.getElementById('btnSubmit').style.display = 'inline-flex';
-        } else {
-            document.getElementById('btnNext').style.display = 'inline-flex';
-            document.getElementById('btnSubmit').style.display = 'none';
-        }
-        currentQ = idx;
-    }
-
-    function navigate(dir) {
-        const next = currentQ + dir;
-        if (next >= 0 && next < totalQ) goTo(next);
-    }
-
-    // ── Answer Handling & LocalStorage ─────────────────────────────────────
-
-    // MCQ Handling
-    document.querySelectorAll('input[type="radio"]').forEach(radio => {
-        radio.addEventListener('change', function () {
-            const container = this.closest('.question-container');
-            const qid = container.dataset.qid;
-            const pIdx = parseInt(container.id.replace('q-', ''));
-
-            document.getElementById('p-' + pIdx).classList.add('answered');
-            document.querySelectorAll(`input[name="${this.name}"]`).forEach(r => {
-                r.closest('.option-row').classList.remove('selected');
-            });
-            this.closest('.option-row').classList.add('selected');
-
-            saveAnswerLocally(qid, this.value);
-        });
     });
+    document.getElementById('answeredCountBadge').textContent = `${answeredCount} / ${TOTAL_Q}`;
+}
 
-    // Essay Handling
-    function handleEssayInput(qid, value, pIdx) {
-        if (value.trim().length > 0) {
-            document.getElementById('p-' + pIdx).classList.add('answered');
-            saveAnswerLocally(qid, value);
-        } else {
-            document.getElementById('p-' + pIdx).classList.remove('answered');
-            // Remove answer if empty
-            delete answersState[qid];
-            localStorage.setItem(LS_KEY, JSON.stringify(answersState));
+function restoreUIInputs() {
+    Object.keys(answersState).forEach(qid => {
+        const val = answersState[qid]?.value;
+        if (val === undefined || val === null || String(val) === '') return;
+
+        const optLabel = document.querySelector(`.cbt-option[data-qid="${qid}"][data-val="${CSS.escape(String(val))}"]`);
+        if (optLabel) {
+            optLabel.classList.add('selected');
+            const radio = optLabel.querySelector('input[type="radio"]');
+            if (radio) radio.checked = true;
         }
+        const txt = document.querySelector(`.text-answer-input[data-qid="${qid}"]`);
+        if (txt) txt.value = val;
+    });
+    updatePaletteStates();
+}
+
+function goSlide(idx) {
+    if (idx < 0 || idx >= TOTAL_Q) return;
+    document.getElementById('slide-' + currentIdx)?.classList.add('hidden');
+    currentIdx = idx;
+    document.getElementById('slide-' + currentIdx)?.classList.remove('hidden');
+    document.getElementById('qCounterLabel').textContent = `Question ${currentIdx + 1} of ${TOTAL_Q}`;
+    document.getElementById('prevBtn').style.visibility = currentIdx === 0 ? 'hidden' : 'visible';
+    document.getElementById('nextBtn').style.display = currentIdx === TOTAL_Q - 1 ? 'none' : 'inline-flex';
+    updatePaletteStates();
+}
+
+function setAnswer(qid, val) {
+    if (val === null || String(val).trim() === '') {
+        delete answersState[qid];
+    } else {
+        answersState[qid] = { value: val, answered_at: new Date().toISOString() };
     }
+    persistLocal();
+    updatePaletteStates();
+    scheduleSync();
+}
 
-    function saveAnswerLocally(qid, value) {
-        answersState[qid] = {
-            question_id: qid,
-            selected_option: value, // for essay, this holds the text
-            answered_at: new Date().toISOString()
-        };
-        localStorage.setItem(LS_KEY, JSON.stringify(answersState));
-        triggerSync();
-    }
+document.querySelectorAll('.cbt-option').forEach(label => {
+    label.addEventListener('click', () => {
+        const qid = label.dataset.qid;
+        const val = label.dataset.val;
+        document.querySelectorAll(`.cbt-option[data-qid="${qid}"]`).forEach(el => el.classList.remove('selected'));
+        label.classList.add('selected');
+        const radio = label.querySelector('input[type="radio"]');
+        if (radio) radio.checked = true;
+        setAnswer(qid, val);
+    });
+});
 
-    // ── Restore State on Load ──────────────────────────────────────────────
-    function restoreState() {
-        Object.keys(answersState).forEach(qid => {
-            const val = answersState[qid].selected_option;
+document.querySelectorAll('.text-answer-input').forEach(inp => {
+    inp.addEventListener('input', () => setAnswer(inp.dataset.qid, inp.value));
+});
 
-            // Try radio
-            const radio = document.querySelector(`input[name="question_${qid}"][value="${val}"]`);
-            if (radio) {
-                radio.checked = true;
-                const container = radio.closest('.question-container');
-                const pIdx = container.id.replace('q-', '');
-                document.getElementById('p-' + pIdx).classList.add('answered');
-                radio.closest('.option-row').classList.add('selected');
-                return;
-            }
+async function toggleFlag(qid) {
+    if (flaggedSet.has(qid)) flaggedSet.delete(qid);
+    else flaggedSet.add(qid);
+    persistLocal();
+    updatePaletteStates();
+    scheduleSync();
+}
 
-            // Try textarea - guard on `val` being truthy, unlike the radio
-            // branch above which naturally no-ops on a null/empty value
-            // (no radio has value="null"). Without this guard, every essay
-            // question - answered or not - gets marked "answered" here,
-            // since the textarea element itself always exists regardless
-            // of whether it's ever been typed in.
-            const textarea = document.querySelector(`textarea[name="question_${qid}"]`);
-            if (textarea && val) {
-                textarea.value = val;
-                const container = textarea.closest('.question-container');
-                const pIdx = container.id.replace('q-', '');
-                document.getElementById('p-' + pIdx).classList.add('answered');
-            }
+function scheduleSync() {
+    const pill = document.getElementById('syncPill');
+    pill.textContent = '● Saving...';
+    pill.classList.remove('offline');
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(runSync, 900);
+}
+
+async function runSync() {
+    if (submitted) return;
+    const pill = document.getElementById('syncPill');
+    try {
+        const res = await fetch(`/api/sessions/${ATTEMPT_ID}/sync`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                answers: answersState,
+                flagged_questions: Array.from(flaggedSet),
+            }),
         });
-    }
-
-    // ── Backend Sync API ───────────────────────────────────────────────────
-    let syncTimeout = null;
-    function triggerSync() {
-        clearTimeout(syncTimeout);
-        const statusEl = document.getElementById('syncStatus');
-        statusEl.innerHTML = '<i data-lucide="refresh-cw" style="width:16px;height:16px;animation:spin 1s linear infinite;"></i> Saving...';
-        statusEl.style.color = 'var(--gray-500)';
-        lucide.createIcons();
-
-        syncTimeout = setTimeout(async () => {
-            try {
-                const response = await fetch(`/api/sessions/${sessionId}/sync`, {
-                    method: 'PUT',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        time_remaining_seconds: timeLeft,
-                        answers: Object.values(answersState)
-                    })
-                });
-                const result = await response.json().catch(() => ({}));
-
-                if (response.ok) {
-                    // The server is authoritative on remaining time - resync the
-                    // local countdown to it so a slow/tampered client can't drift.
-                    if (typeof result.time_remaining_seconds === 'number') {
-                        timeLeft = result.time_remaining_seconds;
-                    }
-                    statusEl.innerHTML = '<i data-lucide="cloud-check" style="width:16px;height:16px;"></i> Saved';
-                    statusEl.style.color = 'var(--success)';
-                } else if (result.expired) {
-                    // Server already closed this session out (time's up) - stop
-                    // guessing locally and go through the normal timeout flow.
-                    timeLeft = 0;
-                } else {
-                    throw new Error('Sync failed');
-                }
-            } catch (err) {
-                statusEl.innerHTML = '<i data-lucide="wifi-off" style="width:16px;height:16px;"></i> Offline (Saved Locally)';
-                statusEl.style.color = '#d97706'; // warning orange
+        const data = await res.json().catch(() => ({}));
+        if (res.ok) {
+            if (typeof data.time_remaining_seconds === 'number') {
+                timeLeft = data.time_remaining_seconds;
             }
-            lucide.createIcons();
-        }, 1500);
+            pill.textContent = '● Saved';
+            pill.classList.remove('offline');
+        } else if (data.expired && data.result_url) {
+            window.location.href = data.result_url;
+        }
+    } catch (_) {
+        pill.textContent = '● Offline (Saved locally)';
+        pill.classList.add('offline');
     }
+}
 
-    // ── Final Submission ───────────────────────────────────────────────────
-    let pendingSubmit = false;
-    
-    function closeSubmitModal() {
-        document.getElementById('submitModal').classList.remove('show');
-        pendingSubmit = false;
-    }
-    
-    async function confirmSubmit() {
-        closeSubmitModal();
-        
-        // Show submitting state
-        const submitBtn = document.getElementById('btnSubmit');
-        const nextBtn = document.getElementById('btnNext');
-        if (submitBtn) {
-            submitBtn.disabled = true;
-            submitBtn.innerHTML = '<i data-lucide="loader" style="width:16px; height:16px; vertical-align:middle; animation: spin 1s linear infinite;"></i> Submitting...';
-            lucide.createIcons();
+window.addEventListener('online', runSync);
+
+function openSubmitModal() {
+    const answered = Object.keys(answersState).filter(k => String(answersState[k]?.value || '').trim() !== '').length;
+    document.getElementById('sumAnswered').textContent = answered;
+    document.getElementById('sumUnanswered').textContent = Math.max(0, TOTAL_Q - answered);
+    document.getElementById('sumFlagged').textContent = flaggedSet.size;
+    document.getElementById('submitModal').classList.remove('hidden');
+}
+
+function closeSubmitModal() {
+    document.getElementById('submitModal').classList.add('hidden');
+}
+
+async function submitAssessment(reason = 'submitted') {
+    if (submitted) return;
+    submitted = true;
+    const btn = document.getElementById('confirmSubmitBtn');
+    if (btn) { btn.disabled = true; btn.textContent = 'Submitting...'; }
+    try {
+        const res = await fetch(`/api/sessions/${ATTEMPT_ID}/submit`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                answers: answersState,
+                flagged_questions: Array.from(flaggedSet),
+                reason,
+            }),
+        });
+        const data = await res.json();
+        if (res.ok && data.result_url) {
+            localStorage.removeItem(LS_KEY);
+            window.location.href = data.result_url;
+            return;
         }
-        if (nextBtn) nextBtn.disabled = true;
-        
-        await performSubmit(false);
+        submitted = false;
+        if (btn) { btn.disabled = false; btn.textContent = 'Confirm Submit'; }
+        showToast(data.error || 'Submission failed — retrying.', 'error');
+    } catch (_) {
+        submitted = false;
+        if (btn) { btn.disabled = false; btn.textContent = 'Confirm Submit'; }
+        showToast('Network error submitting — answers remain saved locally.', 'error');
     }
-    
-    async function submitExam(isTimeout = false) {
-        if (pendingSubmit) return; // Prevent double submission
-        
-        if (!isTimeout) {
-            const answeredCount = Object.keys(answersState).filter(k => answersState[k].selected_option).length;
-            const messageEl = document.getElementById('submitModalMessage');
-            
-            if (answeredCount < totalQ) {
-                messageEl.textContent = `You have answered ${answeredCount} out of ${totalQ} questions. Are you sure you want to submit?`;
-            } else {
-                messageEl.textContent = 'Are you sure you want to submit your exam? You cannot change your answers after submission.';
-            }
-            
-            document.getElementById('submitModal').classList.add('show');
-            lucide.createIcons();
-            pendingSubmit = true;
-            return; // Wait for user confirmation
-        } else {
-            await performSubmit(true);
+}
+
+// Timer
+if (IS_TIMED && timeLeft !== null) {
+    const tEl = document.getElementById('timerDisplay');
+    const tick = () => {
+        if (submitted) return;
+        const h = Math.floor(timeLeft / 3600);
+        const m = Math.floor((timeLeft % 3600) / 60);
+        const s = timeLeft % 60;
+        const pad = n => String(n).padStart(2, '0');
+        tEl.textContent = h > 0 ? `${pad(h)}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
+        tEl.classList.toggle('warning', timeLeft < 300);
+        if (timeLeft <= 0) {
+            submitAssessment('timeout');
+            return;
         }
+        timeLeft--;
+    };
+    tick();
+    setInterval(tick, 1000);
+}
+
+// Keyboard shortcuts (ignored while typing inside input)
+document.addEventListener('keydown', (e) => {
+    if (['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)) return;
+    const qid = Q_ORDER[currentIdx];
+    const key = e.key.toUpperCase();
+    if (['A', 'B', 'C', 'D', 'E'].includes(key)) {
+        const opts = document.querySelectorAll(`.cbt-option[data-qid="${qid}"]`);
+        const idx = key.charCodeAt(0) - 65;
+        if (opts[idx]) opts[idx].click();
+    } else if (key === 'F') {
+        toggleFlag(qid);
+    } else if (e.key === 'ArrowRight') {
+        goSlide(currentIdx + 1);
+    } else if (e.key === 'ArrowLeft') {
+        goSlide(currentIdx - 1);
     }
-    
-    async function performSubmit(isTimeout = false) {
-        if (isProctored) stopProctoring();
-        try {
-            const response = await fetch(`/api/sessions/${sessionId}/submit`, {
+});
+
+// Phase 3 non-terminating focus logging (when enabled on designated mock exam)
+if (PROCTORING_ACTIVE) {
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden && !submitted) {
+            fetch(`/api/sessions/${ATTEMPT_ID}/proctor/event`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ 
-                    answers: Object.values(answersState),
-                    reason: isTimeout ? 'timeout' : 'manual'
-                })
-            });
-            const result = await response.json();
-
-            if (result.success) {
-                localStorage.removeItem(LS_KEY); // Clear cache
-                
-                if (isTimeout) {
-                    // Give time for modal to show
-                    setTimeout(() => {
-                        window.location.href = '/dashboard/my-exams';
-                    }, 2000);
-                } else {
-                    // Show success message, then redirect once dismissed
-                    showAlert('Exam submitted successfully! Redirecting to results...', {
-                        title: 'Submitted',
-                        onClose: () => { window.location.href = '/dashboard/my-exams'; },
-                    });
-                }
-            } else {
-                closeSubmitModal();
-                // Re-enable button
-                const submitBtn = document.getElementById('btnSubmit');
-                if (submitBtn) {
-                    submitBtn.disabled = false;
-                    submitBtn.innerHTML = '<i data-lucide="check-circle" style="width:16px; height:16px; vertical-align:middle;"></i> Submit Exam';
-                    lucide.createIcons();
-                }
-                showAlert('Error submitting exam: ' + result.error, { title: 'Submission Failed' });
-            }
-        } catch (err) {
-            closeSubmitModal();
-            // Re-enable button
-            const submitBtn = document.getElementById('btnSubmit');
-            if (submitBtn) {
-                submitBtn.disabled = false;
-                submitBtn.innerHTML = '<i data-lucide="check-circle" style="width:16px; height:16px; vertical-align:middle;"></i> Submit Exam';
-                lucide.createIcons();
-            }
-            showAlert('Network error submitting exam. Your answers are safely cached. Please try submitting again when you have a stable connection.', { title: 'Submission Failed' });
-            console.error('Submit error:', err);
+                body: JSON.stringify({ event_type: 'tab_switch', severity: 'warning' }),
+            }).catch(() => {});
         }
-    }
+    });
+}
 
-    // Init
-    if (totalQ > 0) {
-        restoreState();
-        goTo(0);
-        setInterval(triggerSync, 30000);
-    }
+restoreUIInputs();
+goSlide(0);
 </script>
-<style>
-    @keyframes spin {
-        100% {
-            transform: rotate(360deg);
-        }
-    }
-</style>
 {% endblock %}

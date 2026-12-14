@@ -1,0 +1,334 @@
+{% extends "omr/base.html" %}
+{% set title = "iTEST — Practice Session" %}
+{% block body %}
+{% set qa_res = ['o','o','x','o','o','x'] %}
+
+{% if vm.qa_mode and vm.variant == 'numerical' %}
+<!-- M-24-practice-numerical -->
+<div class="omr-mobile-shell" style="max-width:480px;margin:0 auto;min-height:100vh;position:relative">
+  <div class="m-top">
+    <a href="/practice/topics" class="icon-btn flat" aria-label="Close">{{ omr_icon('x') }}</a>
+    <span class="mono t-sm"><b>08</b> <span class="meta">/ 15</span></span>
+    <button type="button" class="icon-btn flat" aria-label="Flag">{{ omr_icon('flag') }}</button>
+  </div>
+  <div class="m-body" style="padding-top:8px">
+    <div style="display:grid;grid-template-columns:repeat(15,1fr);gap:4px">
+      {% for i in range(15) %}
+      {% set r = qa_res[i] if i < qa_res|length else '' %}
+      <i style="height:6px;border-radius:9px;background:{{ 'var(--ink)' if i==7 else ('var(--shade)' if r=='o' else ('var(--coral)' if r=='x' else 'var(--paper-2)')) }}"></i>
+      {% endfor %}
+    </div>
+    <div class="row" style="gap:8px;margin-top:20px"><span class="pill pill-mono" style="height:24px">Numerical</span><span class="t-xs meta">Electrochemistry · Cell potential</span></div>
+    <p class="d3" style="font-size:22px;margin-top:12px;line-height:1.28;font-weight:600;letter-spacing:-.015em">Calculate the standard e.m.f. of the cell Zn | Zn<sup>2+</sup> || Cu<sup>2+</sup> | Cu.</p>
+    <div class="card" style="margin-top:16px;padding:14px 16px;border-radius:18px">
+      <div class="row between t-sm"><span class="muted">E° Zn<sup>2+</sup>/Zn</span><b class="mono">−0.76 V</b></div>
+      <div class="hr" style="margin:10px 0"></div>
+      <div class="row between t-sm"><span class="muted">E° Cu<sup>2+</sup>/Cu</span><b class="mono">+0.34 V</b></div>
+    </div>
+    <div class="flabel" style="margin-top:22px">Your answer</div>
+    <div class="input focus" style="height:72px;border-radius:22px;padding:0 20px">
+      <input id="numAnsInput" type="text" inputmode="decimal" value="1.10" style="font-family:var(--display);font-weight:700;font-size:34px;letter-spacing:-.02em;flex:1">
+      <span class="pill" style="height:34px;font-size:14px">V</span>
+    </div>
+    <div class="help">{{ omr_icon('info', 'width:14px;height:14px') }}Numbers only. Answers within ±0.01 count.</div>
+    <div style="margin-top:20px"><a href="/practice/summary" class="btn btn-ink btn-lg btn-block">Check answer</a></div>
+  </div>
+</div>
+
+{% elif vm.qa_mode and vm.variant == 'fillgap' %}
+<!-- M-24b-practice-fillgap -->
+<div class="omr-mobile-shell" style="max-width:480px;margin:0 auto;min-height:100vh;position:relative;padding-bottom:110px">
+  <div class="m-top">
+    <a href="/practice/topics" class="icon-btn flat" aria-label="Close">{{ omr_icon('x') }}</a>
+    <span class="mono t-sm"><b>11</b> <span class="meta">/ 15</span></span>
+    <button type="button" class="icon-btn flat" aria-label="Flag">{{ omr_icon('flag') }}</button>
+  </div>
+  <div class="m-body" style="padding-top:8px">
+    <div style="display:grid;grid-template-columns:repeat(15,1fr);gap:4px">
+      {% set r2 = 'ooxooxooox' %}
+      {% for i in range(15) %}
+      {% set r = r2[i] if i < r2|length else '' %}
+      <i style="height:6px;border-radius:9px;background:{{ 'var(--ink)' if i==10 else ('var(--shade)' if r=='o' else ('var(--coral)' if r=='x' else 'var(--paper-2)')) }}"></i>
+      {% endfor %}
+    </div>
+    <div class="row" style="gap:8px;margin-top:20px"><span class="pill pill-mono" style="height:24px">Fill the gap</span><span class="t-xs meta">Organic Chemistry · Hydrocarbons</span></div>
+    <p class="d3" style="font-size:23px;margin-top:14px;line-height:1.5;font-weight:600;letter-spacing:-.015em">The branched isomer of butane, C<sub>4</sub>H<sub>10</sub>, is named <input type="text" value="methylpropane" aria-label="Fill the gap" style="display:inline-block;width:168px;border:0;border-bottom:2px solid var(--ink);background:var(--shade-3);padding:0 8px;border-radius:6px 6px 0 0;font-family:var(--mono);font-size:18px;font-weight:500;color:var(--ink)">.</p>
+    <div class="row" style="gap:8px;margin-top:14px;flex-wrap:wrap"><span class="pill pill-line">2-methylpropane</span><span class="pill pill-line">isobutane</span><span class="t-xs meta">Also accepted</span></div>
+    <div class="hr" style="margin:26px 0"></div>
+    <div class="row" style="gap:8px"><span class="pill pill-mono" style="height:24px">True / False</span><span class="t-xs meta">Question 12 preview</span></div>
+    <p class="d3" style="font-size:20px;margin-top:12px;line-height:1.3;font-weight:600">Alkenes undergo substitution more readily than addition.</p>
+    <div class="row" style="gap:10px;margin-top:16px">
+      <button type="button" class="opt" style="flex:1;justify-content:center"><span class="bub">T</span>True</button>
+      <button type="button" class="opt sel" style="flex:1;justify-content:center"><span class="bub on">F</span>False</button>
+    </div>
+  </div>
+  <div style="position:fixed;left:0;right:0;bottom:0;max-width:480px;margin:0 auto;padding:14px 20px 32px;background:var(--paper)" class="row">
+    <a href="/practice/session" class="icon-btn" style="width:56px;height:56px" aria-label="Previous">{{ omr_icon('arrow-left') }}</a>
+    <a href="/practice/summary" class="btn btn-ink btn-lg" style="flex:1;margin-left:10px">Check answer</a>
+  </div>
+</div>
+
+{% else %}
+<!-- M-23-practice-q & D-23-practice-q (plus real live interactive practice engine) -->
+<div class="comp-desktop">
+  <div style="min-height:100vh;display:flex;flex-direction:column">
+    <div class="row between" style="height:76px;padding:0 40px;border-bottom:1px solid var(--line)">
+      <div class="row" style="gap:18px">
+        <a href="/dashboard">{{ omr_logo(22) }}</a>
+        <span style="width:1px;height:22px;background:var(--line-2)"></span>
+        <span style="font-weight:600">{{ 'Custom practice' if vm.qa_mode else vm.title }}</span>
+        <span class="t-sm meta">{{ 'Chemistry · Electrochemistry, Chemical Kinetics' if vm.qa_mode else (vm.subject_name ~ ' · ' ~ vm.topic_name) }}</span>
+      </div>
+      <div class="row" style="gap:10px">
+        <span class="pill pill-line">{{ omr_icon('timer-off') }}Untimed</span>
+        <button type="button" class="btn btn-ghost btn-sm" onclick="finishPracticeSession()">End session</button>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 340px;flex:1;min-height:0">
+      <div style="padding:36px 24px 48px;overflow:auto">
+        <div style="max-width:720px;margin:0 auto" id="deskPracticeStage">
+          {% if vm.qa_mode %}
+          <div class="row between"><div class="row" style="gap:10px"><span class="mono" style="font-size:13px"><b>Question 07</b> <span class="meta">of 15</span></span><span class="pill pill-mono" style="height:24px">Medium</span><span class="t-xs meta">Electrochemistry · Faraday’s laws</span></div><div class="row" style="gap:8px"><button type="button" class="icon-btn flat" style="width:36px;height:36px" aria-label="Flag">{{ omr_icon('flag', 'width:16px;height:16px') }}</button></div></div>
+          <p class="d3" style="font-size:28px;margin-top:18px;line-height:1.25;font-weight:600;letter-spacing:-.018em">What mass of copper is deposited at the cathode when a current of 2.0 A is passed through aqueous copper(II) sulfate for 965 seconds?</p>
+          <div class="mono meta" style="margin-top:12px;font-size:12.5px">Given: Cu = 64, F = 96 500 C mol<sup>−1</sup></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:24px">
+            <div class="opt wrong"><span class="bub bad">A</span>0.32 g<span class="tag" style="color:#B8381A">Your answer</span></div>
+            <div class="opt right"><span class="bub on">B</span>0.64 g<span class="tag">{{ omr_icon('check', 'width:14px;height:14px') }}Correct</span></div>
+            <div class="opt dim"><span class="bub">C</span>1.28 g</div>
+            <div class="opt dim"><span class="bub">D</span>0.16 g</div>
+          </div>
+          <div style="border-radius:24px;background:var(--card);box-shadow:var(--e1);padding:22px;margin-top:14px">
+            <div class="row between"><div class="row" style="gap:8px"><span class="sq ink" style="width:30px;height:30px;border-radius:10px">{{ omr_icon('lightbulb', 'width:16px;height:16px') }}</span><b>Why it's B</b></div><span class="t-xs meta">Verified answer key</span></div>
+            <div class="stack t-sm" style="--gap:8px;margin-top:14px;font-size:15px;color:var(--ink-2)">
+              <div class="row" style="gap:10px;align-items:baseline"><span class="mono meta" style="font-size:11px">01</span><span>Charge passed: Q = It = 2.0 × 965 = <b style="color:var(--ink)">1 930 C</b></span></div>
+              <div class="row" style="gap:10px;align-items:baseline"><span class="mono meta" style="font-size:11px">02</span><span>Cu<sup>2+</sup> + 2e<sup>−</sup> → Cu, so 2 × 96 500 C deposits 64 g</span></div>
+              <div class="row" style="gap:10px;align-items:baseline"><span class="mono meta" style="font-size:11px">03</span><span>1 930 ÷ 193 000 × 64 = <b style="color:var(--ink)">0.64 g</b></span></div>
+            </div>
+            <div class="row" style="gap:10px;margin-top:12px;padding:10px 12px;border-radius:14px;background:var(--coral-3);font-size:13px;color:#8F2A0E;align-items:flex-start">{{ omr_icon('circle-alert', 'width:16px;height:16px;flex:none;margin-top:1px') }}<span>You picked 0.32 g: that uses one electron per Cu ion. Copper(II) needs two.</span></div>
+            <div class="row" style="gap:8px;margin-top:14px;flex-wrap:wrap"><a href="/assistant" class="btn btn-soft btn-sm">{{ omr_icon('sparkles') }}Ask the assistant</a><a href="/keypoints" class="btn btn-soft btn-sm">{{ omr_icon('book-open-text') }}Keypoints: Electrolysis</a></div>
+          </div>
+          <div class="row between" style="margin-top:20px"><a href="/practice/topics" class="btn btn-ghost">{{ omr_icon('arrow-left') }}Previous</a><a href="/practice/summary" class="btn btn-ink">Next question <span class="arrow">{{ omr_icon('arrow-right') }}</span></a></div>
+          {% else %}
+          <div id="livePracticeDeskRoot"></div>
+          {% endif %}
+        </div>
+      </div>
+
+      <aside style="border-left:1px solid var(--line);padding:32px 28px;display:flex;flex-direction:column;gap:18px">
+        <div>
+          <div class="eyebrow">This session</div>
+          <div class="row" style="gap:22px;margin-top:12px">
+            <div><div class="kicker-num num" style="font-size:44px" id="deskPracCorrect">{{ '4' if vm.qa_mode else '0' }}<span style="font-size:20px;color:var(--ink-3)" id="deskPracTried">{{ '/6' if vm.qa_mode else '/0' }}</span></div><div class="t-xs meta">correct so far</div></div>
+            <div><div class="kicker-num num" style="font-size:44px" id="deskPracAcc">{{ '67' if vm.qa_mode else '0' }}<span style="font-size:20px;color:var(--ink-3)">%</span></div><div class="t-xs meta">accuracy</div></div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="card" style="padding:16px">
+            <div class="row between"><b class="t-sm">Questions</b><span class="t-xs meta">tap to jump</span></div>
+            <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:14px" id="deskPracNav">
+              {% if vm.qa_mode %}
+                {% for i in range(15) %}
+                {% set r = qa_res[i] if i < qa_res|length else '' %}
+                <span class="bub {{ 'on' if r=='o' else ('bad' if r=='x' else '') }}" style="--s:36px;font-size:12px;{{ 'box-shadow:inset 0 0 0 2px var(--ink)' if i==6 else '' }}">{{ i+1 }}</span>
+                {% endfor %}
+              {% endif %}
+            </div>
+            <div class="row t-xs meta" style="gap:12px;margin-top:14px">
+              <span class="row" style="gap:5px"><span class="bub on" style="--s:10px"></span>Right</span>
+              <span class="row" style="gap:5px"><span class="bub bad" style="--s:10px"></span>Wrong</span>
+              <span class="row" style="gap:5px"><span class="bub" style="--s:10px"></span>To do</span>
+            </div>
+          </div>
+        </div>
+        <div style="margin-top:auto;border-radius:22px;background:var(--ink);color:var(--paper);padding:18px">
+          <div class="row" style="gap:8px">{{ omr_icon('sparkles', 'color:var(--shade);width:18px;height:18px') }}<b class="t-sm">Pattern spotted</b></div>
+          <p class="t-sm" style="color:var(--on-night-2);margin-top:8px">Both misses today used the wrong number of electrons. Want a 5-question drill on ion charges?</p>
+          <a href="/practice/topics" class="btn btn-shade btn-sm" style="margin-top:12px">Start drill</a>
+        </div>
+      </aside>
+    </div>
+  </div>
+</div>
+
+<!-- Mobile Practice Question (M-23-practice-q) -->
+<div class="comp-mobile">
+  <div class="omr-mobile-shell">
+    <div class="m-top">
+      <button type="button" class="icon-btn flat" aria-label="End session" onclick="finishPracticeSession()">{{ omr_icon('x') }}</button>
+      <span class="mono t-sm" id="mobPracCounter"><b>{{ '07' if vm.qa_mode else '01' }}</b> <span class="meta">/ {{ '15' if vm.qa_mode else vm.total_questions }}</span></span>
+      <button type="button" class="icon-btn flat" aria-label="Flag">{{ omr_icon('flag') }}</button>
+    </div>
+    <div class="m-body" style="padding-top:8px">
+      {% if vm.qa_mode %}
+      <div style="display:grid;grid-template-columns:repeat(15,1fr);gap:4px">
+        {% for i in range(15) %}
+        {% set r = qa_res[i] if i < qa_res|length else '' %}
+        <i style="height:6px;border-radius:9px;background:{{ 'var(--ink)' if i==6 else ('var(--shade)' if r=='o' else ('var(--coral)' if r=='x' else 'var(--paper-2)')) }}"></i>
+        {% endfor %}
+      </div>
+      <div class="row" style="gap:8px;margin-top:20px"><span class="pill pill-mono" style="height:24px">Medium</span><span class="t-xs meta">Electrochemistry · Faraday’s laws</span></div>
+      <p class="d3" style="font-size:22px;margin-top:12px;line-height:1.28;font-weight:600;letter-spacing:-.015em">What mass of copper is deposited at the cathode when a current of 2.0 A is passed through aqueous copper(II) sulfate for 965 seconds?</p>
+      <div class="t-sm meta mono" style="margin-top:10px;font-size:12px">Given: Cu = 64, F = 96 500 C mol<sup>−1</sup></div>
+      <div class="stack" style="--gap:8px;margin-top:18px">
+        <div class="opt wrong"><span class="bub bad">A</span>0.32 g<span class="tag" style="color:#B8381A">{{ omr_icon('x', 'width:14px;height:14px') }}Your answer</span></div>
+        <div class="opt right"><span class="bub on">B</span>0.64 g<span class="tag">{{ omr_icon('check', 'width:14px;height:14px') }}Correct</span></div>
+        <div class="opt dim"><span class="bub">C</span>1.28 g</div>
+        <div class="opt dim"><span class="bub">D</span>0.16 g</div>
+      </div>
+      <div style="border-radius:24px;background:var(--card);box-shadow:var(--e1);padding:18px;margin-top:14px">
+        <div class="row between"><div class="row" style="gap:8px"><span class="sq ink" style="width:30px;height:30px;border-radius:10px">{{ omr_icon('lightbulb', 'width:16px;height:16px') }}</span><b>Why it's B</b></div><span class="t-xs meta">Verified answer key</span></div>
+        <div class="stack t-sm" style="--gap:8px;margin-top:14px;font-size:14px;color:var(--ink-2)">
+          <div class="row" style="gap:10px;align-items:baseline"><span class="mono meta" style="font-size:11px">01</span><span>Charge passed: Q = It = 2.0 × 965 = <b style="color:var(--ink)">1 930 C</b></span></div>
+          <div class="row" style="gap:10px;align-items:baseline"><span class="mono meta" style="font-size:11px">02</span><span>Cu<sup>2+</sup> + 2e<sup>−</sup> → Cu, so 2 × 96 500 C deposits 64 g</span></div>
+          <div class="row" style="gap:10px;align-items:baseline"><span class="mono meta" style="font-size:11px">03</span><span>1 930 ÷ 193 000 × 64 = <b style="color:var(--ink)">0.64 g</b></span></div>
+        </div>
+        <div class="row" style="gap:10px;margin-top:12px;padding:10px 12px;border-radius:14px;background:var(--coral-3);font-size:13px;color:#8F2A0E;align-items:flex-start">{{ omr_icon('circle-alert', 'width:16px;height:16px;flex:none;margin-top:1px') }}<span>You picked 0.32 g: that uses one electron per Cu ion. Copper(II) needs two.</span></div>
+        <div class="row" style="gap:8px;margin-top:14px;flex-wrap:wrap"><a href="/assistant" class="btn btn-soft btn-sm">{{ omr_icon('sparkles') }}Ask the assistant</a><a href="/keypoints" class="btn btn-soft btn-sm">{{ omr_icon('book-open-text') }}Keypoints: Electrolysis</a></div>
+      </div>
+      <div style="height:130px"></div>
+      <div style="position:fixed;left:0;right:0;bottom:0;padding:14px 20px 32px;background:linear-gradient(to top,var(--paper) 72%,rgba(244,242,236,0));z-index:9" class="row">
+        <a href="/practice/topics" class="icon-btn" style="width:56px;height:56px" aria-label="Previous">{{ omr_icon('arrow-left') }}</a>
+        <a href="/practice/summary" class="btn btn-ink btn-lg" style="flex:1;margin-left:10px">Next question <span class="arrow">{{ omr_icon('arrow-right') }}</span></a>
+      </div>
+      {% else %}
+      <div id="livePracticeMobRoot"></div>
+      <div style="height:120px"></div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+{% if not vm.qa_mode %}
+<script>
+(function() {
+  const ATTEMPT_ID = {{ vm.attempt_id | tojson }};
+  const QUESTIONS = {{ vm.questions | tojson }};
+  const CSRF = document.querySelector('meta[name="csrf-token"]')?.content || '';
+  const state = {
+    idx: 0,
+    answers: Object.assign({}, {{ vm.draft_answers | tojson }}),
+    checks: {}
+  };
+
+  function esc(s) {
+    return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  async function pickAnswer(qid, val) {
+    state.answers[qid] = val;
+    try {
+      const res = await fetch('/api/sessions/' + ATTEMPT_ID + '/check-question', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
+        body: JSON.stringify({ question_id: qid, answer: val })
+      });
+      if (res.ok) {
+        state.checks[qid] = await res.json();
+      }
+    } catch (_) {}
+    render();
+  }
+
+  function render() {
+    const q = QUESTIONS[state.idx];
+    if (!q) return;
+    const qid = String(q.id);
+    const chosen = state.answers[qid] || '';
+    const chk = state.checks[qid];
+    const opts = q.options || [];
+    const numStr = String(state.idx + 1).padStart(2, '0');
+
+    const optHtml = opts.length ? opts.map((o, i) => {
+      const letter = o.key || ['A','B','C','D','E'][i] || String(i+1);
+      const val = String(o.id || o.key || letter);
+      const isChosen = chosen && (chosen.toLowerCase() === val.toLowerCase() || chosen.toLowerCase() === letter.toLowerCase());
+      let cls = 'opt', bCls = 'bub', tag = '';
+      if (chk) {
+        const isRight = chk.correct_key && (letter.toUpperCase() === String(chk.correct_key).toUpperCase() || val === String(chk.correct_answer));
+        if (isRight) { cls = 'opt right'; bCls = 'bub on'; tag = '<span class="tag">Correct</span>'; }
+        else if (isChosen && !chk.is_correct) { cls = 'opt wrong'; bCls = 'bub bad'; tag = '<span class="tag" style="color:#B8381A">Your answer</span>'; }
+        else { cls = 'opt dim'; }
+      } else if (isChosen) {
+        cls = 'opt sel'; bCls = 'bub on';
+      }
+      return `<button type="button" class="${cls}" data-pick="${esc(val)}"><span class="${bCls}">${esc(letter)}</span><span>${esc(o.text || o.label || '')}</span>${tag}</button>`;
+    }).join('') : `<div class="input" style="height:64px"><input id="pracTextInp" type="text" value="${esc(chosen)}" placeholder="Type your answer"><button type="button" class="btn btn-ink btn-sm" id="pracTextBtn">Check</button></div>`;
+
+    const explainHtml = chk ? `<div style="border-radius:24px;background:var(--card);box-shadow:var(--e1);padding:20px;margin-top:16px">
+      <div class="row between"><b>${chk.is_correct ? 'Correct' : 'Why it\u2019s ' + esc(chk.correct_key || chk.correct_display)}</b><span class="t-xs meta">Verified answer key</span></div>
+      <p class="t-sm" style="margin-top:10px;color:var(--ink-2)">${esc(chk.explanation || 'Review this concept in your Keypoints study guide.')}</p>
+    </div>` : '';
+
+    const nextBtn = state.idx < QUESTIONS.length - 1
+      ? `<button type="button" class="btn btn-ink btn-lg" data-nav="next">Next question</button>`
+      : `<button type="button" class="btn btn-ink btn-lg" onclick="finishPracticeSession()">Finish &amp; see summary</button>`;
+
+    const bodyHtml = `
+      <div class="row" style="gap:8px;margin-top:16px"><span class="pill pill-mono" style="height:24px">${esc(q.difficulty || 'Practice')}</span><span class="t-xs meta">${esc(q.topic_name || '')}</span></div>
+      <p class="d3" style="font-size:24px;margin-top:14px;line-height:1.3;font-weight:600">${esc(q.question_text || q.text || '')}</p>
+      <div class="stack" style="--gap:10px;margin-top:20px">${optHtml}</div>
+      ${explainHtml}
+      <div class="row between" style="margin-top:24px">
+        <button type="button" class="btn btn-ghost" data-nav="prev" ${state.idx === 0 ? 'disabled' : ''}>Previous</button>
+        ${nextBtn}
+      </div>`;
+
+    const deskRoot = document.getElementById('livePracticeDeskRoot');
+    const mobRoot = document.getElementById('livePracticeMobRoot');
+    if (deskRoot) deskRoot.innerHTML = `<div class="mono t-sm"><b>Question ${numStr}</b> <span class="meta">of ${QUESTIONS.length}</span></div>` + bodyHtml;
+    if (mobRoot) mobRoot.innerHTML = bodyHtml;
+
+    const mobCtr = document.getElementById('mobPracCounter');
+    if (mobCtr) mobCtr.innerHTML = `<b>${numStr}</b> <span class="meta">/ ${QUESTIONS.length}</span>`;
+
+    // Update sidebar stats & nav
+    const tried = Object.keys(state.checks).length;
+    const correct = Object.values(state.checks).filter(c => c.is_correct).length;
+    const acc = tried ? Math.round((correct / tried) * 100) : 0;
+    const elCor = document.getElementById('deskPracCorrect');
+    const elAcc = document.getElementById('deskPracAcc');
+    if (elCor) elCor.innerHTML = `${correct}<span style="font-size:20px;color:var(--ink-3)">/${tried}</span>`;
+    if (elAcc) elAcc.innerHTML = `${acc}<span style="font-size:20px;color:var(--ink-3)">%</span>`;
+
+    const nav = document.getElementById('deskPracNav');
+    if (nav) {
+      nav.innerHTML = QUESTIONS.map((item, idx) => {
+        const c = state.checks[String(item.id)];
+        const cls = c ? (c.is_correct ? 'on' : 'bad') : '';
+        const curStyle = idx === state.idx ? 'box-shadow:inset 0 0 0 2px var(--ink)' : '';
+        return `<button type="button" class="bub ${cls}" data-jump="${idx}" style="--s:36px;font-size:12px;cursor:pointer;${curStyle}">${idx+1}</button>`;
+      }).join('');
+      nav.querySelectorAll('[data-jump]').forEach(b => b.addEventListener('click', () => { state.idx = parseInt(b.getAttribute('data-jump'), 10); render(); }));
+    }
+
+    document.querySelectorAll('[data-pick]').forEach(b => b.addEventListener('click', () => pickAnswer(qid, b.getAttribute('data-pick'))));
+    document.querySelectorAll('#pracTextBtn').forEach(b => b.addEventListener('click', () => {
+      const v = b.previousElementSibling.value.trim();
+      if (v) pickAnswer(qid, v);
+    }));
+    document.querySelectorAll('[data-nav="prev"]').forEach(b => b.addEventListener('click', () => { if (state.idx > 0) { state.idx--; render(); } }));
+    document.querySelectorAll('[data-nav="next"]').forEach(b => b.addEventListener('click', () => { if (state.idx < QUESTIONS.length - 1) { state.idx++; render(); } }));
+  }
+
+  window.finishPracticeSession = async function() {
+    try {
+      const res = await fetch('/api/sessions/' + ATTEMPT_ID + '/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
+        body: JSON.stringify({ answers: state.answers })
+      });
+      if (res.ok) {
+        window.location.href = '/practice/summary/' + ATTEMPT_ID;
+        return;
+      }
+    } catch (_) {}
+    window.location.href = '/practice/topics';
+  };
+
+  render();
+})();
+</script>
+{% endif %}
+{% endif %}
+{% endblock %}

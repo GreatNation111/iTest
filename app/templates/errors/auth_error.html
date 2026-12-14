@@ -1,0 +1,19 @@
+{% extends "raw_base.html" %}
+
+{% block title %}{{ title or 'Notice' }} — iTEST{% endblock %}
+
+{% block content %}
+<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:1.5rem;">
+    <div class="surface-card" style="max-width:460px;width:100%;text-align:center;padding:2.25rem;">
+        <div style="width:48px;height:48px;border-radius:12px;background:var(--amber-50);color:var(--amber-ink);display:inline-flex;align-items:center;justify-content:center;margin-bottom:1rem;">
+            <i data-lucide="shield-alert"></i>
+        </div>
+        <h2 style="font-size:1.4rem;margin-bottom:0.5rem;">{{ title or 'Authentication Notice' }}</h2>
+        <p style="color:var(--ink-secondary);font-size:0.95rem;margin-bottom:1.5rem;">{{ message }}</p>
+        <div style="display:flex;gap:0.75rem;justify-content:center;flex-wrap:wrap;">
+            <a href="{{ url_for('landing.index') }}" class="btn btn-surface">Return Home</a>
+            <a href="{{ url_for('auth.login') }}" class="btn btn-obsidian">Sign In</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

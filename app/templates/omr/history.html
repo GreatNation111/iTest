@@ -1,0 +1,74 @@
+{% extends "omr/base.html" %}
+{% from "omr/_macros.html" import desktop_sidebar, desktop_topbar, mobile_tabbar %}
+{% set title = "iTEST — History" %}
+{% block body %}
+{% set sh = vm.shell %}
+
+{% macro hist_row(h) %}
+{% set is_mock = (h.kind == 'Mock') %}
+<a href="/results/{{ h.id }}" class="lrow" data-hist-kind="{{ 'mock' if is_mock else 'practice' }}">
+  <div class="sq {{ 'ink' if is_mock else '' }}">{{ omr_icon('timer' if is_mock else 'pencil-line') }}</div>
+  <div style="flex:1;min-width:0">
+    <div class="row" style="gap:6px">
+      <b style="font-weight:600;font-size:14.5px">{{ h.title }}</b>
+      {% if is_mock %}<span class="pill pill-shade pill-mono" style="height:18px;font-size:9.5px;padding:0 6px">Mock</span>{% endif %}
+    </div>
+    <div class="t-xs meta">{{ h.meta }}</div>
+  </div>
+  <div class="d3 num" style="font-size:18px">{{ h.score }}</div>
+</a>
+{% endmacro %}
+
+{% macro hist_body() %}
+<div class="seg" data-hist-seg>
+  <button type="button" class="on" onclick="filterHist('all', this)">All · {{ vm.all_cnt }}</button>
+  <button type="button" onclick="filterHist('mock', this)">Mocks · {{ vm.mock_cnt }}</button>
+  <button type="button" onclick="filterHist('practice', this)">Practice · {{ vm.prac_cnt }}</button>
+</div>
+<div class="eyebrow" style="margin-top:22px">This week</div>
+<div class="card" style="padding:2px 16px;margin-top:10px">
+  {% for h in vm.this_week %}{{ hist_row(h) }}{% else %}<div class="t-sm muted" style="padding:14px 0">No sessions this week.</div>{% endfor %}
+</div>
+<div class="eyebrow" style="margin-top:20px">Last week</div>
+<div class="card" style="padding:2px 16px;margin-top:10px">
+  {% for h in vm.earlier %}{{ hist_row(h) }}{% else %}<div class="t-sm muted" style="padding:14px 0">No earlier sessions yet.</div>{% endfor %}
+</div>
+{% endmacro %}
+
+<div class="comp-desktop">
+  <div class="omr-desk-shell">
+    {{ desktop_sidebar(sh, active='practice') }}
+    <div class="omr-desk-main">
+      {{ desktop_topbar(sh) }}
+      <main class="main">
+        <div style="max-width:680px;margin:8px auto 48px">
+          <h1 class="d2" style="font-size:48px;margin-bottom:20px">History</h1>
+          {{ hist_body() }}
+        </div>
+      </main>
+    </div>
+  </div>
+</div>
+
+<div class="comp-mobile">
+  <div class="omr-mobile-shell">
+    <div class="m-top">
+      <a href="/practice" class="icon-btn flat" aria-label="Back">{{ omr_icon('arrow-left') }}</a>
+      <button type="button" class="icon-btn flat" aria-label="Filter">{{ omr_icon('sliders-horizontal') }}</button>
+    </div>
+    <h1 class="m-title">History</h1>
+    <div class="m-body" style="margin-top:16px;padding-bottom:120px">{{ hist_body() }}</div>
+    {{ mobile_tabbar(active='practice') }}
+  </div>
+</div>
+
+<script>
+function filterHist(kind, btn) {
+  btn.parentElement.querySelectorAll('button').forEach(b => b.classList.remove('on'));
+  btn.classList.add('on');
+  document.querySelectorAll('[data-hist-kind]').forEach(row => {
+    row.style.display = (kind === 'all' || row.getAttribute('data-hist-kind') === kind) ? '' : 'none';
+  });
+}
+</script>
+{% endblock %}

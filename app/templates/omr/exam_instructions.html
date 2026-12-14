@@ -1,0 +1,45 @@
+{% extends "omr/base.html" %}
+{% set title = "iTEST — " ~ vm.title %}
+{% block body %}
+{% set rules = [
+  ('timer','The clock is kept by our server','Refreshing or switching phones won\u2019t pause or reset it.'),
+  ('cloud-check','Every answer saves as you pick it','If your data drops, keep going. We sync when you\u2019re back.'),
+  ('flag','Flag anything to revisit','Flagged questions stay marked on your answer sheet.'),
+  ('send','At 00:00 your paper submits itself','You can submit early. You\u2019ll be asked to confirm.')
+] %}
+{% set dur_mins = (vm.dur_short.split(':')[0]|int * 60 + vm.dur_short.split(':')[1]|int) if ':' in vm.dur_short else 75 %}
+
+<div class="omr-mobile-shell" style="max-width:520px;margin:0 auto;min-height:100vh">
+  <div class="m-top">
+    <a href="/mocks" class="icon-btn flat" aria-label="Back">{{ omr_icon('arrow-left') }}</a>
+    <span class="pill pill-line pill-mono" style="height:26px">{{ 'Proctored' if vm.proctored else 'Not proctored' }}</span>
+  </div>
+  <div class="m-body" style="padding-top:16px">
+    <div class="eyebrow">{{ vm.subject }} · Mock</div>
+    <h1 class="d2" style="font-size:40px;margin-top:8px">{{ vm.title }}</h1>
+    <div class="panel" style="margin-top:20px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
+      <div class="card" style="padding:14px 12px;border-radius:20px;text-align:center"><div class="kicker-num num" style="font-size:30px">{{ vm.questions }}</div><div class="t-xs meta" style="margin-top:4px">questions</div></div>
+      <div class="card" style="padding:14px 12px;border-radius:20px;text-align:center"><div class="kicker-num num" style="font-size:30px">{{ dur_mins }}</div><div class="t-xs meta" style="margin-top:4px">minutes</div></div>
+      <div class="card" style="padding:14px 12px;border-radius:20px;text-align:center"><div class="kicker-num num" style="font-size:30px">{{ vm.pass_pct }}</div><div class="t-xs meta" style="margin-top:4px">pass mark</div></div>
+    </div>
+    <div class="eyebrow" style="margin-top:26px">Before you start</div>
+    <div class="stack" style="--gap:16px;margin-top:14px">
+      {% for ic, t, d in rules %}
+      <div class="row" style="gap:14px;align-items:flex-start">
+        <span class="mono meta" style="font-size:11px;padding-top:12px;width:16px">0{{ loop.index }}</span>
+        <div class="sq" style="background:var(--card);box-shadow:var(--e1)">{{ omr_icon(ic) }}</div>
+        <div style="flex:1"><b style="font-weight:600;font-size:14.5px">{{ t }}</b><div class="t-sm muted" style="margin-top:2px">{{ d }}</div></div>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="row" style="gap:10px;margin-top:22px;padding:14px;border-radius:18px;background:var(--paper-2);align-items:flex-start">
+      {{ omr_icon('shuffle', 'width:18px;height:18px;flex:none;margin-top:1px') }}
+      <span class="t-sm muted">Questions and options are shuffled, so your paper won't match a friend's.</span>
+    </div>
+    <div style="height:130px"></div>
+  </div>
+  <div style="position:fixed;left:0;right:0;bottom:0;max-width:520px;margin:0 auto;padding:14px 20px 32px;background:linear-gradient(to top,var(--paper) 72%,rgba(244,242,236,0));z-index:9">
+    <a href="/mocks/{{ vm.mock_id }}/preparing" class="btn btn-ink btn-lg btn-block">Start exam · {{ dur_mins }}:00 {{ omr_icon('arrow-right') }}</a>
+  </div>
+</div>
+{% endblock %}

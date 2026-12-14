@@ -1,202 +1,233 @@
-from flask import Blueprint, request, jsonify, current_app
-from app.utils.mongo import get_collection
-from bson import ObjectId
-from datetime import datetime
+"""External webhook endpoints (IES e-library & Didit KYC) backed by PostgreSQL."""
+import hashlib
+import hmac as _hmac
+import json
+import time
+from datetime import datetime, timedelta
+from flask import Blueprint, current_app, jsonify, request
+
+from app.extensions import csrf, db
+from app.models import (
+    AcademicSession,
+    AuditLog,
+    Entitlement,
+    Notification,
+    PackageDefinition,
+    Subject,
+    User,
+    WebhookEvent,
+)
+from app.services.config_service import get_current_academic_session
+from app.users.service import apply_didit_result
 
 webhooks_bp = Blueprint('webhooks', __name__, url_prefix='/api/webhooks')
 
-@webhooks_bp.route('/grant-access', methods=['POST'])
-def grant_access():
-    """
-    Webhook to grant a user access to a specific exam.
-    Expected JSON payload:
-    {
-        "email": "user@example.com",
-        "exam_id": "60d5ec49..."
-    }
-    Header:
-        Authorization: Bearer <WEBHOOK_SECRET>
-    """
-    # 1. Verify Authorization. There used to be a hard-coded fallback secret
-    # ('test_secret_key_123') and WEBHOOK_SECRET was never in config, so
-    # anyone who knew it could grant themselves any exam - refuse instead.
-    import hmac as _hmac
-    auth_header = request.headers.get('Authorization')
-    expected_secret = current_app.config.get('WEBHOOK_SECRET')
-    if not expected_secret:
-        return jsonify({"error": "Webhook not configured"}), 503
-    
-    if not auth_header or not auth_header.startswith('Bearer '):
-        return jsonify({"error": "Unauthorized. Missing or invalid Authorization header"}), 401
-    
-    token = auth_header.split(' ', 1)[1]
-    if not _hmac.compare_digest(token, expected_secret):
-        return jsonify({"error": "Unauthorized. Invalid token"}), 401
-
-    data = request.json
-    if not data or 'email' not in data or 'exam_id' not in data:
-        return jsonify({"error": "Bad request. Missing email or exam_id"}), 400
-
-    email = data['email'].strip().lower()
-    exam_id_str = data['exam_id']
-
-    users_col = get_collection('users')
-    exams_col = get_collection('exams')
-    notif_col = get_collection('notifications')
-
-    try:
-        exam_id = ObjectId(exam_id_str)
-    except Exception:
-        return jsonify({"error": "Invalid exam_id format"}), 400
-
-    exam = exams_col.find_one({"_id": exam_id})
-    if not exam:
-        return jsonify({"error": "Exam not found"}), 404
-
-    # 2. Find or Create User
-    user = users_col.find_one({"email": email})
-    if not user:
-        # Create a placeholder user
-        new_user = {
-            "email": email,
-            "full_name": email.split('@')[0],
-            "role": "student",
-            "is_active": True,
-            "onboarded": False,
-            "placeholder": True,
-            "created_at": datetime.utcnow()
-        }
-        result = users_col.insert_one(new_user)
-        user_id = result.inserted_id
-        user = new_user
-        user["_id"] = user_id
-    else:
-        user_id = user["_id"]
-
-    # 3. Grant Access to the Exam
-    # Make sure we don't duplicate
-    current_student_ids = exam.get("visibility", {}).get("student_ids", [])
-    
-    # Store ObjectIds or emails? The existing exam codebase uses ObjectIds for student_ids in some places, 
-    # but the routes code uses emails for student_ids string sometimes. We should push the email string if that's standard,
-    # or the user ObjectId. Wait, `app/exams/routes.py` expects ObjectIds inside class_ids, student_ids.
-    # In my previous check: `vis["student_ids"] = [str(i) for i in vis.get("student_ids", [])]` shows they are typically ObjectId or strings.
-    # We will just append the string email to student_ids to be safe, because the access query checks `{'visibility.student_ids': email}` or `ObjectId`.
-    # Let's push both the email and the ObjectId to be absolutely sure, or let's push the email string as that's what dashboard my_exams queries.
-    
-    # Let's check dashboard/routes.py my_exams query: 
-    # `{'visibility.student_ids': g.current_user['email']}`
-    # Yes, it queries by email!
-    
-    if email not in current_student_ids:
-        exams_col.update_one(
-            {"_id": exam_id},
-            {"$addToSet": {"visibility.student_ids": email}}
-        )
-
-    # 4. Notify User
-    notif_col.insert_one({
-        "recipient_id": user_id,
-        "sender_id": "system",
-        "type": "exam_access",
-        "title": "New Exam Access",
-        "body": f"You have been granted access to the exam: {exam.get('title')}",
-        "metadata": {"exam_id": str(exam_id)},
-        "is_read": False,
-        "created_at": datetime.utcnow()
-    })
-
-    return jsonify({
-        "success": True, 
-        "message": f"Access granted for {email} to exam {exam_id_str}",
-        "user_created": user.get('placeholder', False)
-    }), 200
-
 
 @webhooks_bp.route('/didit', methods=['POST'])
+@csrf.exempt
 def didit_webhook():
-    """Didit verification results. Signature-checked against
-    DIDIT_WEBHOOK_SECRET (see app/utils/didit_client.verify_webhook); after
-    that, always 200 so Didit doesn't retry on our own processing errors -
-    same policy as HelpSend's handleDiditWebhook."""
     from app.utils import didit_client
-    from app.users.service import apply_didit_result
-
     raw = request.get_data()
     if not didit_client.verify_webhook(raw, request.headers):
-        return jsonify({"error": "Invalid signature"}), 401
+        return jsonify({'error': 'Invalid signature'}), 401
     try:
-        import json as _json
-        payload = _json.loads(raw or b'{}')
+        payload = json.loads(raw or b'{}')
         parsed = didit_client.parse_result(payload)
         user = apply_didit_result(parsed)
-        if not user:
-            print(f"[DIDIT] webhook: no user for session={parsed.get('session_id')} vendor={parsed.get('user_id')}")
-        return jsonify({"success": bool(user)}), 200
-    except Exception as e:
-        print(f"[DIDIT] webhook processing failed: {e}")
-        return jsonify({"success": False}), 200
+        return jsonify({'success': bool(user)}), 200
+    except Exception:
+        return jsonify({'success': False}), 200
+
 
 @webhooks_bp.route('/igs/exam-access', methods=['POST'])
+@csrf.exempt
 def igs_exam_access():
-    """iGlobal e-library -> iTest: a buyer paid for a book + exam package (or
-    an exam upgrade), so grant their email the matching catalog exams.
+    """iGlobal e-library (IES) -> iTEST entitlement synchronization webhook.
 
-    Headers: X-IGS-Timestamp (unix seconds), X-IGS-Signature = hex
-    HMAC-SHA256(IGS_WEBHOOK_SECRET, f"{timestamp}." + raw body).
-    Body: {event_id, action: grant|revoke, email, full_name, exam_keys: [...],
-    reference, book_id, book_title}. Idempotent on event_id.
+    Headers:
+      X-IGS-Timestamp: unix seconds
+      X-IGS-Signature: hex HMAC-SHA256(IGS_WEBHOOK_SECRET, f"{timestamp}." + raw_body)
+
+    Payload:
+      {
+        "event_id": "...",
+        "action": "grant" | "revoke",
+        "email": "student@example.com",
+        "full_name": "...",
+        "exam_keys": ["jupeb-chemistry", ...],
+        "package_code": "ies-jupeb-single" | "ies-jupeb-combined" (optional),
+        "academic_session": "2026/2027" (optional),
+        "expires_at": "2027-08-31T23:59:59Z" (optional),
+        "reference": "paystack_or_ies_ref",
+        "book_id": "...",
+        "book_title": "..."
+      }
     """
-    import hashlib, hmac as _hmac, json as _json, time as _time
-    from app.utils import exam_grants
-
     secret = current_app.config.get('IGS_WEBHOOK_SECRET')
     if not secret:
-        return jsonify({"error": "Webhook not configured"}), 503
+        return jsonify({'error': 'Webhook not configured'}), 503
+
     raw = request.get_data()
     ts = request.headers.get('X-IGS-Timestamp', '')
     sig = (request.headers.get('X-IGS-Signature') or '').strip()
     try:
-        fresh = abs(_time.time() - int(ts)) <= 300
+        fresh = abs(time.time() - int(ts)) <= 300
     except ValueError:
         fresh = False
+
     expected = _hmac.new(secret.encode(), ts.encode() + b'.' + raw, hashlib.sha256).hexdigest()
     if not fresh or not sig or not _hmac.compare_digest(expected, sig):
-        return jsonify({"error": "Invalid or expired signature"}), 401
+        return jsonify({'error': 'Invalid or expired signature'}), 401
 
     try:
-        data = _json.loads(raw or b'{}')
+        data = json.loads(raw or b'{}')
     except ValueError:
-        return jsonify({"error": "Invalid JSON"}), 400
+        return jsonify({'error': 'Invalid JSON'}), 400
+
     event_id = str(data.get('event_id') or '').strip()
     email = (data.get('email') or '').strip().lower()
-    keys = [k for k in (data.get('exam_keys') or []) if isinstance(k, str)]
+    keys = [k.strip() for k in (data.get('exam_keys') or []) if isinstance(k, str) and k.strip()]
     action = data.get('action', 'grant')
-    if not event_id or '@' not in email or not keys or action not in ('grant', 'revoke'):
-        return jsonify({"error": "event_id, email, exam_keys and action (grant|revoke) are required"}), 400
+    package_code = (data.get('package_code') or '').strip()
 
-    # Idempotency: replaying an event returns the stored result untouched.
-    events = get_collection('webhook_events')
-    seen = events.find_one({'_id': f'igs:{event_id}'})
+    if not event_id or '@' not in email or action not in ('grant', 'revoke') or (not keys and not package_code):
+        return jsonify({'error': 'event_id, email, action (grant|revoke), and exam_keys or package_code are required'}), 400
+
+    event_key = f'igs:{event_id}'
+    seen = db.session.get(WebhookEvent, event_key)
     if seen:
-        return jsonify({**seen.get('result', {}), "duplicate": True}), 200
+        return jsonify({**(seen.result or {}), 'duplicate': True}), 200
 
-    exams_col = get_collection('exams')
-    done, unknown = [], []
-    for key in dict.fromkeys(keys):
-        exam = exams_col.find_one({'catalog_key': key, 'status': {'$ne': 'deleted'}})
-        if not exam:
-            unknown.append(key)
-            continue
-        if action == 'grant':
-            exam_grants.grant(email, exam, source='igs-elibrary', reference=data.get('reference'), event_id=event_id)
+    # Resolve academic session & expiry
+    acad_session = None
+    if data.get('academic_session'):
+        acad_session = AcademicSession.query.filter_by(name=str(data['academic_session']).strip()).first()
+    if not acad_session:
+        acad_session = get_current_academic_session()
+
+    pkg = PackageDefinition.query.filter_by(code=package_code).first() if package_code else None
+    expires_at = None
+    if data.get('expires_at'):
+        try:
+            expires_at = datetime.fromisoformat(str(data['expires_at']).replace('Z', '+00:00')).replace(tzinfo=None)
+        except ValueError:
+            expires_at = None
+    if not expires_at:
+        if acad_session and acad_session.end_date:
+            expires_at = datetime.combine(acad_session.end_date, datetime.max.time())
+        elif pkg and pkg.duration_days:
+            expires_at = datetime.utcnow() + timedelta(days=pkg.duration_days)
         else:
-            exam_grants.revoke(email, exam, source='igs-elibrary', reference=data.get('reference'))
-        done.append(key)
+            expires_at = datetime.utcnow() + timedelta(days=365)
 
-    result = {"success": True, "action": action,
-              ("granted" if action == 'grant' else "revoked"): done, "unknown_keys": unknown}
-    events.insert_one({'_id': f'igs:{event_id}', 'payload': data, 'result': result, 'received_at': datetime.utcnow()})
-    if unknown:
-        print(f"[IGS] event {event_id}: unknown exam keys {unknown}")
+    user = User.query.filter_by(email=email).first()
+    reference = str(data.get('reference') or event_id)
+    done, unknown = [], []
+
+    if action == 'grant':
+        if pkg and pkg.unlock_all_subjects and pkg.category_id:
+            existing = Entitlement.query.filter_by(
+                email=email,
+                package_id=pkg.id,
+                category_id=pkg.category_id,
+                scope_type='category_all',
+                payment_reference=reference,
+                revoked_at=None,
+            ).first()
+            if not existing:
+                db.session.add(Entitlement(
+                    user_id=user.id if user else None,
+                    email=email,
+                    package_id=pkg.id,
+                    category_id=pkg.category_id,
+                    academic_session_id=acad_session.id if acad_session else None,
+                    scope_type='category_all',
+                    includes_keypoints=True,
+                    source='igs-elibrary',
+                    payment_reference=reference,
+                    event_id=event_id,
+                    status='active',
+                    starts_at=datetime.utcnow(),
+                    expires_at=expires_at,
+                    notes=f"IES combined package: {pkg.code}",
+                ))
+            done.append(pkg.code)
+
+        for key in dict.fromkeys(keys):
+            subj = Subject.query.filter_by(catalog_key=key, is_active=True).first()
+            if not subj:
+                unknown.append(key)
+                continue
+            existing = Entitlement.query.filter_by(
+                email=email,
+                subject_id=subj.id,
+                payment_reference=reference,
+                revoked_at=None,
+            ).first()
+            if not existing:
+                db.session.add(Entitlement(
+                    user_id=user.id if user else None,
+                    email=email,
+                    package_id=pkg.id if pkg else None,
+                    category_id=subj.category_id,
+                    academic_session_id=acad_session.id if acad_session else None,
+                    scope_type='subject',
+                    subject_id=subj.id,
+                    includes_keypoints=True,
+                    source='igs-elibrary',
+                    payment_reference=reference,
+                    event_id=event_id,
+                    status='active',
+                    starts_at=datetime.utcnow(),
+                    expires_at=expires_at,
+                    notes=data.get('book_title') or f'IES Keypoints bundle ({key})',
+                ))
+            done.append(key)
+
+        if user and done:
+            db.session.add(Notification(
+                user_id=user.id,
+                type='entitlement',
+                title='IES Keypoints + iTEST Access Activated',
+                body=f"Your IES purchase unlocked {len(done)} subject/package entitlement(s) on iTEST.",
+                action_url='/dashboard',
+            ))
+    else:
+        # Revoke matching grants
+        subjects = Subject.query.filter(Subject.catalog_key.in_(keys)).all() if keys else []
+        subj_ids = [s.id for s in subjects]
+        found_keys = {s.catalog_key for s in subjects}
+        unknown = [k for k in keys if k not in found_keys]
+
+        q = Entitlement.query.filter_by(email=email, source='igs-elibrary', revoked_at=None)
+        if data.get('reference'):
+            q = q.filter_by(payment_reference=str(data['reference']))
+        if subj_ids:
+            q = q.filter(Entitlement.subject_id.in_(subj_ids))
+        for ent in q.all():
+            ent.status = 'revoked'
+            ent.revoked_at = datetime.utcnow()
+        done = list(found_keys)
+
+    result = {
+        'success': True,
+        'action': action,
+        ('granted' if action == 'grant' else 'revoked'): done,
+        'unknown_keys': unknown,
+    }
+    db.session.add(WebhookEvent(
+        event_key=event_key,
+        provider='igs-elibrary',
+        payload=data,
+        result=result,
+    ))
+    db.session.add(AuditLog(
+        actor_email=email,
+        action=f'ies_webhook_{action}',
+        entity_type='entitlement',
+        entity_id=reference,
+        details=result,
+        ip_address=request.remote_addr or '',
+    ))
+    db.session.commit()
     return jsonify(result), 200

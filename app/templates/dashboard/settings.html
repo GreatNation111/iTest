@@ -1,391 +1,159 @@
 {% extends "dashboard/base.html" %}
 
-{% block title %}Settings{% endblock %}
+{% block page_title %}Account Settings{% endblock %}
+{% block page_subtitle %}Manage your examination track, registered subjects, and linked iGlobals account.{% endblock %}
 
 {% block dashboard_content %}
-<div class="dashboard-body" style="grid-template-columns: 1fr; display: block; max-width: 720px;">
-
-    <div class="tabs">
-        <button class="tab-btn active" onclick="switchSettingsTab('account')">Account</button>
-        <button class="tab-btn" onclick="switchSettingsTab('profile')">Profile</button>
+<div class="two-col-grid">
+    <div style="display:flex;flex-direction:column;gap:1.25rem;">
         {% if user.role == 'student' %}
-        <button class="tab-btn" onclick="switchSettingsTab('verification')">Identity Verification</button>
+        <div class="surface-card">
+            <div class="card-title-row">
+                <h2>Academic Profile &amp; Subjects</h2>
+            </div>
+            <div style="display:grid;gap:0.9rem;">
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;">
+                    <div>
+                        <label style="display:block;font-size:0.82rem;font-weight:600;margin-bottom:0.35rem;">Examination Category</label>
+                        <select id="setCategory" class="form-control" onchange="renderSettingSubjects()">
+                            {% for c in categories %}
+                            <option value="{{ c.id }}" {% if user.profile and user.profile.exam_category_id == c.id %}selected{% endif %}>{{ c.code }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div>
+                        <label style="display:block;font-size:0.82rem;font-weight:600;margin-bottom:0.35rem;">Academic Session</label>
+                        <select id="setSession" class="form-control">
+                            {% for s in sessions %}
+                            <option value="{{ s.id }}" {% if user.profile and user.profile.academic_session_id == s.id %}selected{% endif %}>{{ s.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;">
+                    <div>
+                        <label style="display:block;font-size:0.82rem;font-weight:600;margin-bottom:0.35rem;">Phone Number</label>
+                        <input type="tel" id="setPhone" class="form-control" value="{{ user.phone or '' }}">
+                    </div>
+                    <div>
+                        <label style="display:block;font-size:0.82rem;font-weight:600;margin-bottom:0.35rem;">Target Score (%)</label>
+                        <input type="number" id="setTarget" class="form-control mono" min="40" max="100" value="{{ user.profile.target_score_pct if user.profile else 80 }}">
+                    </div>
+                </div>
+
+                <div>
+                    <label style="display:block;font-size:0.82rem;font-weight:600;margin-bottom:0.4rem;">Registered Subjects</label>
+                    <div id="setSubjectsHost" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:0.45rem;"></div>
+                </div>
+
+                <button type="button" class="btn btn-obsidian" onclick="saveAcademicSettings()">Save Academic Settings</button>
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="surface-card">
+            <div class="card-title-row">
+                <h2>Profile Photo</h2>
+            </div>
+            <div style="display:flex;align-items:center;gap:1rem;">
+                <img id="avatarPreview" src="{{ user.avatar_url or '' }}" style="width:56px;height:56px;border-radius:50%;object-fit:cover;border:1px solid var(--border-hairline);{% if not user.avatar_url %}display:none;{% endif %}">
+                <input type="file" id="avatarFile" accept="image/*" onchange="uploadAvatar(event)">
+            </div>
+        </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:1.25rem;">
+        <div class="surface-card">
+            <div class="card-title-row">
+                <h2>iGlobals Central Account (ICA)</h2>
+            </div>
+            <p style="font-size:0.88rem;color:var(--ink-secondary);margin:0 0 0.75rem;">
+                Your full name (<strong>{{ user.full_name }}</strong>), email (<strong>{{ user.email }}</strong>), and password are shared across iTEST and IES Keypoints via iGlobals Central Auth.
+            </p>
+            <p class="mono" style="font-size:0.76rem;color:var(--ink-muted);margin:0 0 1rem;">Account ID: {{ user.id }}</p>
+            <a href="{{ ica_account_url }}" target="_blank" rel="noopener" class="btn btn-surface btn-sm">Manage Password &amp; Identity on ICA &rarr;</a>
+        </div>
+
+        {% if didit_enabled and user.role == 'student' %}
+        <div class="surface-card">
+            <div class="card-title-row">
+                <h2>Proctored Exam Verification</h2>
+                <span class="badge badge-muted">{{ user.liveness_status|replace('_',' ')|title }}</span>
+            </div>
+            <p style="font-size:0.86rem;color:var(--ink-secondary);margin:0 0 0.85rem;">Only required if you sit an administrator-designated proctored mock examination.</p>
+            {% if user.liveness_status != 'completed' %}
+            <button type="button" class="btn btn-indigo btn-sm" onclick="startDidit()">Verify Identity via Didit</button>
+            {% endif %}
+        </div>
         {% endif %}
     </div>
-
-    <div id="tab-account" class="tab-content active">
-        <div class="settings-card">
-            <h2 class="settings-card-title">Account</h2>
-            <p class="settings-card-desc">Your name, email, and password are managed by your iGlobals account, not here.</p>
-            <a href="{{ ica_account_url }}" target="_blank" rel="noopener" style="color: var(--purple); font-weight: 700; text-decoration: none;">
-                Edit on iglobals &rarr;
-            </a>
-        </div>
-    </div>
-
-    <div id="tab-profile" class="tab-content">
-        <div class="settings-card">
-            <h2 class="settings-card-title">Profile</h2>
-            <div id="profileMsg"></div>
-
-            <div class="form-group">
-                <label>Profile Image</label>
-                <div style="display: flex; align-items: center; gap: 1rem;">
-                    <img id="avatarPreview" src="{{ user.avatar_url or '' }}" style="width: 4rem; height: 4rem; border-radius: 50%; object-fit: cover; background: var(--gray-100); {% if not user.avatar_url %}display:none;{% endif %}">
-                    <input type="file" id="avatarInput" accept="image/*" onchange="uploadAvatar(event)">
-                </div>
-            </div>
-
-            <div class="form-group">
-                <label>Institution / School</label>
-                <input type="text" id="institution" class="form-control" value="{{ user.institution or '' }}">
-            </div>
-
-            {% if user.role == 'student' %}
-            <div class="form-group">
-                <label>Programme</label>
-                <input type="text" id="programme" class="form-control" value="{{ user.programme or '' }}">
-            </div>
-            {% else %}
-            <div class="form-group">
-                <label>Phone Number</label>
-                <input type="text" id="phone" class="form-control" value="{{ user.phone or '' }}">
-            </div>
-            {% endif %}
-
-            <button class="btn-primary" style="width: auto; padding: 0.6em 1.5em;" onclick="saveProfile()">Save Changes</button>
-        </div>
-    </div>
-
-    {% if user.role == 'student' %}
-    <div id="tab-verification" class="tab-content">
-        <div class="settings-card">
-            <h2 class="settings-card-title">Identity Verification</h2>
-            <p class="settings-card-desc">Required once before you can take any proctored exam. This is a one-time step and can't be redone once completed.</p>
-
-            {% if user.liveness_verification and user.liveness_verification.status == 'completed' %}
-            <div style="display:flex; align-items:center; gap:0.5rem; color: var(--success); font-weight: 700;">
-                <i data-lucide="check-circle"></i> Verification completed
-            </div>
-            {% elif didit_enabled %}
-            {# Didit (automatic ID + liveness check) - see app/utils/didit_client.py.
-               The manual photo flow below is only used until Didit is configured. #}
-            {% set lv = user.liveness_verification or {} %}
-            {% if lv.status == 'under_review' %}
-            <p style="color: var(--warning); font-weight: 600; margin: 0 0 0.75rem;">Your verification is under review. We'll update this page once it's decided.</p>
-            {% elif lv.status == 'rejected' %}
-            <p style="color: var(--danger); font-weight: 600; margin: 0 0 0.75rem;">Your last verification was declined{% if lv.reason %}: {{ lv.reason }}{% endif %}. Please try again with a valid ID.</p>
-            {% elif lv.status == 'expired' %}
-            <p style="color: var(--gray-600); margin: 0 0 0.75rem;">Your last verification session expired. Start a new one below.</p>
-            {% endif %}
-            {% if lv.status != 'under_review' %}
-            <p style="color: var(--gray-600); font-size: 0.9rem; margin: 0 0 1rem;">You'll be taken to our verification partner, Didit, to scan your ID and take a quick selfie. It takes about two minutes.</p>
-            <button class="btn-primary" id="diditStartBtn" style="width: auto; padding: 0.6em 1.5em;" onclick="startDidit()">
-                {{ 'Continue Verification' if lv.status == 'pending' and lv.provider == 'didit' else 'Verify My Identity' }}
-            </button>
-            <p id="diditError" style="color: var(--danger); margin-top: 0.5rem;"></p>
-            {% endif %}
-            {% else %}
-            <div id="livenessIntro">
-                <button class="btn-primary" style="width: auto; padding: 0.6em 1.5em;" onclick="startLiveness()">Start Verification</button>
-            </div>
-
-            <div id="livenessFlow" class="hidden">
-                <p id="livenessStepLabel" class="liveness-step-label"></p>
-
-                <div class="liveness-frame">
-                    <video id="livenessVideo" autoplay playsinline muted></video>
-                    <img id="livenessCaptured" class="hidden">
-                </div>
-                <canvas id="livenessCanvas" class="hidden"></canvas>
-
-                <div class="liveness-actions">
-                    <button id="livenessCaptureBtn" class="btn-primary" style="width:auto; padding:0.6em 1.5em;" onclick="captureLivenessPhoto()">Capture</button>
-                    <button id="livenessRetakeBtn" class="btn-outline hidden" style="width:auto; padding:0.6em 1.5em;" onclick="retakeLivenessPhoto()">Retake</button>
-                    <button id="livenessNextBtn" class="btn-primary hidden" style="width:auto; padding:0.6em 1.5em;" onclick="confirmLivenessPhoto()">Looks good, continue</button>
-                </div>
-                <p id="livenessError" style="color: var(--danger); margin-top: 0.5rem;"></p>
-            </div>
-            {% endif %}
-        </div>
-    </div>
-    {% endif %}
 </div>
+{% endblock %}
 
-<style>
-    .settings-card {
-        background: var(--white);
-        border: 1px solid var(--gray-200);
-        border-radius: 0.75rem;
-        padding: clamp(1.1rem, 4vw, 1.5rem);
-        margin-bottom: 1.5rem;
-    }
-    .settings-card-title { font-size: clamp(1rem, 3vw, 1.1rem); font-weight: 700; margin: 0 0 0.5rem; }
-    .settings-card-desc { color: var(--gray-500); font-size: 0.875rem; margin: 0 0 1rem; }
-    .settings-card .form-group { margin-bottom: 1rem; display: flex; flex-direction: column; gap: 0.4rem; }
-    .settings-card .form-group label { font-size: 0.875rem; font-weight: 600; color: var(--gray-700); }
-
-    .liveness-step-label { font-weight: 700; margin-bottom: 0.75rem; }
-
-    /* Fixed aspect ratio, capped width - Trick 2 (100% + max-width) - so the
-       live feed and the captured still always frame the same way regardless
-       of the camera's native resolution, instead of stretching to fill an
-       arbitrary box. */
-    .liveness-frame {
-        position: relative;
-        width: 100%;
-        max-width: 24rem;
-        aspect-ratio: 4 / 3;
-        background: #000;
-        border-radius: 0.75rem;
-        overflow: hidden;
-    }
-    .liveness-frame video,
-    .liveness-frame img {
-        position: absolute;
-        inset: 0;
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-    }
-
-    .liveness-actions {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.5rem;
-        margin-top: clamp(0.75rem, 3vw, 1rem);
-    }
-</style>
-
+{% block dashboard_js %}
 <script>
-    function switchSettingsTab(tab, btn) {
-        const panel = document.getElementById('tab-' + tab);
-        if (!panel) return;
-        document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
-        document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
-        panel.classList.add('active');
-        btn = btn || (window.event && window.event.target) ||
-            document.querySelector(`.tab-btn[onclick*="'${tab}'"]`);
-        if (btn) btn.classList.add('active');
-    }
+const SUBJS_BY_CAT = {{ subjects_by_cat | tojson }};
+const REG_IDS = new Set({{ registered_ids | tojson }});
 
-    // ?tab=verification&next=/dashboard/exams/<id>/take - sent here from a
-    // proctored exam's pre-exam page; go straight back once verified.
-    const settingsParams = new URLSearchParams(location.search);
-    const VERIFY_NEXT = (settingsParams.get('next') || '').startsWith('/') && !(settingsParams.get('next') || '').startsWith('//')
-        ? settingsParams.get('next') : null;
-    document.addEventListener('DOMContentLoaded', () => {
-        const tab = settingsParams.get('tab');
-        if (tab) switchSettingsTab(tab, document.querySelector(`.tab-btn[onclick*="'${tab}'"]`));
+function renderSettingSubjects() {
+    const catEl = document.getElementById('setCategory');
+    const host = document.getElementById('setSubjectsHost');
+    if (!catEl || !host) return;
+    const list = SUBJS_BY_CAT[catEl.value] || [];
+    if (!list.length) {
+        host.innerHTML = '<div style="font-size:0.84rem;color:var(--ink-muted);">No published subjects in this category yet.</div>';
+        return;
+    }
+    host.innerHTML = list.map(s => `
+        <label style="display:flex;align-items:center;gap:0.45rem;padding:0.5rem 0.65rem;border:1px solid var(--border-hairline);border-radius:8px;font-size:0.84rem;cursor:pointer;">
+            <input type="checkbox" name="reg_subject" value="${s.id}" ${REG_IDS.has(s.id) ? 'checked' : ''}>
+            <span>${s.name}</span>
+        </label>
+    `).join('');
+}
+renderSettingSubjects();
+
+async function saveAcademicSettings() {
+    const subjectIds = Array.from(document.querySelectorAll('input[name="reg_subject"]:checked')).map(el => parseInt(el.value, 10));
+    const res = await fetch('/api/users/me/academic', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            exam_category_id: document.getElementById('setCategory').value,
+            academic_session_id: document.getElementById('setSession').value,
+            phone: document.getElementById('setPhone').value,
+            target_score_pct: document.getElementById('setTarget').value,
+            subject_ids: subjectIds,
+        }),
     });
+    const data = await res.json();
+    if (res.ok) showToast('Academic settings updated!');
+    else showToast(data.error || 'Could not save settings.', 'error');
+}
 
-    async function startDidit() {
-        const btn = document.getElementById('diditStartBtn');
-        const errorEl = document.getElementById('diditError');
-        btn.disabled = true;
-        errorEl.textContent = '';
-        try {
-            const res = await fetch('/api/users/me/kyc/didit', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ next: VERIFY_NEXT }),
-            });
-            const data = await res.json().catch(() => ({}));
-            if (!res.ok || !data.verification_url) throw new Error(data.error || 'Could not start verification.');
-            window.location.href = data.verification_url;
-        } catch (e) {
-            errorEl.textContent = e.message;
-            btn.disabled = false;
-        }
+async function uploadAvatar(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const form = new FormData();
+    form.append('avatar', file);
+    const res = await fetch('/api/users/me/avatar', { method: 'POST', body: form });
+    const data = await res.json();
+    if (res.ok && data.avatar_url) {
+        const img = document.getElementById('avatarPreview');
+        img.src = data.avatar_url;
+        img.style.display = 'block';
+        showToast('Avatar updated!');
+    } else {
+        showToast(data.error || 'Upload failed.', 'error');
     }
+}
 
-    const LIVENESS_STEPS = [
-        { key: 'front', label: 'Look straight at the camera' },
-        { key: 'left', label: 'Turn your head to the left' },
-        { key: 'right', label: 'Turn your head to the right' },
-        { key: 'mouth_open', label: 'Open your mouth' },
-    ];
-    let livenessStepIdx = 0;
-    let livenessPhotos = {};
-    let livenessStream = null;
-    let capturedBlob = null;
-
-    function showMsg(elId, message, isError) {
-        const el = document.getElementById(elId);
-        el.innerHTML = `<div style="padding:0.6em 1em; border-radius:0.5em; margin-bottom:1em; background:${isError ? '#fee2e2' : '#dcfce7'}; color:${isError ? '#991b1b' : '#166534'};">${message}</div>`;
-        setTimeout(() => { el.innerHTML = ''; }, 4000);
-    }
-
-    async function saveProfile() {
-        const body = { institution: document.getElementById('institution').value };
-        const programmeEl = document.getElementById('programme');
-        const phoneEl = document.getElementById('phone');
-        if (programmeEl) body.programme = programmeEl.value;
-        if (phoneEl) body.phone = phoneEl.value;
-
-        try {
-            const res = await fetch('/api/users/me', {
-                method: 'PATCH',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(body),
-            });
-            if (!res.ok) throw new Error('Save failed');
-            showMsg('profileMsg', 'Saved.', false);
-        } catch (e) {
-            showMsg('profileMsg', 'Could not save changes. Try again.', true);
-        }
-    }
-
-    async function uploadAvatar(event) {
-        const file = event.target.files[0];
-        if (!file) return;
-        const fd = new FormData();
-        fd.append('avatar', file);
-        try {
-            const res = await fetch('/api/users/me/avatar', { method: 'POST', body: fd });
-            if (!res.ok) throw new Error('Upload failed');
-            const data = await res.json();
-            const preview = document.getElementById('avatarPreview');
-            preview.src = data.avatar_url;
-            preview.style.display = 'inline-block';
-            showMsg('profileMsg', 'Profile image updated.', false);
-        } catch (e) {
-            showMsg('profileMsg', 'Could not upload image. Try again.', true);
-        }
-    }
-
-    // ── Liveness capture ────────────────────────────────────────────────
-    async function startLiveness() {
-        document.getElementById('livenessIntro').classList.add('hidden');
-        document.getElementById('livenessFlow').classList.remove('hidden');
-        try {
-            livenessStream = await navigator.mediaDevices.getUserMedia({ video: true });
-            const video = document.getElementById('livenessVideo');
-            video.srcObject = livenessStream;
-            // toBlob() below needs real frame dimensions - wait for the
-            // stream to actually be playing, not just requested, otherwise
-            // an early capture can hand toBlob a 0x0 canvas (which silently
-            // resolves with a null blob, not an error).
-            await new Promise(resolve => { video.onloadedmetadata = resolve; });
-        } catch (e) {
-            document.getElementById('livenessError').textContent = 'Camera access is required for this step.';
-            return;
-        }
-        renderLivenessStep();
-    }
-
-    function renderLivenessStep() {
-        const step = LIVENESS_STEPS[livenessStepIdx];
-        document.getElementById('livenessStepLabel').textContent = `Step ${livenessStepIdx + 1} of ${LIVENESS_STEPS.length}: ${step.label}`;
-        document.getElementById('livenessVideo').classList.remove('hidden');
-        document.getElementById('livenessCaptured').classList.add('hidden');
-        document.getElementById('livenessCaptureBtn').classList.remove('hidden');
-        document.getElementById('livenessRetakeBtn').classList.add('hidden');
-        document.getElementById('livenessNextBtn').classList.add('hidden');
-        document.getElementById('livenessError').textContent = '';
-    }
-
-    function captureLivenessPhoto() {
-        const video = document.getElementById('livenessVideo');
-        const canvas = document.getElementById('livenessCanvas');
-        canvas.width = video.videoWidth;
-        canvas.height = video.videoHeight;
-
-        if (!canvas.width || !canvas.height) {
-            document.getElementById('livenessError').textContent = 'Camera feed not ready yet - try again in a moment.';
-            return;
-        }
-
-        canvas.getContext('2d').drawImage(video, 0, 0);
-        canvas.toBlob(blob => {
-            if (!blob) {
-                document.getElementById('livenessError').textContent = 'Could not capture that frame. Please try again.';
-                return;
-            }
-            capturedBlob = blob;
-            const img = document.getElementById('livenessCaptured');
-            img.src = URL.createObjectURL(blob);
-            img.classList.remove('hidden');
-            video.classList.add('hidden');
-            document.getElementById('livenessCaptureBtn').classList.add('hidden');
-            document.getElementById('livenessRetakeBtn').classList.remove('hidden');
-            document.getElementById('livenessNextBtn').classList.remove('hidden');
-        }, 'image/jpeg', 0.9);
-    }
-
-    function retakeLivenessPhoto() {
-        capturedBlob = null;
-        renderLivenessStep();
-    }
-
-    async function confirmLivenessPhoto() {
-        const step = LIVENESS_STEPS[livenessStepIdx];
-        const errorEl = document.getElementById('livenessError');
-        errorEl.textContent = '';
-
-        // Defensive: should never actually be null here since the button
-        // that calls this is hidden until a real capture succeeds, but a
-        // clear message beats a cryptic FormData TypeError if it ever is.
-        if (!capturedBlob) {
-            errorEl.textContent = 'No photo captured yet - click Capture first.';
-            return;
-        }
-
-        try {
-            // Same signature-based direct-to-Cloudinary upload as the exam
-            // builder's question images - see app/templates/exam/builder.html.
-            const sigRes = await fetch('/api/media/cloudinary-signature');
-            const sigData = await sigRes.json();
-            if (!sigRes.ok) throw new Error(sigData.error || 'Failed to get upload signature');
-
-            const fd = new FormData();
-            fd.append('file', capturedBlob, `${step.key}.jpg`);
-            fd.append('api_key', sigData.api_key);
-            fd.append('timestamp', sigData.timestamp);
-            fd.append('signature', sigData.signature);
-
-            const cloudRes = await fetch(`https://api.cloudinary.com/v1_1/${sigData.cloud_name}/image/upload`, {
-                method: 'POST', body: fd,
-            });
-            const cloudData = await cloudRes.json();
-            if (!cloudData.secure_url) throw new Error('Upload failed');
-
-            livenessPhotos[step.key] = cloudData.secure_url;
-            fetch('/api/media/track-upload', { method: 'POST' });
-
-            if (livenessStepIdx < LIVENESS_STEPS.length - 1) {
-                livenessStepIdx++;
-                capturedBlob = null;
-                renderLivenessStep();
-            } else {
-                await finishLiveness();
-            }
-        } catch (e) {
-            errorEl.textContent = e.message || 'Something went wrong. Please retake this photo.';
-        }
-    }
-
-    async function finishLiveness() {
-        try {
-            const res = await fetch('/api/users/me/liveness', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(livenessPhotos),
-            });
-            if (!res.ok) {
-                const data = await res.json().catch(() => ({}));
-                throw new Error(data.error || 'Verification failed');
-            }
-            if (livenessStream) livenessStream.getTracks().forEach(t => t.stop());
-            document.getElementById('livenessFlow').innerHTML = `
-                <div style="display:flex; align-items:center; gap:0.5rem; color: var(--success); font-weight: 700;">
-                    <i data-lucide="check-circle"></i> Verification completed${VERIFY_NEXT ? ' - taking you back to your exam...' : ''}
-                </div>`;
-            lucide.createIcons();
-            if (VERIFY_NEXT) setTimeout(() => { location.href = VERIFY_NEXT; }, 1500);
-        } catch (e) {
-            document.getElementById('livenessError').textContent = e.message;
-        }
-    }
+async function startDidit() {
+    const res = await fetch('/api/users/me/kyc/didit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+    const data = await res.json();
+    if (res.ok && data.verification_url) window.location.href = data.verification_url;
+    else showToast(data.error || 'Could not start verification.', 'error');
+}
 </script>
 {% endblock %}

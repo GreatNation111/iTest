@@ -1,0 +1,98 @@
+{% extends "dashboard/base.html" %}
+
+{% block page_title %}Weak Area Identification{% endblock %}
+{% block page_subtitle %}Diagnostic mastery breakdown requiring at least {{ analytics.thresholds.min_questions }} attempted questions per topic.{% endblock %}
+
+{% block dashboard_content %}
+<div class="surface-card" style="margin-bottom:1.25rem;display:flex;flex-wrap:wrap;gap:0.75rem;align-items:center;justify-content:space-between;background:linear-gradient(135deg,#F6F3FF 0%,#EFF8FF 100%);border-color:#DDD0FE;">
+    <div style="display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center;">
+        <span style="font-size:0.82rem;font-weight:700;color:var(--indigo-700);">Mastery Thresholds:</span>
+        <span class="badge badge-strong mono">{{ analytics.thresholds.strong_min }}&ndash;100% Strong</span>
+        <span class="badge badge-good mono">{{ analytics.thresholds.good_min }}&ndash;{{ analytics.thresholds.strong_min - 1 }}% Good</span>
+        <span class="badge badge-needs_improvement mono">{{ analytics.thresholds.needs_improvement_min }}&ndash;{{ analytics.thresholds.good_min - 1 }}% Needs Improvement</span>
+        <span class="badge badge-weak mono">&lt;{{ analytics.thresholds.needs_improvement_min }}% Weak</span>
+    </div>
+    <span class="badge badge-indigo mono">Min Sample: {{ analytics.thresholds.min_questions }} Qs</span>
+</div>
+
+<div class="two-col-grid">
+    <div class="surface-card" style="border-top:4px solid var(--crimson-600);">
+        <div class="card-title-row">
+            <div style="display:flex;align-items:center;gap:0.6rem;">
+                <span class="icon-pod icon-pod-rose"><i data-lucide="alert-triangle" style="width:18px;height:18px;"></i></span>
+                <h2>Priority Topics Requiring Improvement</h2>
+            </div>
+            <span class="badge badge-weak">{{ analytics.weak_areas|length }}</span>
+        </div>
+        {% if analytics.weak_areas %}
+        <div style="display:flex;flex-direction:column;gap:0.9rem;">
+            {% for wa in analytics.weak_areas %}
+            <div style="padding:1rem;border:1px solid #FECDD3;border-radius:var(--radius-md);background:linear-gradient(135deg,#FFF1F3 0%,#FFF8EC 100%);">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;margin-bottom:0.35rem;">
+                    <div>
+                        <strong style="font-size:1rem;">{{ wa.topic_name }}</strong>
+                        <span style="display:block;font-size:0.78rem;color:var(--ink-secondary);">{{ wa.subject_name }} &middot; {{ wa.correct }}/{{ wa.attempted }} correct</span>
+                    </div>
+                    <span class="badge badge-{{ wa.status }} mono">{{ wa.accuracy_pct }}%</span>
+                </div>
+                <p style="margin:0.4rem 0 0.75rem;font-size:0.85rem;color:var(--ink-secondary);">{{ wa.recommendation }}</p>
+                <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+                    <a href="{{ url_for('dashboard.practice', subject_id=wa.subject_id, topic_id=wa.topic_id) }}" class="btn btn-indigo btn-sm">Drill This Topic &rarr;</a>
+                    {% for kp in wa.keypoints_links %}
+                    <a href="{{ kp.external_url or keypoints_url }}" target="_blank" rel="noopener" class="btn btn-surface btn-sm">Keypoints: {{ kp.title }}</a>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p style="margin:0;color:var(--ink-secondary);font-size:0.9rem;">No weak topics flagged. Keep practising across your subjects to build diagnostic coverage.</p>
+        {% endif %}
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:1.25rem;">
+        <div class="surface-card" style="border-top:4px solid var(--emerald-600);">
+            <div class="card-title-row">
+                <div style="display:flex;align-items:center;gap:0.6rem;">
+                    <span class="icon-pod icon-pod-emerald"><i data-lucide="award" style="width:18px;height:18px;"></i></span>
+                    <h3>Consistently Strong Topics</h3>
+                </div>
+                <span class="badge badge-strong">{{ analytics.strong_areas|length }}</span>
+            </div>
+            {% if analytics.strong_areas %}
+            <div style="display:flex;flex-direction:column;gap:0.55rem;">
+                {% for st in analytics.strong_areas %}
+                <div style="display:flex;justify-content:space-between;align-items:center;padding:0.7rem 0.85rem;border:1px solid #A7F3D0;border-radius:10px;background:var(--emerald-50);">
+                    <div>
+                        <strong style="font-size:0.88rem;">{{ st.topic_name }}</strong>
+                        <span style="display:block;font-size:0.75rem;color:var(--emerald-700);">{{ st.subject_name }} &middot; {{ st.attempted }} Qs</span>
+                    </div>
+                    <span class="badge badge-strong mono">{{ st.accuracy_pct }}%</span>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p style="margin:0;color:var(--ink-secondary);font-size:0.86rem;">Topics achieving {{ analytics.thresholds.strong_min }}%+ accuracy (with {{ analytics.thresholds.min_questions }}+ attempts) appear here.</p>
+            {% endif %}
+        </div>
+
+        <div class="surface-card">
+            <div class="card-title-row">
+                <h3>Needs More Attempts (Sample &lt; {{ analytics.thresholds.min_questions }})</h3>
+            </div>
+            {% if analytics.insufficient_topics %}
+            <div style="display:flex;flex-direction:column;gap:0.5rem;">
+                {% for it in analytics.insufficient_topics %}
+                <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.85rem;padding:0.55rem 0;border-bottom:1px solid var(--border-hairline);">
+                    <span><strong>{{ it.topic_name }}</strong> ({{ it.attempted }}/{{ analytics.thresholds.min_questions }})</span>
+                    <a href="{{ url_for('dashboard.practice', subject_id=it.subject_id, topic_id=it.topic_id) }}" style="color:var(--indigo-600);font-weight:700;text-decoration:none;">Attempt More &rarr;</a>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p style="margin:0;color:var(--ink-secondary);font-size:0.86rem;">All attempted topics have sufficient diagnostic sample size.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

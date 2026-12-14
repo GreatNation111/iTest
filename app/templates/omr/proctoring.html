@@ -1,0 +1,149 @@
+{% extends "omr/base.html" %}
+{% set title = "iTEST — Proctoring" %}
+{% block body %}
+
+{% macro consent_body(desk=false) %}
+<div class="eyebrow">{{ vm.title }} · Proctored</div>
+<h1 class="d2" style="font-size:{{ 52 if desk else 36 }}px;margin-top:10px">This mock uses<br>your camera.</h1>
+<p class="muted" style="margin-top:12px;{{ 'font-size:16px;max-width:520px' if desk else '' }}">It checks the paper is sat fairly, the way an invigilator would. Here's exactly what happens.</p>
+<div style="display:grid;grid-template-columns:{{ '1fr 1fr' if desk else '1fr' }};gap:10px;margin-top:20px">
+  <div class="card" style="padding:16px 18px">
+    <div class="eyebrow" style="margin-bottom:12px">What we check</div>
+    <div class="stack t-sm" style="--gap:10px">
+      <div class="row" style="gap:10px">{{ omr_icon('scan-face', 'width:17px;height:17px') }}One face in view the whole time</div>
+      <div class="row" style="gap:10px">{{ omr_icon('users', 'width:17px;height:17px') }}A second face appearing</div>
+      <div class="row" style="gap:10px">{{ omr_icon('app-window', 'width:17px;height:17px') }}Leaving this tab or window</div>
+      <div class="row" style="gap:10px">{{ omr_icon('eye-off', 'width:17px;height:17px') }}The exam losing focus</div>
+    </div>
+  </div>
+  <div class="card" style="padding:16px 18px">
+    <div class="eyebrow" style="margin-bottom:12px">What it means</div>
+    <div class="stack t-sm" style="--gap:10px">
+      <div class="row" style="gap:10px;align-items:flex-start">{{ omr_icon('shield-check', 'width:17px;height:17px;flex:none;margin-top:2px') }}<span>A flag is a note for a person to review, never a cheating verdict</span></div>
+      <div class="row" style="gap:10px;align-items:flex-start">{{ omr_icon('clock', 'width:17px;height:17px;flex:none;margin-top:2px') }}<span>Each event is time-stamped and you can see it in your report</span></div>
+      <div class="row" style="gap:10px;align-items:flex-start">{{ omr_icon('lock', 'width:17px;height:17px;flex:none;margin-top:2px') }}<span>Camera data is stored securely and deleted under the IES retention policy</span></div>
+    </div>
+  </div>
+</div>
+<label class="row" style="gap:10px;margin-top:18px;align-items:flex-start;cursor:pointer">
+  <input type="checkbox" checked style="position:absolute;opacity:0;pointer-events:none" onchange="this.nextElementSibling.classList.toggle('on',this.checked)">
+  <span class="check on">{{ omr_icon('check') }}</span>
+  <span class="t-sm muted">I agree to camera monitoring for this mock. I've read the <a href="/proctoring-policy"><u>proctoring privacy notice</u></a>.</span>
+</label>
+{% endmacro %}
+
+{% macro cam_preview(h=330) %}
+<div style="position:relative;height:{{ h }}px;border-radius:28px;overflow:hidden;background:radial-gradient(120% 90% at 50% 30%,#4A4B44,#1A1B18)">
+  <video data-cam-video autoplay playsinline muted style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none"></video>
+  <div style="position:absolute;left:50%;top:22%;transform:translateX(-50%);width:{{ (h*0.3)|int }}px;height:{{ (h*0.36)|int }}px;border-radius:50%;background:radial-gradient(60% 60% at 45% 40%,#8B8A80,#5A5A52)"></div>
+  <div style="position:absolute;left:50%;bottom:-{{ (h*0.12)|int }}px;transform:translateX(-50%);width:{{ (h*0.7)|int }}px;height:{{ (h*0.4)|int }}px;border-radius:50% 50% 0 0;background:radial-gradient(60% 80% at 50% 20%,#6E6D64,#3B3B35)"></div>
+  <div style="position:absolute;left:50%;top:14%;transform:translateX(-50%);width:{{ (h*0.46)|int }}px;height:{{ (h*0.52)|int }}px">
+    <i style="position:absolute;width:30px;height:30px;border:solid var(--shade);top:0;left:0;border-width:3px 0 0 3px;border-radius:18px 0 0 0"></i>
+    <i style="position:absolute;width:30px;height:30px;border:solid var(--shade);top:0;right:0;border-width:3px 3px 0 0;border-radius:0 18px 0 0"></i>
+    <i style="position:absolute;width:30px;height:30px;border:solid var(--shade);bottom:0;left:0;border-width:0 0 3px 3px;border-radius:0 0 0 18px"></i>
+    <i style="position:absolute;width:30px;height:30px;border:solid var(--shade);bottom:0;right:0;border-width:0 3px 3px 0;border-radius:0 0 18px 0"></i>
+  </div>
+  <div style="position:absolute;left:14px;top:14px" class="pill pill-shade">{{ omr_icon('scan-face') }}Face detected</div>
+  <div style="position:absolute;right:14px;top:14px" class="pill" style="background:rgba(0,0,0,.45);color:#fff"><span style="width:7px;height:7px;border-radius:50%;background:var(--coral)"></span>Live</div>
+  <div style="position:absolute;left:0;right:0;bottom:14px;text-align:center;color:rgba(255,255,255,.75)" class="t-xs">Preview only. Nothing is recorded until the exam starts.</div>
+</div>
+{% endmacro %}
+
+{% macro checks_list() %}
+<div class="stack" style="--gap:0">
+  {% for t, s, ok in [('Camera access','Allowed',1),('Face in frame','Detected',1),('Only you in view','1 face',1),('Lighting','Good',1),('Full screen','Tap Start to enter',0)] %}
+  <div class="lrow" style="padding:12px 0">
+    <span class="bub {{ 'on' if ok else '' }}" style="--s:22px">{% if ok %}{{ omr_icon('check', 'width:12px;height:12px;stroke-width:3;position:relative;z-index:1') }}{% endif %}</span>
+    <span style="flex:1;font-weight:550;font-size:14.5px">{{ t }}</span>
+    <span class="t-sm {{ 'muted' if ok else '' }}">{{ s }}</span>
+  </div>
+  {% endfor %}
+</div>
+{% endmacro %}
+
+{% if vm.mode == 'report' %}
+<!-- M-43-proctor-report -->
+<div class="omr-mobile-shell" style="max-width:520px;margin:0 auto;min-height:100vh">
+  <div class="m-top">
+    <a href="/results/{{ vm.attempt_id }}" class="icon-btn flat" aria-label="Back">{{ omr_icon('arrow-left') }}</a>
+    <span class="pill pill-line pill-mono" style="height:26px">Under review</span>
+  </div>
+  <div class="m-body" style="padding-top:10px;padding-bottom:48px">
+    <div class="eyebrow">{{ vm.title }}</div>
+    <h1 class="d2" style="font-size:34px;margin-top:8px">Monitoring report</h1>
+    <p class="muted t-sm" style="margin-top:8px">2 moments were noted. A reviewer will look at them. Your score already counts and is shown on your result.</p>
+    <div class="card" style="margin-top:18px;padding:18px">
+      <div class="row" style="gap:3px;height:28px;align-items:stretch">
+        {% for i in range(90) %}
+        <i style="flex:1;border-radius:2px;background:{{ 'var(--coral)' if i in (41,62) else 'var(--shade)' }};opacity:{{ '1' if i in (41,62) else '.55' }}"></i>
+        {% endfor %}
+      </div>
+      <div class="row between mono t-xs meta" style="margin-top:6px"><span>10:00</span><span>10:45</span><span>11:30</span></div>
+      <div class="stack" style="--gap:0;margin-top:10px">
+        <div class="lrow"><span class="sq" style="background:var(--coral-3);color:#B8381A;width:36px;height:36px">{{ omr_icon('users', 'width:17px;height:17px') }}</span><div style="flex:1"><b style="font-weight:600;font-size:14.5px">Second face in view</b><div class="t-xs meta mono">10:41:08 · 6 seconds</div></div></div>
+        <div class="lrow"><span class="sq" style="background:var(--coral-3);color:#B8381A;width:36px;height:36px">{{ omr_icon('app-window', 'width:17px;height:17px') }}</span><div style="flex:1"><b style="font-weight:600;font-size:14.5px">Left the exam tab</b><div class="t-xs meta mono">11:02:44 · 4 seconds</div></div></div>
+      </div>
+    </div>
+    <div class="row" style="gap:12px;margin-top:12px;padding:14px 16px;border-radius:20px;background:var(--ink);color:var(--paper);align-items:flex-start">
+      {{ omr_icon('shield-check', 'color:var(--shade);flex:none') }}
+      <span class="t-sm" style="color:var(--on-night-2)">Flags never decide anything on their own. If a reviewer needs more from you, we'll send a notification.</span>
+    </div>
+    <a href="/proctoring-policy" class="btn btn-ghost btn-lg btn-block" style="margin-top:16px">Read the proctoring policy</a>
+  </div>
+</div>
+
+{% else %}
+<!-- Desktop unified D-41-proctor-checks -->
+<div class="comp-desktop">
+  <div style="min-height:100vh;display:flex;flex-direction:column;padding:30px 48px">
+    <div class="row between">
+      <a href="/mocks">{{ omr_logo(24) }}</a>
+      <span class="t-sm muted">{{ omr_icon('circle-help', 'display:inline;width:15px;height:15px;vertical-align:-3px;margin-right:4px') }}Proctoring help</span>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 520px;gap:56px;margin-top:34px;flex:1">
+      <div>
+        {{ consent_body(true) }}
+        <div class="row" style="gap:10px;margin-top:24px">
+          <a href="/mocks/{{ vm.mock_id }}/preparing" class="btn btn-ink btn-lg">Start proctored exam · 90:00 <span class="arrow">{{ omr_icon('arrow-right') }}</span></a>
+          <a href="/practice" class="btn btn-lg">Practise without camera</a>
+        </div>
+      </div>
+      <div>
+        {{ cam_preview(380) }}
+        <div class="card" style="margin-top:12px;padding:2px 18px">{{ checks_list() }}</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Mobile split: M-40-proctor-consent vs M-41-proctor-checks -->
+<div class="comp-mobile">
+  <div class="omr-mobile-shell">
+    {% if vm.mode == 'checks' %}
+    <div class="m-top">
+      <a href="/mocks/{{ vm.mock_id }}/proctoring" class="icon-btn flat" aria-label="Back">{{ omr_icon('arrow-left') }}</a>
+      <span class="t-xs meta mono">STEP 2 OF 2</span>
+    </div>
+    <div class="m-body" style="padding-top:8px;padding-bottom:110px">
+      <h1 class="d2" style="font-size:32px">Quick checks</h1>
+      <div style="margin-top:16px">{{ cam_preview(330) }}</div>
+      <div class="card" style="margin-top:12px;padding:2px 16px">{{ checks_list() }}</div>
+    </div>
+    <div style="position:fixed;left:0;right:0;bottom:0;padding:14px 20px 32px;background:var(--paper)">
+      <a href="/mocks/{{ vm.mock_id }}/preparing" class="btn btn-ink btn-lg btn-block">Start proctored exam · 90:00</a>
+    </div>
+    {% else %}
+    <div class="m-top">
+      <a href="/mocks" class="icon-btn flat" aria-label="Back">{{ omr_icon('arrow-left') }}</a>
+      <span class="t-xs meta mono">STEP 1 OF 2</span>
+    </div>
+    <div class="m-body" style="padding-top:14px;padding-bottom:48px">
+      {{ consent_body(false) }}
+      <a href="/mocks/{{ vm.mock_id }}/proctoring/checks" class="btn btn-ink btn-lg btn-block" style="margin-top:22px">Agree and check camera</a>
+      <a href="/practice" class="btn btn-lg btn-block" style="margin-top:4px">Practise without camera instead</a>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}

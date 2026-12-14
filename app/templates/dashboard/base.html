@@ -1,212 +1,225 @@
 {% extends "raw_base.html" %}
 
-{% block title %}Dashboard - iTest{% endblock %}
-
 {% block head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
-<script src="https://unpkg.com/lucide@latest"></script>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/app-shell.css', v='2.2') }}">
 {% block dashboard_head %}{% endblock %}
 {% endblock %}
 
 {% block content %}
-<div class="sidebar-overlay" id="sidebarOverlay"></div>
-
-<aside class="sidebar" id="sidebar">
-    <div class="sidebar-header">
-        <a href="/" class="logo" style="text-decoration: none;">
-            <img src="https://res.cloudinary.com/dicut7e2y/image/upload/v1792506375/itest-logo_qhmrzc.png" alt="iTest Logo" style="width: 30px; height: 30px; object-fit: contain; border-radius: 7px;">
-            iTest
-        </a>
-        <button class="sidebar-close" id="sidebarClose">
-            <i data-lucide="x"></i>
-        </button>
-    </div>
-
-    <div class="nav-section">
-        <div class="nav-label">Menu</div>
-        <a href="{{ url_for('dashboard.index') }}" class="nav-item {% if request.endpoint == 'dashboard.index' %}active{% endif %}">
-            <i data-lucide="layout-dashboard"></i>
-            Dashboard
-        </a>
-        {% if g.current_user.get('role') in ['teacher', 'org_admin'] %}
-        <a href="{{ url_for('dashboard.classes') }}" class="nav-item {% if request.endpoint in ['dashboard.classes', 'dashboard.manage_class'] %}active{% endif %}">
-            <i data-lucide="users"></i>
-            Classes
-        </a>
-        {% endif %}
-        {% if g.current_user.get('role') == 'teacher' %}
-        <a href="{{ url_for('dashboard.manage_exams') }}" class="nav-item {% if request.endpoint == 'dashboard.manage_exams' %}active{% endif %}">
-            <i data-lucide="file-text"></i>
-            Manage Exams
-        </a>
-        {% endif %}
-        {% if g.current_user.get('role') == 'org_admin' %}
-        <a href="{{ url_for('dashboard.org_performance') }}" class="nav-item {% if request.endpoint in ['dashboard.org_performance', 'dashboard.class_performance'] %}active{% endif %}">
-            <i data-lucide="bar-chart-3"></i>
-            Performance
-        </a>
-        {% endif %}
-        {% if g.current_user.get('role') == 'student' %}
-        <a href="{{ url_for('dashboard.classes') }}" class="nav-item {% if request.endpoint in ['dashboard.classes', 'dashboard.manage_class'] %}active{% endif %}">
-            <i data-lucide="users"></i>
-            Classes
-        </a>
-        <a href="{{ url_for('dashboard.my_exams') }}" class="nav-item {% if request.endpoint == 'dashboard.my_exams' %}active{% endif %}">
-            <i data-lucide="file-text"></i>
-            My Exams
-        </a>
-        <a href="{{ url_for('dashboard.grades') }}" class="nav-item {% if request.endpoint == 'dashboard.grades' %}active{% endif %}">
-            <i data-lucide="award"></i>
-            Grades
-        </a>
-        {% endif %}
-        <a href="{{ url_for('dashboard.messages') }}" class="nav-item {% if request.endpoint == 'dashboard.messages' %}active{% endif %}">
-            <i data-lucide="message-square"></i>
-            Messages
-        </a>
-        <a href="#" class="nav-item">
-            <i data-lucide="bar-chart-2"></i>
-            Analytics
-        </a>
-    </div>
-
-    <div class="nav-section">
-        <div class="nav-label">General</div>
-        <a href="{{ url_for('dashboard.settings') }}" class="nav-item {% if request.endpoint == 'dashboard.settings' %}active{% endif %}">
-            <i data-lucide="settings"></i>
-            Settings
-        </a>
-        <a href="#" class="nav-item">
-            <i data-lucide="help-circle"></i>
-            Help Center
-        </a>
-        <a href="{{ url_for('auth.logout') }}" class="nav-item" style="color: var(--gray-500); margin-top: 1em;">
-            <i data-lucide="log-out"></i>
-            Log Out
-        </a>
-    </div>
-</aside>
-
-<main class="main-content">
-    <div class="top-bar">
-        <div style="display:flex;align-items:center;gap:1em;">
-            <button class="menu-btn" id="menuBtn">
-                <span class="hamburger-bars">
-                    <span class="bar bar-1"></span>
-                    <span class="bar bar-2"></span>
-                    <span class="bar bar-3"></span>
+<div class="app-layout">
+    <aside class="app-rail" id="appRail">
+        <div class="rail-brand">
+            <a href="{{ url_for('landing.index') }}" style="display:inline-flex;align-items:center;gap:0.55rem;text-decoration:none;color:var(--ink-primary);font-family:var(--font-display);font-weight:800;font-size:1.12rem;">
+                <span style="width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,#2A1058,#6320EE);display:inline-flex;align-items:center;justify-content:center;padding:3px;box-shadow:0 4px 10px rgba(99,32,238,0.22);">
+                    <img src="https://res.cloudinary.com/dicut7e2y/image/upload/v1792506375/itest-logo_qhmrzc.png" alt="iTEST" style="width:22px;height:22px;object-fit:contain;">
                 </span>
+                <span>iTEST</span>
+            </a>
+            <button type="button" class="btn btn-ghost btn-sm mobile-more-btn" onclick="toggleMobileRail(false)" aria-label="Close menu">
+                <i data-lucide="x" style="width:16px;height:16px;"></i>
             </button>
-            <div class="page-title">
-                <h1>{% block page_title %}Welcome back, {{ g.current_user.full_name.split(' ')[0] }}!{% endblock %}</h1>
-                <p>{% block page_subtitle %}Here's what's happening today.{% endblock %}</p>
-            </div>
         </div>
-        <div class="top-actions">
-            <div style="position:relative;">
-                <button class="notification-btn" id="notificationBtn">
-                    <i data-lucide="bell"></i>
-                    <!-- Display 0 when empty -->
-                    <span class="notification-badge" style="background:var(--gray-300);color:var(--gray-700);border-color:var(--gray-300);">0</span>
+
+        {% if g.current_user.role == 'student' %}
+        <div class="rail-context-pill">
+            <span>{{ g.current_user.profile.exam_category.code if (g.current_user.profile and g.current_user.profile.exam_category) else 'A-Level' }}</span>
+            <span class="mono">{{ g.current_user.profile.academic_session.name if (g.current_user.profile and g.current_user.profile.academic_session) else (current_academic_session.name if current_academic_session else '2026/2027') }}</span>
+        </div>
+
+        <nav class="rail-nav">
+            <a href="{{ url_for('dashboard.index') }}" class="rail-link {% if request.endpoint == 'dashboard.index' %}active{% endif %}">
+                <i data-lucide="layout-dashboard"></i> Dashboard
+            </a>
+            <a href="{{ url_for('dashboard.practice') }}" class="rail-link {% if request.endpoint == 'dashboard.practice' %}active{% endif %}">
+                <i data-lucide="layers"></i> Practice
+            </a>
+            <a href="{{ url_for('dashboard.exams') }}" class="rail-link {% if request.endpoint in ['dashboard.exams', 'dashboard.pre_exam'] %}active{% endif %}">
+                <i data-lucide="timer"></i> Mock Exams
+            </a>
+            <a href="{{ url_for('dashboard.performance') }}" class="rail-link {% if request.endpoint == 'dashboard.performance' %}active{% endif %}">
+                <i data-lucide="bar-chart-3"></i> My Performance
+            </a>
+            <a href="{{ url_for('dashboard.weak_areas') }}" class="rail-link {% if request.endpoint == 'dashboard.weak_areas' %}active{% endif %}">
+                <i data-lucide="target"></i> Weak Areas
+            </a>
+            <a href="{{ url_for('dashboard.ai_assistant') }}" class="rail-link {% if request.endpoint == 'dashboard.ai_assistant' %}active{% endif %}">
+                <i data-lucide="sparkles"></i> AI Assistant
+            </a>
+            <div class="rail-group-label">Account</div>
+            <a href="{{ url_for('billing.manage') }}" class="rail-link {% if request.endpoint == 'billing.manage' %}active{% endif %}">
+                <i data-lucide="credit-card"></i> Subscriptions
+            </a>
+            <a href="{{ url_for('dashboard.settings') }}" class="rail-link {% if request.endpoint == 'dashboard.settings' %}active{% endif %}">
+                <i data-lucide="user-cog"></i> My Account
+            </a>
+        </nav>
+        {% else %}
+        <div class="rail-context-pill">
+            <span>{{ 'Platform Admin' if g.current_user.role == 'platform_admin' else 'Content Admin' }}</span>
+            <span class="mono">IES Ops</span>
+        </div>
+
+        <nav class="rail-nav">
+            <a href="{{ url_for('admin_bp.home') }}" class="rail-link {% if request.endpoint == 'admin_bp.home' %}active{% endif %}">
+                <i data-lucide="layout-dashboard"></i> Overview
+            </a>
+            <a href="{{ url_for('admin_bp.taxonomy') }}" class="rail-link {% if request.endpoint == 'admin_bp.taxonomy' %}active{% endif %}">
+                <i data-lucide="folder-tree"></i> Categories &amp; Topics
+            </a>
+            <a href="{{ url_for('admin_bp.questions') }}" class="rail-link {% if request.endpoint == 'admin_bp.questions' %}active{% endif %}">
+                <i data-lucide="database"></i> Question Bank
+            </a>
+            <a href="{{ url_for('admin_bp.assessments') }}" class="rail-link {% if request.endpoint == 'admin_bp.assessments' %}active{% endif %}">
+                <i data-lucide="clipboard-list"></i> Mock Exams
+            </a>
+            {% if g.current_user.role == 'platform_admin' %}
+            <div class="rail-group-label">Operations</div>
+            <a href="{{ url_for('admin_bp.students') }}" class="rail-link {% if request.endpoint == 'admin_bp.students' %}active{% endif %}">
+                <i data-lucide="users"></i> Students &amp; Grants
+            </a>
+            <a href="{{ url_for('admin_bp.commerce') }}" class="rail-link {% if request.endpoint == 'admin_bp.commerce' %}active{% endif %}">
+                <i data-lucide="sliders-horizontal"></i> Commerce &amp; Config
+            </a>
+            <a href="{{ url_for('admin_bp.proctoring') }}" class="rail-link {% if request.endpoint == 'admin_bp.proctoring' %}active{% endif %}">
+                <i data-lucide="shield-check"></i> Proctoring
+            </a>
+            <a href="{{ url_for('admin_bp.audit_logs') }}" class="rail-link {% if request.endpoint == 'admin_bp.audit_logs' %}active{% endif %}">
+                <i data-lucide="history"></i> Audit Logs
+            </a>
+            {% endif %}
+            <div class="rail-group-label">Account</div>
+            <a href="{{ url_for('dashboard.settings') }}" class="rail-link {% if request.endpoint == 'dashboard.settings' %}active{% endif %}">
+                <i data-lucide="settings"></i> Settings
+            </a>
+        </nav>
+        {% endif %}
+
+        <div class="rail-footer">
+            <a href="{{ url_for('auth.logout') }}" class="rail-link" style="color:var(--crimson-700);">
+                <i data-lucide="log-out"></i> Log Out
+            </a>
+        </div>
+    </aside>
+
+    <main class="app-main">
+        <header class="app-topbar">
+            <div style="display:flex;align-items:center;gap:0.75rem;">
+                <button type="button" class="icon-btn mobile-more-btn" onclick="toggleMobileRail(true)" aria-label="Open menu">
+                    <i data-lucide="menu" style="width:18px;height:18px;"></i>
                 </button>
-                <div class="notification-popup" id="notificationPopup">
-                    <h4>Notifications</h4>
-                    <div class="empty-state" style="padding: 1em; border: none; background: transparent; margin: 0;">
-                        <i data-lucide="bell-off" style="width:2em;height:2em;margin-bottom:0.5em;color:var(--gray-400);"></i>
-                        <p style="margin:0;font-size:0.875em;">No new notifications</p>
-                    </div>
+                <div>
+                    <h1>{% block page_title %}Welcome back, {{ g.current_user.full_name.split(' ')[0] }}{% endblock %}</h1>
+                    <p>{% block page_subtitle %}A-Level Examination Preparation Workspace{% endblock %}</p>
                 </div>
             </div>
-            <div class="user-avatar" style="position: relative; cursor: pointer;">
-                {% if g.current_user.avatar_url %}
-                <img src="{{ g.current_user.avatar_url }}" alt="Profile">
-                {% else %}
-                {{ g.current_user.full_name[0] | upper }}
-                {% endif %}
+
+            <div class="topbar-actions">
+                <div style="position:relative;">
+                    <button type="button" class="icon-btn" id="notifBellBtn" aria-label="Notifications">
+                        <i data-lucide="bell" style="width:18px;height:18px;"></i>
+                        {% if unread_notifications_count %}
+                        <span class="notif-dot" id="notifBadge">{{ unread_notifications_count }}</span>
+                        {% endif %}
+                    </button>
+                    <div class="notif-popover" id="notifPopover">
+                        <div style="display:flex;align-items:center;justify-content:space-between;padding:0.75rem 1rem;border-bottom:1px solid var(--border-hairline);background:#FAF8FF;">
+                            <strong style="font-size:0.88rem;">Notifications</strong>
+                            <button type="button" class="btn btn-ghost btn-sm" onclick="markAllRead()">Mark read</button>
+                        </div>
+                        <div id="notifList" style="max-height:280px;overflow-y:auto;padding:0.5rem;">
+                            <p style="font-size:0.84rem;color:var(--ink-muted);text-align:center;margin:1rem 0;">Loading...</p>
+                        </div>
+                    </div>
+                </div>
+                <a href="{{ url_for('dashboard.settings') }}" class="avatar-chip" title="My Account">
+                    {% if g.current_user.avatar_url %}
+                    <img src="{{ g.current_user.avatar_url }}" alt="{{ g.current_user.full_name }}">
+                    {% else %}
+                    {{ g.current_user.full_name[0] | upper }}
+                    {% endif %}
+                </a>
             </div>
+        </header>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        <div class="flash-stack">
+            {% for cat, msg in messages %}
+            <div class="flash-item flash-{{ cat }}">
+                <span>{{ msg }}</span>
+                <button type="button" onclick="this.parentElement.remove()" style="background:none;border:none;cursor:pointer;color:inherit;">&times;</button>
+            </div>
+            {% endfor %}
         </div>
-    </div>
+        {% endif %}
+        {% endwith %}
 
-    {% block dashboard_content %}{% endblock %}
-</main>
+        {% block dashboard_content %}{% endblock %}
+    </main>
+</div>
 
-<!-- Custom Toast Notification Container -->
-<div id="toastContainer" class="toast-container"></div>
-
-{% include "_custom_dialogs.html" %}
-
+{% if g.current_user.role == 'student' %}
+<nav class="mobile-dock" aria-label="Mobile Navigation">
+    <a href="{{ url_for('dashboard.index') }}" class="dock-item {% if request.endpoint == 'dashboard.index' %}active{% endif %}">
+        <i data-lucide="layout-dashboard"></i><span>Home</span>
+    </a>
+    <a href="{{ url_for('dashboard.practice') }}" class="dock-item {% if request.endpoint == 'dashboard.practice' %}active{% endif %}">
+        <i data-lucide="layers"></i><span>Practice</span>
+    </a>
+    <a href="{{ url_for('dashboard.exams') }}" class="dock-item {% if request.endpoint == 'dashboard.exams' %}active{% endif %}">
+        <i data-lucide="timer"></i><span>Mocks</span>
+    </a>
+    <a href="{{ url_for('dashboard.weak_areas') }}" class="dock-item {% if request.endpoint == 'dashboard.weak_areas' %}active{% endif %}">
+        <i data-lucide="target"></i><span>Weak</span>
+    </a>
+    <a href="{{ url_for('dashboard.ai_assistant') }}" class="dock-item {% if request.endpoint == 'dashboard.ai_assistant' %}active{% endif %}">
+        <i data-lucide="sparkles"></i><span>AI</span>
+    </a>
+</nav>
+{% endif %}
 {% endblock %}
 
 {% block extra_js %}
 <script>
-    lucide.createIcons();
-    const menuBtn = document.getElementById('menuBtn');
-    const sidebar = document.getElementById('sidebar');
-    const sidebarOverlay = document.getElementById('sidebarOverlay');
-    const sidebarClose = document.getElementById('sidebarClose');
-    const notificationBtn = document.getElementById('notificationBtn');
-    const notificationPopup = document.getElementById('notificationPopup');
+function toggleMobileRail(open) {
+    document.getElementById('appRail')?.classList.toggle('mobile-open', !!open);
+}
 
-    menuBtn.addEventListener('click', () => {
-        sidebar.classList.add('open');
-        sidebarOverlay.classList.add('active');
-    });
-
-    function closeSidebar() {
-        sidebar.classList.remove('open');
-        sidebarOverlay.classList.remove('active');
-    }
-
-    sidebarClose.addEventListener('click', closeSidebar);
-    sidebarOverlay.addEventListener('click', closeSidebar);
-
-    notificationBtn.addEventListener('click', (e) => {
+const bellBtn = document.getElementById('notifBellBtn');
+const popover = document.getElementById('notifPopover');
+if (bellBtn && popover) {
+    bellBtn.addEventListener('click', async (e) => {
         e.stopPropagation();
-        notificationPopup.classList.toggle('active');
-    });
-
-    document.addEventListener('click', (e) => {
-        if (!notificationPopup.contains(e.target) && e.target !== notificationBtn) {
-            notificationPopup.classList.remove('active');
+        const isOpen = popover.classList.toggle('open');
+        if (isOpen) {
+            try {
+                const res = await fetch('/api/users/me/notifications');
+                const data = await res.json();
+                const list = document.getElementById('notifList');
+                if (!data.items || !data.items.length) {
+                    list.innerHTML = '<p style="font-size:0.84rem;color:var(--ink-muted);text-align:center;margin:1rem 0;">No notifications yet.</p>';
+                } else {
+                    list.innerHTML = data.items.map(n => `
+                        <a href="${n.action_url || '#'}" style="display:block;padding:0.6rem 0.7rem;border-radius:8px;text-decoration:none;color:var(--ink-primary);background:${n.is_read ? 'transparent' : 'var(--indigo-50)'};margin-bottom:0.25rem;">
+                            <div style="font-weight:600;font-size:0.83rem;">${n.title}</div>
+                            <div style="font-size:0.78rem;color:var(--ink-secondary);">${n.body}</div>
+                        </a>
+                    `).join('');
+                }
+            } catch (_) {}
         }
     });
+    document.addEventListener('click', (e) => {
+        if (!popover.contains(e.target) && e.target !== bellBtn) popover.classList.remove('open');
+    });
+}
 
-    // Custom Toast Notification Logic
-    function showToast(message, type = 'success') {
-        const container = document.getElementById('toastContainer');
-        const toast = document.createElement('div');
-        toast.className = `toast toast-${type}`;
-        
-        let iconName = 'check-circle';
-        if (type === 'error') iconName = 'x-circle';
-        else if (type === 'info') iconName = 'info';
-        
-        toast.innerHTML = `
-            <div class="toast-icon"><i data-lucide="${iconName}"></i></div>
-            <div class="toast-message">${message}</div>
-            <button class="toast-close" onclick="this.parentElement.remove()">&times;</button>
-        `;
-        
-        container.appendChild(toast);
-        lucide.createIcons();
-        
-        // Remove after 3 seconds
-        setTimeout(() => {
-            toast.style.animation = 'slideOutRight 0.3s forwards';
-            setTimeout(() => {
-                if (toast.parentElement) toast.remove();
-            }, 300);
-        }, 3000);
-    }
-
-    // Flash messages from Flask
-    {% with messages = get_flashed_messages(with_categories=true) %}
-        {% if messages %}
-            {% for category, message in messages %}
-                showToast("{{ message }}", "{{ category if category in ['success', 'error', 'info'] else 'info' }}");
-            {% endfor %}
-        {% endif %}
-    {% endwith %}
+async function markAllRead() {
+    await fetch('/api/users/me/notifications/read-all', { method: 'POST' });
+    const badge = document.getElementById('notifBadge');
+    if (badge) badge.remove();
+    popover?.classList.remove('open');
+}
 </script>
 {% block dashboard_js %}{% endblock %}
 {% endblock %}

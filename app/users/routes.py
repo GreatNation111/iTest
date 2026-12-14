@@ -1,40 +1,76 @@
-from flask import jsonify, request, g, Blueprint
+"""Student & account API routes (PostgreSQL)."""
+from flask import Blueprint, g, jsonify, request, url_for
+
 from app.auth.decorators import require_auth
-from app.users.service import update_profile, upload_avatar, save_liveness_photos
+from app.extensions import db
+from app.models import Notification
+from app.users.service import (
+    refresh_didit_status,
+    start_didit_verification,
+    update_student_academic_setup,
+    update_user_profile,
+)
 
 users_bp = Blueprint('users_bp', __name__, url_prefix='/api/users')
 
 
-def _jsonable(value):
-    """Raw Mongo documents hold ObjectId/datetime values that Flask's
-    jsonify can't serialize - returning one directly raised mid-response
-    (a 500 / Vercel FUNCTION_INVOCATION_FAILED *after* the DB write had
-    already succeeded), which is what broke the liveness and avatar saves."""
-    from bson import ObjectId
-    from datetime import datetime, date
-    if isinstance(value, ObjectId):
-        return str(value)
-    if isinstance(value, (datetime, date)):
-        return value.isoformat()
-    if isinstance(value, dict):
-        return {k: _jsonable(v) for k, v in value.items()}
-    if isinstance(value, (list, tuple)):
-        return [_jsonable(v) for v in value]
-    return value
+def _serialize_user(user) -> dict:
+    profile = user.profile
+    return {
+        'id': user.id,
+        'email': user.email,
+        'full_name': user.full_name,
+        'phone': user.phone or '',
+        'avatar_url': user.avatar_url or '',
+        'role': user.role,
+        'onboarded': user.onboarded,
+        'liveness_status': user.liveness_status,
+        'created_at': user.created_at.isoformat() if user.created_at else None,
+        'profile': {
+            'exam_category_id': profile.exam_category_id if profile else None,
+            'exam_category_code': profile.exam_category.code if (profile and profile.exam_category) else None,
+            'academic_session_id': profile.academic_session_id if profile else None,
+            'academic_session_name': profile.academic_session.name if (profile and profile.academic_session) else None,
+            'target_score_pct': profile.target_score_pct if profile else 80,
+            'study_streak_days': profile.study_streak_days if profile else 0,
+        },
+        'registered_subject_ids': [r.subject_id for r in user.registered_subjects],
+    }
 
 
 @users_bp.route('/me', methods=['GET'])
 @require_auth(redirect_on_fail=False)
 def get_me():
-    return jsonify(_jsonable(g.current_user))
+    return jsonify(_serialize_user(g.current_user))
 
 
 @users_bp.route('/me', methods=['PATCH'])
 @require_auth(redirect_on_fail=False)
 def patch_me():
-    data = request.get_json(force=True)
-    updated = update_profile(str(g.current_user['_id']), data)
-    return jsonify(_jsonable(updated))
+    data = request.get_json(silent=True) or {}
+    updated = update_user_profile(g.current_user, data)
+    return jsonify({'success': True, 'user': _serialize_user(updated)})
+
+
+@users_bp.route('/me/academic', methods=['PUT'])
+@require_auth(redirect_on_fail=False)
+def update_academic_preferences():
+    data = request.get_json(silent=True) or {}
+    try:
+        category_id = int(data.get('exam_category_id') or 0)
+        session_id = int(data.get('academic_session_id') or 0)
+        subject_ids = [int(s) for s in (data.get('subject_ids') or [])]
+        update_student_academic_setup(
+            g.current_user,
+            category_id=category_id,
+            academic_session_id=session_id,
+            subject_ids=subject_ids,
+            phone=data.get('phone'),
+            target_score_pct=data.get('target_score_pct'),
+        )
+        return jsonify({'success': True, 'user': _serialize_user(g.current_user)})
+    except ValueError as exc:
+        return jsonify({'error': str(exc)}), 400
 
 
 @users_bp.route('/me/avatar', methods=['POST'])
@@ -45,75 +81,72 @@ def post_avatar():
     file = request.files['avatar']
     if not (file.mimetype or '').startswith('image/'):
         return jsonify({'error': 'Please choose an image file.'}), 400
+
     from app.uploads.cloudinary_client import upload_image
     try:
-        upload_result = upload_image(file)
-    except Exception as e:
-        print(f"[AVATAR] Cloudinary upload failed: {e}")
+        res = upload_image(file)
+    except Exception:
         return jsonify({'error': 'Could not upload the image. Please try again.'}), 502
-    updated = upload_avatar(str(g.current_user['_id']), upload_result['url'])
-    return jsonify(_jsonable(updated))
+
+    updated = update_user_profile(g.current_user, {'avatar_url': res['url']})
+    return jsonify({'success': True, 'avatar_url': updated.avatar_url})
 
 
-@users_bp.route('/me/liveness', methods=['POST'])
+@users_bp.route('/me/notifications', methods=['GET'])
 @require_auth(redirect_on_fail=False)
-def post_liveness():
-    """One-time liveness verification - see save_liveness_photos(). Expects
-    the 4 photos already uploaded (client uploads to Cloudinary directly,
-    same pattern as exam question images - see app/templates/exam/builder.html),
-    just their URLs here."""
-    data = request.get_json(force=True) or {}
-    photos = {
-        'front': data.get('front'),
-        'left': data.get('left'),
-        'right': data.get('right'),
-        'mouth_open': data.get('mouth_open'),
-    }
-    if not all(photos.values()):
-        return jsonify({'error': 'All four photos (front, left, right, mouth_open) are required.'}), 400
-
-    try:
-        updated = save_liveness_photos(str(g.current_user['_id']), photos)
-    except ValueError as e:
-        return jsonify({'error': str(e)}), 409
-
-    return jsonify(_jsonable(updated))
+def get_notifications():
+    rows = Notification.query.filter_by(user_id=g.current_user.id).order_by(Notification.created_at.desc()).limit(20).all()
+    unread = sum(1 for r in rows if not r.is_read)
+    return jsonify({
+        'unread_count': unread,
+        'items': [
+            {
+                'id': r.id,
+                'type': r.type,
+                'title': r.title,
+                'body': r.body,
+                'action_url': r.action_url,
+                'is_read': r.is_read,
+                'created_at': r.created_at.isoformat() if r.created_at else None,
+            }
+            for r in rows
+        ],
+    })
 
 
-def _safe_next(value):
-    value = value or ''
-    return value if value.startswith('/') and not value.startswith('//') else None
+@users_bp.route('/me/notifications/read-all', methods=['POST'])
+@require_auth(redirect_on_fail=False)
+def mark_notifications_read():
+    Notification.query.filter_by(user_id=g.current_user.id, is_read=False).update({'is_read': True})
+    db.session.commit()
+    return jsonify({'success': True})
 
 
 @users_bp.route('/me/kyc/didit', methods=['POST'])
 @require_auth(redirect_on_fail=False)
 def start_didit():
-    """Start (or resume) Didit identity verification. Returns the URL to send
-    the student to; Didit redirects back to /dashboard/verification/complete."""
-    from flask import url_for
     from app.utils import didit_client
-    from app.users.service import start_didit_verification
     if not didit_client.is_configured():
-        return jsonify({'error': 'Automatic verification is not available yet.'}), 503
+        return jsonify({'error': 'Automatic verification is not enabled.'}), 503
     body = request.get_json(silent=True) or {}
-    nxt = _safe_next(body.get('next'))
-    force_new = bool(body.get('force_new'))
+    nxt = body.get('next') or ''
+    nxt = nxt if nxt.startswith('/') and not nxt.startswith('//') else None
     callback = url_for('dashboard.verification_complete', _external=True, **({'next': nxt} if nxt else {}))
     try:
-        result = start_didit_verification(g.current_user, callback, force_new=force_new)
-    except ValueError as e:
-        return jsonify({'error': str(e)}), 409
-    except didit_client.DiditError as e:
-        print(f"[DIDIT] start failed for {g.current_user['_id']}: {e}")
-        return jsonify({'error': 'The verification service is unavailable right now. Please try again shortly.'}), 502
-    return jsonify({'success': True, **result})
+        res = start_didit_verification(g.current_user, callback, force_new=bool(body.get('force_new')))
+        return jsonify({'success': True, **res})
+    except ValueError as exc:
+        return jsonify({'error': str(exc)}), 409
+    except didit_client.DiditError:
+        return jsonify({'error': 'Verification service unavailable right now.'}), 502
 
 
 @users_bp.route('/me/kyc', methods=['GET'])
 @require_auth(redirect_on_fail=False)
 def kyc_status():
-    from app.users.service import refresh_didit_status
     user = refresh_didit_status(g.current_user)
-    lv = user.get('liveness_verification') or {}
-    return jsonify({'status': lv.get('status', 'not_started'), 'provider': lv.get('provider', 'manual'),
-                    'reason': lv.get('reason')})
+    return jsonify({
+        'status': user.liveness_status,
+        'provider': (user.liveness_data or {}).get('provider', 'didit'),
+        'reason': (user.liveness_data or {}).get('reason'),
+    })

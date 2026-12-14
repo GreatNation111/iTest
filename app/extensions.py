@@ -1,20 +1,8 @@
 from flask_sqlalchemy import SQLAlchemy
-from pymongo import MongoClient
-import os
+from flask_wtf.csrf import CSRFProtect
+from flask_limiter import Limiter
+from flask_limiter.util import get_remote_address
 
 db = SQLAlchemy()
-mongo_client = None
-
-def init_mongo(app):
-    global mongo_client
-    uri = app.config.get('MONGO_URI')
-    if uri:
-        mongo_client = MongoClient(uri)
-        try:
-            app.mongo = mongo_client.get_database() # Defaults to db from URI
-        except Exception:
-            app.mongo = mongo_client.get_database('itest')
-    else:
-        app.mongo = None
-
-# We can also add Mail or Limiter here later if needed
+csrf = CSRFProtect()
+limiter = Limiter(key_func=get_remote_address, default_limits=[])

@@ -1,0 +1,137 @@
+{% extends "omr/base.html" %}
+{% set title = "iTEST — Setup" %}
+{% block body %}
+
+{% macro step_bubbles(n, total=4) %}
+<div class="row" style="gap:6px">
+  {% for i in range(total) %}<span class="bub {{ 'on' if i < n else '' }}" style="--s:14px"></span>{% endfor %}
+  <span class="t-xs meta mono" style="margin-left:6px">{{ '%02d'|format(n) }} / {{ '%02d'|format(total) }}</span>
+</div>
+{% endmacro %}
+
+{% if vm.step == 'subjects' %}
+<!-- =================== DESKTOP SUBJECTS (D-08-onb-subjects) =================== -->
+<div class="comp-desktop">
+  <form method="post" action="/onboarding/subjects" id="onbDeskSubjForm" style="min-height:100vh;display:flex;flex-direction:column;padding:32px 56px">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="row between">
+      <a href="/">{{ omr_logo(26) }}</a>
+      <div class="row" style="gap:24px">
+        {% for t in ['Account','Exam','Session','Subjects'] %}
+        {% set i = loop.index0 %}
+        {% if i > 0 %}<span style="width:28px;height:1px;background:var(--line-2)"></span>{% endif %}
+        <span class="row t-sm" style="gap:8px;color:var(--ink);font-weight:{{ 600 if i==3 else 450 }}">
+          <span class="bub {{ 'on' if i<3 else '' }}" style="--s:18px;{% if i==3 %}box-shadow:inset 0 0 0 1.5px var(--ink){% endif %}"></span>{{ t }}
+        </span>
+        {% endfor %}
+      </div>
+      <a href="/dashboard" class="t-sm muted">Save and exit</a>
+    </div>
+
+    <div style="display:grid;grid-template-columns:440px 1fr;gap:72px;margin-top:72px;flex:1">
+      <div>
+        <div class="eyebrow">Step 04 · Subjects</div>
+        <h1 class="d1" style="font-size:76px;margin-top:16px">Your three<br><span class="hl-pill">subjects</span></h1>
+        <p class="muted t-lg" style="margin-top:18px;max-width:380px">Choose the subjects on your {{ vm.category_code }} registration. Your dashboard, practice and mocks are built around them.</p>
+        <div class="eyebrow" style="margin-top:40px">Your picks · <span data-sel-count>{{ vm.selected_names|length }}</span></div>
+        <div class="panel" style="margin-top:12px;max-width:380px">
+          <div class="card" style="padding:16px 18px" data-sel-preview>
+            {% for n in vm.selected_names %}
+            {% set i = loop.index0 %}
+            <div class="row" style="gap:12px;padding:8px 0">
+              <div class="subj {{ 'cpb'[i % 3] }}" style="width:36px;height:36px;font-size:14px;border-radius:12px">{{ n[:2] }}</div>
+              <b style="flex:1;font-weight:600">{{ n }}</b>
+              <span class="t-xs meta">{{ [34,29,31][i % 3] }} topics</span>
+            </div>
+            {% else %}
+            <div class="t-sm muted" style="padding:8px 0">Select your subjects on the right.</div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="input" style="height:52px;max-width:560px">
+          {{ omr_icon('search') }}
+          <input type="search" placeholder="Search {{ vm.all_subjects_flat|length }} {{ vm.category_code }} subjects" oninput="filterOnbSubjects(this.value, 'desk')">
+        </div>
+        {% for grp_name, items in vm.subject_groups %}
+        <div class="eyebrow" style="margin-top:{{ 30 if loop.first else 28 }}px">{{ grp_name }}</div>
+        <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:12px">
+          {% for nm in items %}
+          {% set obj = vm.all_subjects_flat|selectattr('name','equalto',nm)|first %}
+          {% set is_on = obj.selected if obj else false %}
+          <label class="row omr-subj-chip" data-scope="desk" data-name="{{ nm|lower }}" style="cursor:pointer;gap:8px;height:44px;padding:0 16px 0 {{ 8 if is_on else 16 }}px;border-radius:999px;background:{{ 'var(--ink)' if is_on else 'var(--card)' }};color:{{ 'var(--paper)' if is_on else 'var(--ink)' }};box-shadow:{{ 'none' if is_on else 'inset 0 0 0 1px var(--line-2)' }};font-weight:550;font-size:14.5px">
+            <input type="checkbox" name="subject_ids" value="{{ obj.id if obj else nm }}" {{ 'checked' if is_on else '' }} style="position:absolute;opacity:0;pointer-events:none" onchange="toggleSubjChip(this)">
+            <span class="bub on" data-chip-bub style="--s:28px;{{ '' if is_on else 'display:none' }}">{{ omr_icon('check', 'width:14px;height:14px;stroke-width:3;position:relative;z-index:1') }}</span>
+            <span>{{ nm }}</span>
+          </label>
+          {% endfor %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="row between" style="padding-top:20px;margin-top:32px;border-top:1px solid var(--line)">
+      <a href="/onboarding/session" class="btn btn-ghost">{{ omr_icon('arrow-left') }}Back</a>
+      <button type="submit" class="btn btn-ink btn-lg">Continue with <span data-sel-count>{{ vm.selected_names|length }}</span> subjects <span class="arrow">{{ omr_icon('arrow-right') }}</span></button>
+    </div>
+  </form>
+</div>
+{% else %}
+<!-- =================== DESKTOP SECONDARY ONBOARDING (480px centered column) =================== -->
+<div class="comp-desktop">
+  <div style="min-height:100vh;display:flex;flex-direction:column;padding:32px 56px">
+    <div class="row between"><a href="/">{{ omr_logo(26) }}</a><a href="/dashboard" class="t-sm muted">Save and exit</a></div>
+    <div style="width:480px;margin:auto;padding:24px 0">
+      {% include "omr/_onboarding_step_body.html" %}
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- =================== MOBILE ONBOARDING =================== -->
+<div class="comp-mobile">
+  <div class="omr-mobile-shell" style="display:flex;flex-direction:column;min-height:100vh">
+    {% if vm.step in ('category', 'session', 'subjects') %}
+    <div class="m-top">
+      <a href="{{ '/verify-email' if vm.step=='category' else ('/onboarding/category' if vm.step=='session' else '/onboarding/session') }}" class="icon-btn flat" aria-label="Back">{{ omr_icon('arrow-left') }}</a>
+      {{ step_bubbles(2 if vm.step=='category' else (3 if vm.step=='session' else 4)) }}
+    </div>
+    {% endif %}
+    <div class="m-body" style="padding-top:{{ 22 if vm.step in ('category','session','subjects') else 30 }}px;padding-bottom:112px;flex:1">
+      {% include "omr/_onboarding_step_body.html" %}
+    </div>
+  </div>
+</div>
+
+<script>
+function filterOnbSubjects(q, scope) {
+  const term = (q || '').trim().toLowerCase();
+  document.querySelectorAll('.omr-subj-chip[data-scope="' + scope + '"]').forEach(el => {
+    const nm = el.getAttribute('data-name') || '';
+    el.style.display = (!term || nm.includes(term)) ? '' : 'none';
+  });
+}
+function toggleSubjChip(cb) {
+  const lbl = cb.closest('.omr-subj-chip');
+  const bub = lbl.querySelector('[data-chip-bub]');
+  if (cb.checked) {
+    lbl.style.background = 'var(--ink)';
+    lbl.style.color = 'var(--paper)';
+    lbl.style.boxShadow = 'none';
+    lbl.style.paddingLeft = '8px';
+    if (bub) bub.style.display = 'inline-grid';
+  } else {
+    lbl.style.background = 'var(--card)';
+    lbl.style.color = 'var(--ink)';
+    lbl.style.boxShadow = 'inset 0 0 0 1px var(--line-2)';
+    lbl.style.paddingLeft = '16px';
+    if (bub) bub.style.display = 'none';
+  }
+  const form = cb.closest('form');
+  const cnt = form ? form.querySelectorAll('input[name="subject_ids"]:checked').length : 0;
+  document.querySelectorAll('[data-sel-count]').forEach(el => el.textContent = cnt);
+}
+</script>
+{% endblock %}

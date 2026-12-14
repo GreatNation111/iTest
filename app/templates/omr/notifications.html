@@ -1,0 +1,74 @@
+{% extends "omr/base.html" %}
+{% from "omr/_macros.html" import desktop_sidebar, desktop_topbar %}
+{% set title = "iTEST — Notifications" %}
+{% block body %}
+{% set sh = vm.shell %}
+
+{% macro notif_list() %}
+<div class="eyebrow" style="margin-bottom:4px">Today</div>
+{% for ic, t, m, tm, unread, acc, url in vm.today %}
+<a href="{{ url }}" class="row" style="gap:12px;padding:14px 0;align-items:flex-start;border-top:1px solid var(--line)">
+  <span class="sq {{ acc }}" style="width:38px;height:38px">{{ omr_icon(ic, 'width:18px;height:18px') }}</span>
+  <div style="flex:1;min-width:0">
+    <div class="row between"><b style="font-weight:{{ 600 if unread else 500 }};font-size:14.5px">{{ t }}</b><span class="t-xs meta">{{ tm }}</span></div>
+    <div class="t-sm muted" style="margin-top:2px">{{ m }}</div>
+  </div>
+  {% if unread %}<span style="width:8px;height:8px;border-radius:50%;background:var(--coral);margin-top:6px;flex:none"></span>{% endif %}
+</a>
+{% else %}
+<div class="t-sm muted" style="padding:14px 0">You're all caught up today.</div>
+{% endfor %}
+
+<div class="eyebrow" style="margin:18px 0 4px">Earlier</div>
+{% for ic, t, m, tm, unread, acc, url in vm.earlier %}
+<a href="{{ url }}" class="row" style="gap:12px;padding:14px 0;align-items:flex-start;border-top:1px solid var(--line)">
+  <span class="sq {{ acc }}" style="width:38px;height:38px">{{ omr_icon(ic, 'width:18px;height:18px') }}</span>
+  <div style="flex:1;min-width:0">
+    <div class="row between"><b style="font-weight:{{ 600 if unread else 500 }};font-size:14.5px">{{ t }}</b><span class="t-xs meta">{{ tm }}</span></div>
+    <div class="t-sm muted" style="margin-top:2px">{{ m }}</div>
+  </div>
+</a>
+{% else %}
+<div class="t-sm muted" style="padding:14px 0">No earlier notifications.</div>
+{% endfor %}
+{% endmacro %}
+
+<div class="comp-desktop">
+  <div class="omr-desk-shell">
+    {{ desktop_sidebar(sh, active='account') }}
+    <div class="omr-desk-main">
+      {{ desktop_topbar(sh) }}
+      <main class="main">
+        <div style="max-width:560px;margin:8px auto 48px">
+          <div class="row between" style="margin-bottom:18px">
+            <h1 class="d2" style="font-size:44px">Notifications</h1>
+            <button type="button" class="t-sm" onclick="markAllNotifsRead()"><b>Mark all read</b></button>
+          </div>
+          {{ notif_list() }}
+        </div>
+      </main>
+    </div>
+  </div>
+</div>
+
+<div class="comp-mobile">
+  <div class="omr-mobile-shell">
+    <div class="m-top">
+      <a href="/dashboard" class="icon-btn flat" aria-label="Back">{{ omr_icon('arrow-left') }}</a>
+      <button type="button" class="t-sm" onclick="markAllNotifsRead()"><b>Mark all read</b></button>
+    </div>
+    <h1 class="m-title" style="font-size:36px">Notifications</h1>
+    <div class="m-body" style="margin-top:14px;padding-bottom:48px">{{ notif_list() }}</div>
+  </div>
+</div>
+
+<script>
+async function markAllNotifsRead() {
+  const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
+  try {
+    await fetch('/notifications/mark-all-read', { method: 'POST', headers: { 'X-CSRFToken': csrf } });
+    location.reload();
+  } catch (_) {}
+}
+</script>
+{% endblock %}

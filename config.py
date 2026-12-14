@@ -1,108 +1,126 @@
 import os
+import secrets
 from dotenv import load_dotenv
 
 basedir = os.path.abspath(os.path.dirname(__file__))
 load_dotenv(os.path.join(basedir, '.env'))
 
+
+def _is_production() -> bool:
+    return (
+        os.environ.get('FLASK_ENV', '').lower() == 'production'
+        or os.environ.get('VERCEL') == '1'
+        or os.environ.get('VERCEL_ENV') == 'production'
+    )
+
+
+def _resolve_secret_key() -> str:
+    key = os.environ.get('FLASK_SECRET_KEY') or os.environ.get('SECRET_KEY')
+    if key and key != 'replace-with-your-secret':
+        return key
+    if _is_production():
+        raise RuntimeError('FLASK_SECRET_KEY must be set in production.')
+    return secrets.token_hex(32)
+
+
+def _normalize_postgres_uri(uri: str) -> str:
+    if not uri:
+        return ''
+    for legacy in ('postgresql+pg8000://', 'postgresql+psycopg://', 'postgresql://'):
+        if uri.startswith(legacy):
+            return 'postgresql+psycopg2://' + uri[len(legacy):]
+    return uri
+
+
 class Config:
-    SECRET_KEY = os.environ.get('FLASK_SECRET_KEY') or 'hard to guess string'
-    
-    # Session configuration for OAuth flow
-    # Using cookie-based sessions (Flask default) for simplicity
-    # For production with high traffic, consider Flask-Session with Redis
-    SESSION_COOKIE_SECURE = False  # Set True in production with HTTPS
+    SECRET_KEY = _resolve_secret_key()
+
+    SESSION_COOKIE_SECURE = _is_production()
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = 'Lax'
     SESSION_COOKIE_NAME = 'itest_session'
-    # Sliding window: each request pushes expiry forward. Must outlive the
-    # 15-min ICA access token by a lot, otherwise the cookie (and with it the
-    # refresh_token) disappears after an hour idle and the user has to log in
-    # again even though their refresh token is still good for 30 days.
     PERMANENT_SESSION_LIFETIME = 7 * 24 * 3600  # 7 days
     SESSION_REFRESH_EACH_REQUEST = True
-    
-    # MongoDB setup (primary data storage)
-    MONGO_URI = os.environ.get('MONGODB_URI')
-    
-    # PostgreSQL setup (for reporting, scoring, ranking)
-    # Always use psycopg2-binary driver - force it explicitly in the URI so
-    # SQLAlchemy/Vercel never accidentally tries to load psycopg (v3).
-    postgres_uri = os.environ.get('POSTGRES_URI', '')
-    # Normalise any legacy or ambiguous driver prefixes → psycopg2
-    for _old in ('postgresql+pg8000://', 'postgresql+psycopg://', 'postgresql://'):
-        if postgres_uri.startswith(_old):
-            postgres_uri = 'postgresql+psycopg2://' + postgres_uri[len(_old):]
-            break
 
-    SQLALCHEMY_DATABASE_URI = postgres_uri
+    WTF_CSRF_TIME_LIMIT = 3600 * 6
+    WTF_CSRF_HEADERS = ['X-CSRFToken', 'X-CSRF-Token']
+
+    SQLALCHEMY_DATABASE_URI = _normalize_postgres_uri(os.environ.get('POSTGRES_URI', ''))
     SQLALCHEMY_TRACK_MODIFICATIONS = False
-    
-    # Engine options - NO connect_args for pg8000
-    # pg8000 handles SSL parameters from the URI itself
     SQLALCHEMY_ENGINE_OPTIONS = {
         'pool_pre_ping': True,
-        'pool_recycle': 300,
+        'pool_recycle': 240,
+        'connect_args': {
+            'keepalives': 1,
+            'keepalives_idle': 30,
+            'keepalives_interval': 10,
+            'keepalives_count': 5,
+        },
     }
-    
+
+    RATELIMIT_STORAGE_URI = os.environ.get('REDIS_URL') or 'memory://'
+    RATELIMIT_HEADERS_ENABLED = True
+
     # ICA Integration
-    ICA_BASE_URL = os.environ.get('ICA_BASE_URL')
-    ICA_CLIENT_ID = os.environ.get('ICA_CLIENT_ID')
-    ICA_CLIENT_SECRET = os.environ.get('ICA_CLIENT_SECRET')
+    ICA_BASE_URL = (os.environ.get('ICA_BASE_URL') or '').rstrip('/')
+    ICA_CLIENT_ID = os.environ.get('ICA_CLIENT_ID', '')
+    ICA_CLIENT_SECRET = os.environ.get('ICA_CLIENT_SECRET', '')
     ICA_REDIRECT_URI = os.environ.get('ICA_REDIRECT_URI', 'http://localhost:5000/auth/callback')
-    # Where iTest's own Settings page links out to for identity/account
-    # edits (name, email, password) - deliberately a separate env var rather
-    # than guessing/hardcoding the exact public domain spelling.
     ICA_ACCOUNT_URL = os.environ.get('ICA_ACCOUNT_URL', '#')
-    
-    # AI Proctoring (anticheat-system-roboflow FastAPI service)
+
+    # AI Proctoring (Phase 3 optional sibling service)
     PROCTOR_API_BASE_URL = os.environ.get('PROCTOR_API_BASE_URL', 'http://localhost:8000')
     PROCTOR_API_KEY = os.environ.get('PROCTOR_API_KEY', '')
 
-    # Paystack (subscription billing - see app/billing/routes.py). This is the
-    # ONE shared IGLOBALS HUB Paystack account's key - same value across every
-    # client app - used only for OUTBOUND calls (verify/create-plan/disable).
+    # Paystack + ICA Webhook Relay
     PAYSTACK_SECRET_KEY = os.environ.get('PAYSTACK_SECRET_KEY', '')
     PAYSTACK_PUBLIC_KEY = os.environ.get('PAYSTACK_PUBLIC_KEY', '')
-
-    # ICA centralized Paystack webhook relay - the secret ICA generated for
-    # iTest specifically (Settings > Clients > iTest > Payment webhooks in
-    # the ICA admin panel), NOT the shared Paystack key above. Verifies
-    # inbound calls to /billing/webhook, which now come from ICA, not Paystack.
     ICA_WEBHOOK_RELAY_SECRET = os.environ.get('ICA_WEBHOOK_RELAY_SECRET', '')
 
-    # Bearer secret for /api/webhooks/grant-access (one email -> one exam id).
-    # Empty = that endpoint refuses every call (it used to fall back to a
-    # hard-coded test secret).
+    # IES / iGlobal e-library webhook
     WEBHOOK_SECRET = os.environ.get('WEBHOOK_SECRET', '')
-    # HMAC secret shared with the iGlobal e-library (its ITEST_WEBHOOK_SECRET)
-    # for /api/webhooks/igs/exam-access - book + exam purchases.
     IGS_WEBHOOK_SECRET = os.environ.get('IGS_WEBHOOK_SECRET', '')
 
-    # Flutterwave
-    FLUTTERWAVE_PUBLIC_KEY = os.environ.get('FLUTTERWAVE_PUBLIC_KEY')
-    FLUTTERWAVE_SECRET_KEY = os.environ.get('FLUTTERWAVE_SECRET_KEY')
-    FLUTTERWAVE_PUBLIC_KEY_LIVE = os.environ.get('LIVE_FLUTTERWAVE_PUBLIC_KEY') or os.environ.get('FLUTTERWAVE_PUBLIC_KEY')
-    FLUTTERWAVE_SECRET_KEY_LIVE = os.environ.get('LIVE_FLUTTERWAVE_SECRET_KEY') or os.environ.get('FLUTTERWAVE_SECRET_KEY')
+    # Cloudinary Media
+    CLOUDINARY_CLOUD_NAME = os.environ.get('CLOUDINARY_CLOUD_NAME', '')
+    CLOUDINARY_API_KEY = os.environ.get('CLOUDINARY_API_KEY', '')
+    CLOUDINARY_API_SECRET = os.environ.get('CLOUDINARY_API_SECRET', '')
+    CLOUDINARY_URL = os.environ.get('CLOUDINARY_URL', '')
 
-    CLOUDINARY_CLOUD_NAME = os.environ.get('CLOUDINARY_CLOUD_NAME')
-    CLOUDINARY_API_KEY = os.environ.get('CLOUDINARY_API_KEY')
-    CLOUDINARY_API_SECRET = os.environ.get('CLOUDINARY_API_SECRET')
+    # Didit KYC (Phase 3 optional)
+    DIDIT_API_KEY = os.environ.get('DIDIT_API_KEY', '')
+    DIDIT_WORKFLOW_ID = os.environ.get('DIDIT_WORKFLOW_ID', '')
+    DIDIT_WEBHOOK_SECRET = os.environ.get('DIDIT_WEBHOOK_SECRET', '')
+    DIDIT_API_URL = os.environ.get('DIDIT_API_URL', '')
 
-    # Cloudinary fallback
-    CLOUDINARY_URL = os.environ.get('CLOUDINARY_URL')
+    # AI Academic Assistant (Phase 2 optional LLM keys)
+    GEMINI_API_KEY = os.environ.get('GEMINI_API_KEY', '')
+    OPENAI_API_KEY = os.environ.get('OPENAI_API_KEY', '')
+    AI_MODEL = os.environ.get('AI_MODEL', '')
+
 
 class DevelopmentConfig(Config):
     DEBUG = True
 
+
 class TestingConfig(Config):
     TESTING = True
+    WTF_CSRF_ENABLED = False
+    SQLALCHEMY_DATABASE_URI = 'sqlite:///:memory:'
+    SQLALCHEMY_ENGINE_OPTIONS = {}
+    RATELIMIT_STORAGE_URI = 'memory://'
+    RATELIMIT_ENABLED = False
+    SESSION_COOKIE_SECURE = False
+
 
 class ProductionConfig(Config):
-    pass
+    DEBUG = False
+    SESSION_COOKIE_SECURE = True
+
 
 config = {
     'development': DevelopmentConfig,
     'testing': TestingConfig,
     'production': ProductionConfig,
-    'default': DevelopmentConfig
+    'default': DevelopmentConfig,
 }

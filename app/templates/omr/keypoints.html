@@ -1,0 +1,96 @@
+{% extends "omr/base.html" %}
+{% from "omr/_macros.html" import desktop_sidebar, desktop_topbar %}
+{% set title = "iTEST — Keypoints" %}
+{% block body %}
+{% set sh = vm.shell %}
+
+{% macro book_cover(name, tone, prog, w=150) %}
+{% set bg = 'var(--ink)' if tone=='c' else ('var(--shade)' if tone=='p' else '#fff') %}
+{% set fg = 'var(--shade)' if tone=='c' else 'var(--ink)' %}
+<a href="{{ sh.keypoints_url }}" target="_blank" rel="noopener" style="width:{{ w }}px;flex:none;display:block">
+  <div style="height:{{ (w*1.32)|int }}px;border-radius:8px 16px 16px 8px;background:{{ bg }};color:{{ fg }};padding:14px 14px 14px 20px;position:relative;box-shadow:var(--e2);overflow:hidden">
+    <i style="position:absolute;left:6px;top:0;bottom:0;width:2px;background:rgba(0,0,0,.12)"></i>
+    <div class="mono" style="font-size:9.5px;letter-spacing:.12em;opacity:.7">IES · {{ sh.cat_code }}</div>
+    <div class="d3" style="font-size:{{ (w/7)|round(1) }}px;margin-top:8px;line-height:1">{{ name }}</div>
+    <div style="position:absolute;left:20px;bottom:14px;font-family:var(--display);font-weight:800;font-size:{{ (w/6.5)|round(1) }}px;letter-spacing:-.04em;opacity:.9">Keypoints</div>
+    <div style="position:absolute;right:-24px;top:{{ (w*0.48)|int }}px;width:{{ (w*0.55)|int }}px;height:{{ (w*0.55)|int }}px;border-radius:50%;border:2px solid currentColor;opacity:.18"></div>
+  </div>
+  <div class="track" style="margin-top:10px;height:4px"><i style="width:{{ prog }}%"></i></div>
+  <div class="t-xs meta" style="margin-top:5px">{{ prog }}% read</div>
+</a>
+{% endmacro %}
+
+<!-- Desktop Keypoints (D-66-keypoints) -->
+<div class="comp-desktop">
+  <div class="omr-desk-shell">
+    {{ desktop_sidebar(sh, active='kp') }}
+    <div class="omr-desk-main">
+      {{ desktop_topbar(sh) }}
+      <main class="main">
+        <div class="row between" style="align-items:flex-end;margin-top:6px">
+          <div><div class="eyebrow">Included in your package</div><h1 class="d2" style="font-size:52px;margin-top:10px">Keypoints library</h1></div>
+          <span class="pill pill-white" style="height:36px">{{ omr_icon('badge-check') }}{{ vm.unlocked_label }}</span>
+        </div>
+
+        <div style="display:grid;grid-template-columns:auto 1fr;gap:40px;margin-top:28px">
+          <div>
+            <div style="display:flex;gap:22px">
+              {% for nm, tn, pr in vm.books %}{{ book_cover(nm, tn, pr, 190) }}{% endfor %}
+            </div>
+            <div class="card" style="margin-top:22px;padding:22px 24px;width:614px">
+              <div class="row between"><span class="eyebrow">Continue reading · {{ vm.continue_reading.subject }}</span><span class="mono t-xs meta">{{ vm.continue_reading.meta }}</span></div>
+              <div class="d3" style="font-size:24px;margin-top:12px">{{ vm.continue_reading.title }}</div>
+              <p style="margin-top:10px;font-size:15px;line-height:1.65;color:var(--ink-2)"><span class="hl">{{ vm.continue_reading.excerpt_hl }}</span> {{ vm.continue_reading.excerpt_rest }}</p>
+              <div class="row between" style="margin-top:16px">
+                <span class="t-xs meta row" style="gap:6px">{{ omr_icon('highlighter', 'width:14px;height:14px') }}{{ vm.continue_reading.highlights }}</span>
+                <a href="{{ vm.continue_reading.practice_url }}" class="btn btn-ink btn-sm">Practise this section · 10 Qs</a>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div class="eyebrow">Read next · linked to your weak areas</div>
+            <div class="stack" style="--gap:8px;margin-top:12px">
+              {% for code, tone, title, meta, band, p_url, kp_url in vm.read_next_desk %}
+              <div class="card" style="padding:14px 18px;display:flex;gap:14px;align-items:center;border-radius:20px">
+                <div class="subj {{ tone }}" style="width:40px;height:40px;font-size:14px;border-radius:12px">{{ code }}</div>
+                <div style="flex:1;min-width:0"><b style="font-weight:600">{{ title }}</b><div class="t-xs meta row" style="gap:5px"><span class="meter {{ band }}" style="--s:10px"></span>{{ meta }}</div></div>
+                <a href="{{ kp_url }}" target="_blank" rel="noopener" class="btn btn-soft btn-sm">Read</a>
+                <a href="{{ p_url }}" class="btn btn-ink btn-sm">Practise</a>
+              </div>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+</div>
+
+<!-- Mobile Keypoints (M-66-keypoints) -->
+<div class="comp-mobile">
+  <div class="omr-mobile-shell">
+    <div class="m-top">
+      <a href="/dashboard" class="icon-btn flat" aria-label="Back">{{ omr_icon('arrow-left') }}</a>
+      <a href="{{ sh.keypoints_url }}" target="_blank" rel="noopener" class="icon-btn flat" aria-label="Search">{{ omr_icon('search') }}</a>
+    </div>
+    <h1 class="m-title" style="font-size:36px">Keypoints</h1>
+    <p class="muted" style="padding:8px 20px 0">Your IES eBooks, linked to the topics you practise.</p>
+    <div style="display:flex;gap:14px;padding:20px 20px 4px;overflow-x:auto">
+      {% for nm, tn, pr in vm.books %}{{ book_cover(nm, tn, pr, 140) }}{% endfor %}
+    </div>
+    <div class="m-body" style="padding-bottom:40px">
+      <div class="eyebrow" style="margin-top:22px">Read next · from your weak areas</div>
+      <div class="stack" style="--gap:8px;margin-top:10px">
+        {% for code, tone, title, meta, band, p_url, kp_url in vm.read_next_mob %}
+        <a href="{{ kp_url }}" target="_blank" rel="noopener" class="card" style="padding:14px 16px;display:flex;gap:12px;align-items:center;border-radius:20px">
+          <div class="subj {{ tone }}" style="width:38px;height:38px;font-size:14px;border-radius:12px">{{ code }}</div>
+          <div style="flex:1;min-width:0"><b style="font-weight:600;font-size:14.5px">{{ title }}</b><div class="t-xs meta row" style="gap:5px"><span class="meter {{ band }}" style="--s:10px"></span>{{ meta }}</div></div>
+          {{ omr_icon('chevron-right', 'color:var(--ink-3)') }}
+        </a>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

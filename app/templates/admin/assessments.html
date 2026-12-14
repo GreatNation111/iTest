@@ -1,0 +1,90 @@
+{% extends "dashboard/base.html" %}
+
+{% block page_title %}Mock &amp; Timed Examinations{% endblock %}
+{% block page_subtitle %}Create, configure, publish, and manage formal assessments drawn from published question pools.{% endblock %}
+
+{% block dashboard_content %}
+<div class="two-col-grid">
+    <div class="surface-card">
+        <div class="card-title-row"><h3>Create Examination</h3></div>
+        <form method="POST" action="{{ url_for('admin_bp.save_assessment') }}" style="display:grid;gap:0.75rem;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="text" name="title" class="form-control" placeholder="Examination Title (e.g. JUPEB Chemistry Mock 1)" required>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.6rem;">
+                <select name="subject_id" class="form-control" required>
+                    {% for s in subjects %}<option value="{{ s.id }}">{{ s.category.code }} · {{ s.name }}</option>{% endfor %}
+                </select>
+                <select name="academic_session_id" class="form-control">
+                    <option value="">All / Current Session</option>
+                    {% for sess in sessions %}<option value="{{ sess.id }}">{{ sess.name }}</option>{% endfor %}
+                </select>
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:0.6rem;">
+                <select name="assessment_type" class="form-control">
+                    <option value="mock">Simulated Mock</option>
+                    <option value="timed">Timed Exam</option>
+                </select>
+                <input type="number" name="duration_minutes" class="form-control mono" value="60" min="5" placeholder="Duration (min)">
+                <input type="number" name="total_questions" class="form-control mono" value="20" min="1" placeholder="Questions">
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:0.6rem;">
+                <input type="number" name="passing_score_pct" class="form-control mono" value="50" min="0" max="100" placeholder="Pass %">
+                <input type="number" name="max_attempts" class="form-control mono" placeholder="Max attempts (empty=unlimited)">
+                <select name="status" class="form-control">
+                    <option value="draft">Draft</option>
+                    <option value="published">Published</option>
+                </select>
+            </div>
+
+            <textarea name="instructions" rows="2" class="form-control" placeholder="Candidate instructions..."></textarea>
+
+            <div style="display:flex;flex-wrap:wrap;gap:0.85rem;font-size:0.83rem;">
+                <label><input type="checkbox" name="randomize_questions" value="1" checked> Shuffle Questions</label>
+                <label><input type="checkbox" name="randomize_options" value="1" checked> Shuffle Options</label>
+                <label><input type="checkbox" name="allow_retake" value="1" checked> Allow Retakes</label>
+                <label><input type="checkbox" name="proctoring_enabled" value="1"> Phase 3 Proctoring (Mock only)</label>
+            </div>
+
+            <button type="submit" class="btn btn-obsidian">Create Examination</button>
+        </form>
+    </div>
+
+    <div class="surface-card">
+        <div class="card-title-row"><h3>All Examinations ({{ assessments|length }})</h3></div>
+        {% if assessments %}
+        <table class="clean-table">
+            <thead><tr><th>Title</th><th>Type</th><th>Duration</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+                {% for a in assessments %}
+                <tr>
+                    <td>
+                        <strong style="display:block;font-size:0.88rem;">{{ a.title }}</strong>
+                        <span style="font-size:0.76rem;color:var(--ink-muted);">{{ a.subject.name if a.subject else '' }} · {{ a.items|length or a.total_questions }} Qs</span>
+                    </td>
+                    <td><span class="badge {% if a.assessment_type == 'mock' %}badge-amber{% else %}badge-indigo{% endif %}">{{ a.assessment_type }}</span></td>
+                    <td class="mono">{{ a.duration_minutes }}m</td>
+                    <td><span class="badge {% if a.status == 'published' %}badge-strong{% else %}badge-muted{% endif %}">{{ a.status }}</span></td>
+                    <td>
+                        <form method="POST" action="{{ url_for('admin_bp.toggle_assessment_status', assessment_id=a.id) }}" style="display:flex;gap:0.3rem;margin:0;">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <select name="status" class="form-control" style="padding:0.25rem 0.4rem;font-size:0.78rem;width:auto;">
+                                <option value="draft" {% if a.status == 'draft' %}selected{% endif %}>Draft</option>
+                                <option value="published" {% if a.status == 'published' %}selected{% endif %}>Published</option>
+                                <option value="archived" {% if a.status == 'archived' %}selected{% endif %}>Archived</option>
+                            </select>
+                            <button type="submit" class="btn btn-surface btn-sm">Set</button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p style="margin:0;color:var(--ink-secondary);font-size:0.86rem;">No examinations created yet.</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

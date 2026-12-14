@@ -1,0 +1,141 @@
+{% extends "omr/base.html" %}
+{% from "omr/_macros.html" import desktop_sidebar, desktop_topbar %}
+{% set title = "iTEST — My Account" %}
+{% block body %}
+{% set sh = vm.shell %}
+
+<!-- Desktop Account (D-68-account) -->
+<div class="comp-desktop">
+  <div class="omr-desk-shell">
+    {{ desktop_sidebar(sh, active='account') }}
+    <div class="omr-desk-main">
+      {{ desktop_topbar(sh) }}
+      <main class="main">
+        <div class="row" style="gap:28px;margin-top:6px;border-bottom:1px solid var(--line)">
+          <a href="/account" style="padding:0 0 14px;font-weight:600;box-shadow:inset 0 -2px 0 var(--ink)">Profile</a>
+          <a href="/subscription" style="padding:0 0 14px;color:var(--ink-2)">Subscription</a>
+          <a href="{{ vm.ica_account_url }}" target="_blank" rel="noopener" style="padding:0 0 14px;color:var(--ink-2)">Security</a>
+          <a href="/notifications" style="padding:0 0 14px;color:var(--ink-2)">Notifications</a>
+          <a href="/privacy" style="padding:0 0 14px;color:var(--ink-2)">Privacy</a>
+        </div>
+
+        <div style="display:grid;grid-template-columns:340px 1fr;gap:28px;margin-top:28px">
+          <div class="card" style="padding:24px;text-align:center;align-self:start">
+            <div class="avatar" style="width:96px;height:96px;font-size:34px;margin:0 auto">{{ sh.initials }}</div>
+            <h2 class="d3" style="font-size:26px;margin-top:16px">{{ sh.full_name }}</h2>
+            <div class="mono t-xs meta" style="margin-top:4px">{{ sh.ies_id }}</div>
+            <div class="hr" style="margin:20px 0"></div>
+            <div class="stack t-sm" style="--gap:10px;text-align:left">
+              <div class="row between"><span class="meta">Exam</span><span style="font-weight:550">{{ sh.cat_code }}</span></div>
+              <div class="row between"><span class="meta">Session</span><span style="font-weight:550">{{ sh.session_name }}</span></div>
+              <div class="row between"><span class="meta">Subscription</span><span style="font-weight:550">{{ sh.pkg_status }}</span></div>
+              <div class="row between"><span class="meta">Member since</span><span style="font-weight:550">{{ sh.joined }}</span></div>
+            </div>
+            <label class="btn btn-ghost btn-block" style="margin-top:20px;cursor:pointer">
+              {{ omr_icon('camera') }}Change photo
+              <input type="file" accept="image/*" style="display:none" onchange="uploadAvatar(this)">
+            </label>
+          </div>
+
+          <div class="card" style="padding:26px 28px">
+            <div class="row between">
+              <b style="font-size:17px">Personal details</b>
+              <div class="row" style="gap:8px">
+                <a href="/dashboard" class="btn btn-ghost btn-sm">Cancel</a>
+                <button type="button" class="btn btn-ink btn-sm" onclick="saveAccountDetails()">Save changes</button>
+              </div>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px 18px;margin-top:22px">
+              <div class="field"><label>Full name</label><div class="input"><input type="text" id="accFullName" value="{{ sh.full_name }}"></div></div>
+              <div class="field"><label>Email address</label><div class="input"><span style="flex:1">{{ sh.email }}</span><span class="pill pill-shade" style="height:24px;font-size:11px">{{ omr_icon('check') }}Verified</span></div></div>
+              <div class="field"><label>Phone number</label><div class="input"><input type="tel" id="accPhone" value="{{ sh.phone }}"></div></div>
+              <div class="field"><label>Exam category</label><div class="input"><span style="flex:1">{{ sh.cat_code }}</span>{{ omr_icon('chevron-down') }}</div></div>
+              <div class="field"><label>Academic session</label><div class="input"><span style="flex:1">{{ sh.session_name }}</span>{{ omr_icon('chevron-down') }}</div></div>
+              <div class="field"><label>Account ID</label><div class="input" style="background:var(--paper)"><span style="flex:1;color:var(--ink-3);font-family:var(--mono);font-size:14px">{{ sh.ies_id }}</span>{{ omr_icon('lock') }}</div></div>
+            </div>
+
+            <div class="flabel" style="margin-top:18px">Registered subjects</div>
+            <div class="row" style="gap:8px;flex-wrap:wrap">
+              {% for n in vm.subject_names %}
+              <span class="pill pill-ink" style="height:38px;padding:0 16px;font-size:13.5px">{{ n }}</span>
+              {% endfor %}
+              <a href="/onboarding/subjects" class="pill pill-line" style="height:38px;padding:0 14px">{{ omr_icon('plus') }}Change</a>
+            </div>
+            <div class="row" style="gap:10px;margin-top:20px;padding:12px 14px;border-radius:16px;background:var(--paper-2)">
+              {{ omr_icon('info', 'width:17px;height:17px;flex:none') }}
+              <span class="t-sm muted">Changing exam or session moves you to a different question bank. Your history stays.</span>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+</div>
+
+<!-- Mobile Account (M-68-account) -->
+<div class="comp-mobile">
+  <div class="omr-mobile-shell">
+    <div class="m-top">
+      <a href="/dashboard" class="icon-btn flat" aria-label="Back">{{ omr_icon('arrow-left') }}</a>
+      <a href="/onboarding/subjects" class="t-sm"><b>Edit</b></a>
+    </div>
+    <div class="m-body" style="padding-top:8px;padding-bottom:40px">
+      <div class="row" style="gap:16px">
+        <div class="avatar" style="width:72px;height:72px;font-size:26px">{{ sh.initials }}</div>
+        <div><h1 class="d3" style="font-size:26px">{{ sh.full_name }}</h1><div class="t-sm meta">{{ sh.email }}</div><div class="mono t-xs meta" style="margin-top:2px">{{ sh.ies_id }}</div></div>
+      </div>
+
+      <div class="panel" style="margin-top:18px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
+        <div class="card" style="padding:12px;border-radius:18px;text-align:center"><div class="d3" style="font-size:19px">{{ sh.cat_code }}</div><div class="t-xs meta">Exam</div></div>
+        <div class="card" style="padding:12px;border-radius:18px;text-align:center"><div class="d3" style="font-size:19px">{{ vm.short_session }}</div><div class="t-xs meta">Session</div></div>
+        <div class="card" style="padding:12px;border-radius:18px;text-align:center"><div class="d3" style="font-size:19px">{{ vm.subjects_count }}</div><div class="t-xs meta">Subjects</div></div>
+      </div>
+
+      <a href="/subscription" style="margin-top:12px;border-radius:22px;background:var(--ink);color:var(--paper);padding:14px 16px;display:flex;align-items:center;gap:12px">
+        <span class="sq shade" style="width:36px;height:36px">{{ omr_icon('badge-check', 'width:18px;height:18px') }}</span>
+        <div style="flex:1"><b style="font-size:14.5px">{{ sh.pkg_label }}</b><div class="t-xs" style="color:var(--on-night-2)">{{ sh.pkg_status }} · {{ sh.pkg_expires }}</div></div>
+        {{ omr_icon('chevron-right', 'color:var(--on-night-2)') }}
+      </a>
+
+      <div class="eyebrow" style="margin-top:22px">Study</div>
+      <div class="card" style="padding:2px 16px;margin-top:8px">
+        <a href="/onboarding/category" class="lrow" style="padding:13px 0">{{ omr_icon('graduation-cap', 'width:18px;height:18px;color:var(--ink-2)') }}<span style="flex:1;font-size:14.5px;font-weight:500">Exam and session</span><span class="t-sm meta">{{ sh.cat_code }} · {{ vm.short_session }}</span>{{ omr_icon('chevron-right', 'color:var(--ink-3);width:16px;height:16px') }}</a>
+        <a href="/onboarding/subjects" class="lrow" style="padding:13px 0">{{ omr_icon('flask-conical', 'width:18px;height:18px;color:var(--ink-2)') }}<span style="flex:1;font-size:14.5px;font-weight:500">Subjects</span><span class="t-sm meta">{{ vm.subject_codes_str }}</span>{{ omr_icon('chevron-right', 'color:var(--ink-3);width:16px;height:16px') }}</a>
+        <a href="/link-ies" class="lrow" style="padding:13px 0">{{ omr_icon('link-2', 'width:18px;height:18px;color:var(--ink-2)') }}<span style="flex:1;font-size:14.5px;font-weight:500">Linked IES account</span><span class="t-sm meta">Connected</span>{{ omr_icon('chevron-right', 'color:var(--ink-3);width:16px;height:16px') }}</a>
+      </div>
+
+      <div class="eyebrow" style="margin-top:20px">Account</div>
+      <div class="card" style="padding:2px 16px;margin-top:8px">
+        <a href="{{ vm.ica_account_url }}" target="_blank" rel="noopener" class="lrow" style="padding:13px 0">{{ omr_icon('user-round-pen', 'width:18px;height:18px;color:var(--ink-2)') }}<span style="flex:1;font-size:14.5px;font-weight:500">Personal details</span>{{ omr_icon('chevron-right', 'color:var(--ink-3);width:16px;height:16px') }}</a>
+        <a href="{{ vm.ica_account_url }}" target="_blank" rel="noopener" class="lrow" style="padding:13px 0">{{ omr_icon('smartphone', 'width:18px;height:18px;color:var(--ink-2)') }}<span style="flex:1;font-size:14.5px;font-weight:500">Phone number</span><span class="t-sm meta">{{ vm.masked_phone }}</span>{{ omr_icon('chevron-right', 'color:var(--ink-3);width:16px;height:16px') }}</a>
+        <a href="{{ vm.ica_account_url }}" target="_blank" rel="noopener" class="lrow" style="padding:13px 0">{{ omr_icon('key-round', 'width:18px;height:18px;color:var(--ink-2)') }}<span style="flex:1;font-size:14.5px;font-weight:500">Password and sign-in</span>{{ omr_icon('chevron-right', 'color:var(--ink-3);width:16px;height:16px') }}</a>
+        <a href="/notifications" class="lrow" style="padding:13px 0">{{ omr_icon('bell', 'width:18px;height:18px;color:var(--ink-2)') }}<span style="flex:1;font-size:14.5px;font-weight:500">Notifications</span><span class="t-sm meta">Mocks, results</span>{{ omr_icon('chevron-right', 'color:var(--ink-3);width:16px;height:16px') }}</a>
+      </div>
+
+      <div class="eyebrow" style="margin-top:20px">Privacy</div>
+      <div class="card" style="padding:2px 16px;margin-top:8px">
+        <a href="/privacy" class="lrow" style="padding:13px 0">{{ omr_icon('shield', 'width:18px;height:18px;color:var(--ink-2)') }}<span style="flex:1;font-size:14.5px;font-weight:500">Privacy notice</span>{{ omr_icon('chevron-right', 'color:var(--ink-3);width:16px;height:16px') }}</a>
+        <a href="/help" class="lrow" style="padding:13px 0">{{ omr_icon('download', 'width:18px;height:18px;color:var(--ink-2)') }}<span style="flex:1;font-size:14.5px;font-weight:500">Download my data</span>{{ omr_icon('chevron-right', 'color:var(--ink-3);width:16px;height:16px') }}</a>
+        <a href="/help" class="lrow" style="padding:13px 0">{{ omr_icon('trash-2', 'width:18px;height:18px;color:var(--ink-2)') }}<span style="flex:1;font-size:14.5px;font-weight:500">Delete account</span>{{ omr_icon('chevron-right', 'color:var(--ink-3);width:16px;height:16px') }}</a>
+      </div>
+
+      <a href="/auth/logout" class="btn btn-ghost btn-lg btn-block" style="margin-top:18px;color:#B8381A">{{ omr_icon('log-out') }}Log out</a>
+      <p class="t-xs meta" style="text-align:center;margin-top:12px">Member since {{ sh.joined }} · iTEST by IGLOBALS Educational Services</p>
+    </div>
+  </div>
+</div>
+
+<script>
+async function uploadAvatar(inp) {
+  if (!inp.files || !inp.files[0]) return;
+  const fd = new FormData();
+  fd.append('avatar', inp.files[0]);
+  const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
+  const res = await fetch('/api/users/me/avatar', { method: 'POST', headers: { 'X-CSRFToken': csrf }, body: fd });
+  if (res.ok) location.reload();
+}
+function saveAccountDetails() {
+  if (window.omrToast) omrToast('Profile settings saved');
+}
+</script>
+{% endblock %}

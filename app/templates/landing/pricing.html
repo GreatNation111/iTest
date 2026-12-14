@@ -1,82 +1,80 @@
 {% extends "base.html" %}
 
-{% block title %}Pricing{% endblock %}
+{% block title %}Packages & Pricing — iTEST{% endblock %}
 
-{% block content %}
-<section style="padding: 5rem 0; background: var(--surface); text-align: center; min-height: 80vh;">
-    <div style="max-width: 1100px; margin: 0 auto; padding: 0 1.5rem;">
-        <h1 style="font-size: 2.5rem; color: var(--text-heading); margin-bottom: 1rem;">Simple, transparent pricing</h1>
-        <p style="font-size: 1.25rem; color: var(--text-muted); max-width: 600px; margin: 0 auto 3rem;">
-            Choose the plan that best fits your examination needs.
-        </p>
-        
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 2rem;">
-            <div style="background: var(--card-bg); border: 1px solid var(--border); border-radius: 1rem; padding: 2.5rem 2rem; border-top: 4px solid var(--gray-400); box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);">
-                <h3 style="font-size: 1.5rem; margin-bottom: 1rem;">Free</h3>
-                <div style="font-size: 3rem; font-weight: 800; margin: 1rem 0; color: var(--text-heading);">₦0</div>
-                <p style="color: var(--text-body);">Perfect for individuals starting out.</p>
-                <ul style="list-style: none; padding: 0; margin: 2rem 0; text-align: left; color: var(--text-body);">
-                    <li style="margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;"><i data-lucide="check" style="color: var(--success); width: 20px; height: 20px;"></i> Up to 2 classes</li>
-                    <li style="margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;"><i data-lucide="check" style="color: var(--success); width: 20px; height: 20px;"></i> 30 students per class</li>
-                    <li style="margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;"><i data-lucide="check" style="color: var(--success); width: 20px; height: 20px;"></i> Basic analytics</li>
-                </ul>
-                {% if session.get('access_token') %}
-                    <a href="/dashboard" style="display: block; width: 100%; background: var(--surface-2); color: var(--text-heading); border: 1px solid var(--border); padding: 0.875rem; border-radius: 0.5rem; text-decoration: none; font-weight: 600; box-sizing: border-box;">Use App</a>
-                {% else %}
-                    <a href="/auth/login" style="display: block; width: 100%; background: var(--surface-2); color: var(--text-heading); border: 1px solid var(--border); padding: 0.875rem; border-radius: 0.5rem; text-decoration: none; font-weight: 600; box-sizing: border-box;">Get Started</a>
-                {% endif %}
+{% block page_content %}
+<section class="pricing-showcase-band">
+    <div class="container">
+        <div class="pricing-hero-banner">
+            <span class="badge" style="background:rgba(251,191,36,0.2);color:var(--amber-400);border-color:rgba(251,191,36,0.38);margin-bottom:0.85rem;">Dynamic Package Configuration</span>
+            <h1 class="section-title" style="margin-bottom:0.75rem;">Access iTEST through <span style="color:var(--amber-400);">IES Keypoints</span> or directly</h1>
+            <p style="margin:0;color:#DED6F3;max-width:62ch;font-size:0.98rem;">
+                All active packages for the {{ current_session.name if current_session else 'current' }} academic session are managed dynamically. Free exploration gives you {{ free_practice_limit }} practice questions per subject and {{ free_timed_limit }} timed starter attempt.
+            </p>
+        </div>
+
+        <div class="pricing-grid">
+            <div class="price-card">
+                <div class="price-card-ribbon ribbon-starter">Starter Free Exploration</div>
+                <div class="price-card-inner">
+                    <div>
+                        <span class="badge badge-strong">Free Tier</span>
+                        <h3 style="font-size:1.25rem;margin-top:0.5rem;">Starter Exploration</h3>
+                    </div>
+                    <div class="price-amount tabular">&#8358;0</div>
+                    <ul class="price-list">
+                        <li><i data-lucide="check" style="width:16px;height:16px;color:var(--emerald-600);flex-shrink:0;"></i> {{ free_practice_limit }} practice questions per subject</li>
+                        <li><i data-lucide="check" style="width:16px;height:16px;color:var(--emerald-600);flex-shrink:0;"></i> {{ free_timed_limit }} starter timed assessment</li>
+                        <li><i data-lucide="check" style="width:16px;height:16px;color:var(--emerald-600);flex-shrink:0;"></i> Full dual-metric result review</li>
+                    </ul>
+                    <a href="{{ url_for('auth.login') }}" class="btn btn-surface" style="width:100%;">Start Free</a>
+                </div>
             </div>
-            
-            <div style="background: var(--card-bg); border: 2px solid var(--primary); border-radius: 1rem; padding: 2.5rem 2rem; transform: scale(1.05); box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1); position: relative; z-index: 10;">
-                <div style="background: #e4bf38e8; color: #22172c; display: inline-block; padding: 0.25rem 1rem; border-radius: 1rem; font-size: 0.75rem; font-weight: 800; margin-bottom: 1rem; text-transform: uppercase;">POPULAR</div>
-                <h3 style="font-size: 1.5rem; margin-bottom: 1rem;">Pro</h3>
-                {% set pro_monthly = plans_by_tier.get('pro', {}).get('monthly') %}
-                <div style="font-size: 3rem; font-weight: 800; margin: 1rem 0; color: var(--text-heading);">₦{{ '{:,.0f}'.format(pro_monthly.price_ngn) if pro_monthly else '11,500' }}<span style="font-size: 1rem; color: var(--text-muted); font-weight: 500;">/mo</span></div>
-                <p style="color: var(--text-body);">For growing organizations and schools.</p>
-                <ul style="list-style: none; padding: 0; margin: 2rem 0; text-align: left; color: var(--text-body);">
-                    <li style="margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;"><i data-lucide="check" style="color: var(--success); width: 20px; height: 20px;"></i> Unlimited classes</li>
-                    <li style="margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;"><i data-lucide="check" style="color: var(--success); width: 20px; height: 20px;"></i> Unlimited students</li>
-                    <li style="margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;"><i data-lucide="check" style="color: var(--success); width: 20px; height: 20px;"></i> Advanced analytics</li>
-                    <li style="margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;"><i data-lucide="check" style="color: var(--success); width: 20px; height: 20px;"></i> AI proctoring</li>
-                    <li style="margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;"><i data-lucide="check" style="color: var(--success); width: 20px; height: 20px;"></i> Custom branding</li>
-                </ul>
-                {% if session.get('access_token') %}
-                {# Straight into checkout (billing.select_plan POST -> Paystack). These
-                   used to link to /auth/login, so a logged-in user just got silently
-                   re-authenticated and dropped on the dashboard. #}
-                <form method="POST" action="{{ url_for('billing.select_plan') }}" style="margin: 0;">
-                    <input type="hidden" name="tier" value="pro">
-                    <input type="hidden" name="interval" value="monthly">
-                    <button type="submit" style="display: block; width: 100%; background: var(--primary); color: white; border: none; padding: 0.875rem; border-radius: 0.5rem; text-decoration: none; font-weight: 600; box-sizing: border-box; font-size: 1rem; cursor: pointer; font-family: inherit;">Subscribe Now</button>
-                </form>
-                {% else %}
-                <a href="{{ url_for('auth.login', next=url_for('billing.select_plan')) }}" style="display: block; width: 100%; background: var(--primary); color: white; border: none; padding: 0.875rem; border-radius: 0.5rem; text-decoration: none; font-weight: 600; box-sizing: border-box; font-size: 1rem; cursor: pointer; font-family: inherit;">Subscribe Now</a>
-                {% endif %}
+
+            {% for pkg in ies_packages %}
+            <div class="price-card {% if loop.first %}featured{% endif %}">
+                <div class="price-card-ribbon {% if loop.first %}ribbon-popular{% else %}ribbon-direct{% endif %}">
+                    {% if loop.first %}&#9733; Most Popular &middot; {% endif %}IES Keypoints Bundle
+                </div>
+                <div class="price-card-inner">
+                    <div>
+                        <span class="badge badge-amber">IES Keypoints Bundle</span>
+                        <h3 style="font-size:1.25rem;margin-top:0.5rem;">{{ pkg.name }}</h3>
+                    </div>
+                    <div class="price-amount tabular">
+                        {{ pkg.price_ngn|fmt_ngn }}
+                        <span style="font-size:0.85rem;font-weight:500;color:var(--ink-muted);">/ {{ current_session.name if current_session else 'Academic Year' }}</span>
+                    </div>
+                    <p style="font-size:0.86rem;color:var(--ink-secondary);margin:0;">{{ pkg.description }}</p>
+                    <ul class="price-list">
+                        {% for feat in pkg.features or [] %}
+                        <li><i data-lucide="check" style="width:16px;height:16px;color:var(--indigo-600);flex-shrink:0;"></i> {{ feat }}</li>
+                        {% endfor %}
+                    </ul>
+                    <a href="{{ keypoints_url }}" target="_blank" rel="noopener" class="btn {% if loop.first %}btn-indigo{% else %}btn-plum{% endif %}" style="width:100%;">Purchase Bundle on IES</a>
+                </div>
             </div>
-            
-            <div style="background: var(--card-bg); border: 1px solid var(--border); border-radius: 1rem; padding: 2.5rem 2rem; border-top: 4px solid var(--gray-600); box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);">
-                <h3 style="font-size: 1.5rem; margin-bottom: 1rem;">Enterprise</h3>
-                {% set ent_monthly = plans_by_tier.get('enterprise', {}).get('monthly') %}
-                <div style="font-size: 3rem; font-weight: 800; margin: 1rem 0; color: var(--text-heading);">₦{{ '{:,.0f}'.format(ent_monthly.price_ngn) if ent_monthly else '25,000' }}<span style="font-size: 1rem; color: var(--text-muted); font-weight: 500;">/mo</span></div>
-                <p style="color: var(--text-body);">For large institutions with advanced needs.</p>
-                <ul style="list-style: none; padding: 0; margin: 2rem 0; text-align: left; color: var(--text-body);">
-                    <li style="margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;"><i data-lucide="check" style="color: var(--success); width: 20px; height: 20px;"></i> Everything in Pro</li>
-                    <li style="margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;"><i data-lucide="check" style="color: var(--success); width: 20px; height: 20px;"></i> Priority Support</li>
-                    <li style="margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;"><i data-lucide="check" style="color: var(--success); width: 20px; height: 20px;"></i> Dedicated Account Manager</li>
-                </ul>
-                {% if session.get('access_token') %}
-                {# Straight into checkout (billing.select_plan POST -> Paystack). These
-                   used to link to /auth/login, so a logged-in user just got silently
-                   re-authenticated and dropped on the dashboard. #}
-                <form method="POST" action="{{ url_for('billing.select_plan') }}" style="margin: 0;">
-                    <input type="hidden" name="tier" value="enterprise">
-                    <input type="hidden" name="interval" value="monthly">
-                    <button type="submit" style="display: block; width: 100%; background: var(--surface-2); color: var(--text-heading); border: 1px solid var(--border); padding: 0.875rem; border-radius: 0.5rem; text-decoration: none; font-weight: 600; box-sizing: border-box; font-size: 1rem; cursor: pointer; font-family: inherit;">Subscribe Now</button>
-                </form>
-                {% else %}
-                <a href="{{ url_for('auth.login', next=url_for('billing.select_plan')) }}" style="display: block; width: 100%; background: var(--surface-2); color: var(--text-heading); border: 1px solid var(--border); padding: 0.875rem; border-radius: 0.5rem; text-decoration: none; font-weight: 600; box-sizing: border-box; font-size: 1rem; cursor: pointer; font-family: inherit;">Subscribe Now</a>
-                {% endif %}
+            {% endfor %}
+
+            {% for pkg in direct_packages %}
+            <div class="price-card">
+                <div class="price-card-ribbon ribbon-direct">Direct iTEST Access</div>
+                <div class="price-card-inner">
+                    <div>
+                        <span class="badge badge-indigo">Direct iTEST</span>
+                        <h3 style="font-size:1.25rem;margin-top:0.5rem;">{{ pkg.name }}</h3>
+                    </div>
+                    <div class="price-amount tabular">{{ pkg.price_ngn|fmt_ngn }}</div>
+                    <p style="font-size:0.86rem;color:var(--ink-secondary);margin:0;">{{ pkg.description }}</p>
+                    <ul class="price-list">
+                        {% for feat in pkg.features or [] %}
+                        <li><i data-lucide="check" style="width:16px;height:16px;color:var(--indigo-600);flex-shrink:0;"></i> {{ feat }}</li>
+                        {% endfor %}
+                    </ul>
+                    <a href="{{ url_for('billing.manage') }}" class="btn btn-indigo" style="width:100%;">Subscribe on iTEST</a>
+                </div>
             </div>
+            {% endfor %}
         </div>
     </div>
 </section>

@@ -1,0 +1,121 @@
+{% extends "dashboard/base.html" %}
+
+{% block page_title %}Operations Overview{% endblock %}
+{% block page_subtitle %}IES / iTEST internal administration, content pipeline, and commercial health.{% endblock %}
+
+{% block dashboard_content %}
+<div class="surface-card" style="margin-bottom:1.25rem;display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;background:{% if webhook_configured %}var(--emerald-50){% else %}var(--amber-50){% endif %};border-color:{% if webhook_configured %}#A7F3D0{% else %}#FDE68A{% endif %};">
+    <div style="font-size:0.86rem;color:{% if webhook_configured %}#065F46{% else %}var(--amber-ink){% endif %};">
+        {% if webhook_configured %}
+        <strong>IES Keypoints Webhook Active:</strong> Receiving verified bundle grants at <code class="mono">{{ webhook_url }}</code>
+        {% else %}
+        <strong>IES Webhook Secret Not Set:</strong> Set <code>IGS_WEBHOOK_SECRET</code> in environment variables (matching <code>ITEST_WEBHOOK_SECRET</code> on IES). Manual grants remain active.
+        {% endif %}
+    </div>
+    <div style="display:flex;gap:0.5rem;">
+        <a href="{{ url_for('admin_bp.questions') }}" class="btn btn-obsidian btn-sm">Question Bank</a>
+        {% if g.current_user.role == 'platform_admin' %}
+        <a href="{{ url_for('admin_bp.students') }}" class="btn btn-surface btn-sm">Grant Access</a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="kpi-grid">
+    <div class="kpi-card">
+        <div class="kpi-label">Registered Students</div>
+        <div class="kpi-val">{{ overview.total_students }}</div>
+        <div class="kpi-sub">{{ overview.active_students }} active (30d)</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-label">Active Entitlements</div>
+        <div class="kpi-val">{{ overview.active_entitlements }}</div>
+        <div class="kpi-sub">IES bundles &amp; paid grants</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-label">Assessments Completed</div>
+        <div class="kpi-val">{{ overview.assessments_completed }}</div>
+        <div class="kpi-sub">{{ overview.questions_attempted }} questions answered</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-label">Published Questions</div>
+        <div class="kpi-val">{{ overview.published_questions }}</div>
+        <div class="kpi-sub">{{ overview.pending_review_questions }} pending review · {{ overview.placeholder_questions }} starter</div>
+    </div>
+</div>
+
+<div class="two-col-grid" style="margin-bottom:1.25rem;">
+    <div class="surface-card">
+        <div class="card-title-row"><h3>Most Popular Subjects</h3></div>
+        {% if overview.popular_subjects %}
+        <table class="clean-table">
+            <thead><tr><th>Subject</th><th>Code</th><th>Attempts</th></tr></thead>
+            <tbody>
+                {% for row in overview.popular_subjects %}
+                <tr><td><strong>{{ row.name }}</strong></td><td class="mono">{{ row.code }}</td><td class="mono">{{ row.attempts }}</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p style="margin:0;color:var(--ink-secondary);font-size:0.86rem;">No assessment attempts recorded yet.</p>
+        {% endif %}
+    </div>
+
+    <div class="surface-card">
+        <div class="card-title-row"><h3>Most Difficult Topics</h3></div>
+        {% if overview.difficult_topics %}
+        <table class="clean-table">
+            <thead><tr><th>Topic</th><th>Subject</th><th>Accuracy</th></tr></thead>
+            <tbody>
+                {% for row in overview.difficult_topics %}
+                <tr><td><strong>{{ row.topic_name }}</strong></td><td>{{ row.subject_name }}</td><td class="mono">{{ row.accuracy_pct }}%</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p style="margin:0;color:var(--ink-secondary);font-size:0.86rem;">Requires at least 3 attempted responses per topic.</p>
+        {% endif %}
+    </div>
+</div>
+
+<div class="two-col-grid">
+    <div class="surface-card">
+        <div class="card-title-row"><h3>Recent Registrations</h3></div>
+        {% if recent_students %}
+        <table class="clean-table">
+            <thead><tr><th>Student</th><th>Email</th><th>Joined</th></tr></thead>
+            <tbody>
+                {% for st in recent_students %}
+                <tr>
+                    <td><strong>{{ st.full_name }}</strong></td>
+                    <td style="font-size:0.82rem;">{{ st.email }}</td>
+                    <td class="mono" style="font-size:0.78rem;">{{ st.created_at.strftime('%d %b %Y') if st.created_at else '' }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p style="margin:0;color:var(--ink-secondary);font-size:0.86rem;">No registered students yet.</p>
+        {% endif %}
+    </div>
+
+    <div class="surface-card">
+        <div class="card-title-row"><h3>Recent Entitlement Grants</h3></div>
+        {% if recent_grants %}
+        <table class="clean-table">
+            <thead><tr><th>Email</th><th>Source</th><th>Status</th></tr></thead>
+            <tbody>
+                {% for gr in recent_grants %}
+                <tr>
+                    <td style="font-size:0.84rem;">{{ gr.email }}</td>
+                    <td><span class="badge badge-muted">{{ gr.source }}</span></td>
+                    <td><span class="badge {% if gr.status == 'active' %}badge-strong{% else %}badge-weak{% endif %}">{{ gr.status }}</span></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p style="margin:0;color:var(--ink-secondary);font-size:0.86rem;">No entitlements recorded yet.</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

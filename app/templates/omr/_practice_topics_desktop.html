@@ -1,0 +1,88 @@
+{% from "omr/_macros.html" import desktop_sidebar, desktop_topbar %}
+{% set sh = vm.shell %}
+<div class="omr-desk-shell">
+  {{ desktop_sidebar(sh, active='practice') }}
+  <div class="omr-desk-main">
+    {{ desktop_topbar(sh) }}
+    <main class="main">
+      <div class="row between" style="align-items:flex-end;margin-top:6px;gap:16px;flex-wrap:wrap">
+        <div class="row" style="gap:18px">
+          <div class="subj {{ vm.active_subject.k }}" style="width:72px;height:72px;font-size:26px;border-radius:22px">{{ vm.active_subject.code }}</div>
+          <div>
+            <div class="eyebrow">Practice · {{ sh.cat_code }} {{ sh.session_name }}</div>
+            <h1 class="d2" style="font-size:52px;margin-top:8px">{{ vm.active_subject.name }}</h1>
+          </div>
+        </div>
+      </div>
+      <div class="omr-subj-pills-row">
+        {% for s in vm.subjects %}
+        <a href="/practice/topics?subject_id={{ s.id }}" class="pill {{ 'pill-ink' if s.id == vm.active_subject.id else 'pill-white' }}" style="height:38px;padding:0 16px">{{ s.name }}</a>
+        {% endfor %}
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 380px;gap:20px;margin-top:24px">
+        <div>
+          <div class="row between">
+            <div class="row" style="gap:8px">
+              <button type="button" class="pill pill-ink" style="height:34px" data-pmode="topics" onclick="setPracticeMode('topics', this)">Topics · {{ vm.active_subject.topic_count }}</button>
+              <button type="button" class="pill pill-line" style="height:34px" data-pmode="general" onclick="setPracticeMode('general', this)">General practice</button>
+            </div>
+            <div class="row" style="gap:8px">
+              <div class="input" style="height:40px;width:260px;border-radius:999px">{{ omr_icon('search') }}<input type="search" placeholder="Search topics" style="font-size:14px" oninput="filterTopics(this.value, 'desk')"></div>
+              <span class="pill pill-white" style="height:40px;padding:0 14px">Weakest first {{ omr_icon('chevron-down') }}</span>
+            </div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px">
+            {% for t in vm.topics %}
+            <label class="row omr-topic-row" data-scope="desk" data-name="{{ t.name|lower }}" data-topic-id="{{ t.id }}" data-topic-name="{{ t.name }}" style="cursor:pointer;gap:14px;padding:14px 16px;border-radius:20px;background:var(--card);box-shadow:{{ 'inset 0 0 0 1.5px var(--ink)' if t.selected else 'var(--e1)' }}">
+              <input type="checkbox" value="{{ t.id }}" {{ 'checked' if t.selected else '' }} style="position:absolute;opacity:0;pointer-events:none" onchange="toggleTopicRow(this)">
+              <span class="check {{ 'on' if t.selected else '' }}">{% if t.selected %}{{ omr_icon('check') }}{% endif %}</span>
+              <div style="flex:1;min-width:0">
+                <div style="font-weight:600;font-size:15px">{{ t.name }}</div>
+                <div class="t-xs meta">{% if t.band == 'none' %}{{ t.att }} answered · need 15 for a reading{% else %}{{ t.cor }}/{{ t.att }} correct · {{ t.acc }}%{% endif %}</div>
+              </div>
+              <span class="band" style="font-size:11.5px;color:var(--ink-2)"><span class="meter {{ t.band }}" style="--s:16px"></span>{{ t.band_label }}</span>
+            </label>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="panel" style="align-self:start">
+          <div class="card" style="padding:22px">
+            <div class="eyebrow">Your session</div>
+            <h2 class="d3" style="font-size:26px;margin-top:8px">Custom practice</h2>
+            <div class="flabel" style="margin-top:20px">Topics</div>
+            <div class="row" style="gap:6px;flex-wrap:wrap" id="deskTopicPills">
+              {% for nm in vm.selected_names %}
+              <span class="pill" style="height:32px;padding:0 6px 0 12px;background:var(--shade-3);box-shadow:inset 0 0 0 1px rgba(20,21,18,.12)">{{ nm }}<span style="width:20px;height:20px;border-radius:50%;background:var(--card);display:grid;place-items:center">{{ omr_icon('x', 'width:11px;height:11px') }}</span></span>
+              {% endfor %}
+            </div>
+            <div class="flabel" style="margin-top:20px">Questions</div>
+            <div class="row" style="gap:6px" data-pill-group="count">
+              {% for a in ['10','15','20','30','50'] %}
+              <button type="button" class="pill {{ 'pill-ink' if a=='15' else 'pill-white' }}" data-val="{{ a }}" onclick="pickSetupPill(this, 'count')" style="height:38px;flex:1;justify-content:center">{{ a }}</button>
+              {% endfor %}
+            </div>
+            <div class="flabel" style="margin-top:18px">Difficulty <span class="meta" style="font-weight:400">· optional</span></div>
+            <div class="row" style="gap:6px" data-pill-group="diff">
+              {% for a in ['Any','Easy','Medium','Hard'] %}
+              <button type="button" class="pill {{ 'pill-ink' if a=='Any' else 'pill-white' }}" data-val="{{ a|lower }}" onclick="pickSetupPill(this, 'diff')" style="height:38px;flex:1;justify-content:center">{{ a }}</button>
+              {% endfor %}
+            </div>
+            <div class="row" style="gap:12px;margin-top:18px;padding:12px 14px;border-radius:16px;background:var(--paper)">
+              <div style="flex:1"><div style="font-weight:600;font-size:14px">Show answers as I go</div><div class="t-xs meta">Explanation after each question</div></div>
+              <button type="button" class="toggle on" role="switch" aria-checked="true" onclick="this.classList.toggle('on');this.setAttribute('aria-checked',this.classList.contains('on'))"></button>
+            </div>
+            <div class="row t-xs meta" style="gap:14px;margin-top:14px">
+              <span class="row" style="gap:5px">{{ omr_icon('timer-off', 'width:14px;height:14px') }}No timer</span>
+              <span class="row" style="gap:5px">{{ omr_icon('camera-off', 'width:14px;height:14px') }}No camera</span>
+              <span class="row" style="gap:5px">{{ omr_icon('save', 'width:14px;height:14px') }}Saved to history</span>
+            </div>
+            <button type="button" class="btn btn-ink btn-lg btn-block" id="deskStartPracticeBtn" style="margin-top:18px" onclick="startPracticeSession('desk')">Start <span data-qcount-lbl>15</span> questions <span class="arrow">{{ omr_icon('arrow-right') }}</span></button>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>

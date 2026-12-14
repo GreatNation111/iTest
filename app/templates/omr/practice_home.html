@@ -1,0 +1,84 @@
+{% extends "omr/base.html" %}
+{% from "omr/_macros.html" import desktop_sidebar, desktop_topbar, mobile_tabbar %}
+{% set title = "iTEST — Practice" %}
+{% block body %}
+{% set sh = vm.shell %}
+
+<!-- Desktop redirects/renders the unified D-21-topics layout -->
+<div class="comp-desktop">
+  {% include "omr/_practice_topics_desktop.html" %}
+</div>
+
+<!-- Mobile Practice Home (M-20-practice-home) -->
+<div class="comp-mobile">
+  <div class="omr-mobile-shell">
+    <div class="m-top">
+      <span></span>
+      <div class="row" style="gap:8px">
+        <a href="/history" class="icon-btn" aria-label="History">{{ omr_icon('history') }}</a>
+        <a href="/account" class="avatar sm" style="width:40px;height:40px">{{ sh.initials }}</a>
+      </div>
+    </div>
+    <h1 class="m-title" style="font-size:40px">Practice</h1>
+    <p class="muted" style="padding:8px 20px 0">No timer, no camera. Answer, see why, go again.</p>
+
+    <div class="m-body" style="margin-top:20px">
+      <div class="row" style="gap:10px">
+        <a href="/practice/topics" style="flex:1;border-radius:24px;padding:16px;background:var(--card);color:var(--ink);box-shadow:var(--e1)">
+          <div class="sq" style="width:38px;height:38px;border-radius:12px">{{ omr_icon('target') }}</div>
+          <div style="font-weight:600;margin-top:14px;font-size:15px">By topic</div>
+          <div class="t-xs" style="margin-top:3px;color:var(--ink-3)">One topic, focused</div>
+        </a>
+        <a href="/practice/topics?mode=general" style="flex:1;border-radius:24px;padding:16px;background:var(--card);color:var(--ink);box-shadow:var(--e1)">
+          <div class="sq" style="width:38px;height:38px;border-radius:12px">{{ omr_icon('layers') }}</div>
+          <div style="font-weight:600;margin-top:14px;font-size:15px">General</div>
+          <div class="t-xs" style="margin-top:3px;color:var(--ink-3)">Mix across a subject</div>
+        </a>
+      </div>
+      <a href="/practice/topics?state=setup" style="margin-top:10px;border-radius:24px;padding:16px;background:var(--ink);color:var(--paper);display:flex;align-items:center;gap:14px">
+        <div class="sq shade" style="width:38px;height:38px;border-radius:12px">{{ omr_icon('sliders-horizontal') }}</div>
+        <div style="flex:1"><div style="font-weight:600">Custom set</div><div class="t-xs" style="color:var(--on-night-2)">Pick topics, count and difficulty</div></div>
+        {{ omr_icon('arrow-right', 'color:var(--shade)') }}
+      </a>
+
+      <div class="row between" style="margin-top:28px"><h2 class="d3" style="font-size:22px">Pick a subject</h2><span class="t-xs meta">{{ sh.cat_code }} · {{ sh.session_name }}</span></div>
+      <div class="stack" style="--gap:10px;margin-top:12px">
+        {% for s in vm.subjects %}
+        {% set i = loop.index0 %}
+        {% set tot_t = s.topics_total if s.topics_total is defined else ([34,29,31][i % 3]) %}
+        {% set done_t = s.topics_done if s.topics_done is defined else ([24,17,21][i % 3]) %}
+        {% set q_ans = s.q_answered if s.q_answered is defined else ([612,388,284][i % 3]) %}
+        <a href="/practice/topics?subject_id={{ s.id }}" class="card" style="padding:16px;border-radius:24px;display:block">
+          <div class="row" style="gap:14px">
+            <div class="subj {{ s.k }}">{{ s.code }}</div>
+            <div style="flex:1"><div style="font-weight:600;font-size:16px">{{ s.name }}</div><div class="t-xs meta">{{ tot_t }} topics · {{ q_ans }} questions answered</div></div>
+            {{ omr_icon('chevron-right', 'color:var(--ink-3)') }}
+          </div>
+          <div class="row" style="gap:3px;margin-top:14px">
+            {% for j in range(34) %}
+            <i style="flex:1;height:18px;border-radius:3px;background:{{ ('var(--coral)' if (j % 7 == 3 and i == 0) else ('var(--ink)' if j % 5 == 1 else 'var(--shade)')) if j < done_t else 'var(--paper-2)' }}"></i>
+            {% endfor %}
+          </div>
+          <div class="row between t-xs meta" style="margin-top:8px">
+            <span>{{ done_t }} of {{ tot_t }} topics practised</span>
+            <span class="band" style="font-size:11.5px;color:var(--ink-2)"><span class="meter {{ s.band }}"></span>{{ s.acc }}% accuracy</span>
+          </div>
+        </a>
+        {% endfor %}
+      </div>
+
+      {% if vm.retry_card.has_retry %}
+      <div class="row between" style="margin-top:28px"><h2 class="d3" style="font-size:22px">Pick up again</h2></div>
+      <div class="card" style="padding:16px;margin-top:12px;margin-bottom:120px;display:flex;align-items:center;gap:14px">
+        <div class="sq">{{ omr_icon('rotate-ccw') }}</div>
+        <div style="flex:1"><div style="font-weight:600;font-size:14.5px">Retry {{ vm.retry_card.wrong_count }} wrong answers</div><div class="t-xs meta">{{ vm.retry_card.meta }}</div></div>
+        <a href="/results/{{ vm.retry_card.attempt_id }}/review" class="btn btn-soft btn-sm">Retry</a>
+      </div>
+      {% else %}
+      <div style="height:120px"></div>
+      {% endif %}
+    </div>
+    {{ mobile_tabbar(active='practice') }}
+  </div>
+</div>
+{% endblock %}

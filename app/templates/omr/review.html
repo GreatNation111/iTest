@@ -1,0 +1,96 @@
+{% extends "omr/base.html" %}
+{% from "omr/_macros.html" import desktop_sidebar, desktop_topbar %}
+{% set title = "iTEST — Answer Review" %}
+{% block body %}
+{% set sh = vm.shell %}
+
+{% macro review_body() %}
+<div class="row" style="gap:8px;flex-wrap:wrap" data-rev-filters>
+  <button type="button" class="pill {{ 'pill-ink' if vm.active_filter=='all' else 'pill-white' }}" onclick="filterReview('all', this)" style="height:36px;padding:0 14px">All {{ vm.counts.all }}</button>
+  <button type="button" class="pill {{ 'pill-ink' if vm.active_filter=='wrong' else 'pill-white' }}" onclick="filterReview('wrong', this)" style="height:36px;padding:0 14px">Wrong {{ vm.counts.wrong }}</button>
+  <button type="button" class="pill {{ 'pill-ink' if vm.active_filter=='skipped' else 'pill-white' }}" onclick="filterReview('skipped', this)" style="height:36px;padding:0 14px">Skipped {{ vm.counts.skipped }}</button>
+  <button type="button" class="pill {{ 'pill-ink' if vm.active_filter=='flagged' else 'pill-white' }}" onclick="filterReview('flagged', this)" style="height:36px;padding:0 14px">Flagged {{ vm.counts.flagged }}</button>
+</div>
+
+<div class="stack" style="--gap:10px;margin-top:16px">
+  {% if vm.demo_cards %}
+  <div class="card" style="padding:18px" data-rstate="wrong">
+    <div class="row between"><span class="mono t-xs"><b>Q 18</b> <span class="meta">· Electrochemistry</span></span><span class="pill pill-coral" style="height:22px;font-size:11px">Wrong</span></div>
+    <p style="font-weight:550;font-size:15.5px;margin-top:10px;line-height:1.4">Which species is oxidised in the reaction Zn + Cu<sup>2+</sup> → Zn<sup>2+</sup> + Cu?</p>
+    <div class="stack" style="--gap:6px;margin-top:12px">
+      <div class="opt wrong" style="min-height:48px;padding:10px 12px"><span class="bub bad" style="--s:26px">C</span><span>Cu<sup>2+</sup></span><span class="tag" style="color:#B8381A">You</span></div>
+      <div class="opt right" style="min-height:48px;padding:10px 12px"><span class="bub on" style="--s:26px">A</span>Zn<span class="tag">Correct</span></div>
+    </div>
+    <p class="t-sm muted" style="margin-top:12px">Zinc loses two electrons (Zn → Zn<sup>2+</sup> + 2e<sup>−</sup>), so zinc is oxidised. Cu<sup>2+</sup> gains them and is reduced.</p>
+    <div class="row" style="gap:8px;margin-top:12px"><a href="/assistant" class="btn btn-soft btn-sm">{{ omr_icon('sparkles') }}Explain simpler</a><a href="/practice/topics" class="btn btn-soft btn-sm">{{ omr_icon('rotate-ccw') }}Retry similar</a></div>
+  </div>
+  <div class="card" style="padding:18px" data-rstate="wrong">
+    <div class="row between"><span class="mono t-xs"><b>Q 23</b> <span class="meta">· Electrochemistry</span></span><span class="pill pill-coral" style="height:22px;font-size:11px">Wrong</span></div>
+    <p style="font-weight:550;font-size:15.5px;margin-top:10px;line-height:1.4">During electrolysis of concentrated brine with inert electrodes, the gas given off at the anode is</p>
+    <div class="row t-sm" style="gap:16px;margin-top:10px"><span><span class="meta">You:</span> <b style="color:#B8381A">Oxygen</b></span><span><span class="meta">Correct:</span> <b>Chlorine</b></span></div>
+  </div>
+  <div class="card" style="padding:18px" data-rstate="wrong">
+    <div class="row between"><span class="mono t-xs"><b>Q 31</b> <span class="meta">· Chemical Kinetics</span></span><span class="pill pill-coral" style="height:22px;font-size:11px">Wrong</span></div>
+    <p style="font-weight:550;font-size:15.5px;margin-top:10px;line-height:1.4">For a first-order reaction, the half-life</p>
+    <div class="row t-sm" style="gap:16px;margin-top:10px"><span><span class="meta">You:</span> <b style="color:#B8381A">Halves as [A] halves</b></span></div>
+    <div class="t-sm" style="margin-top:4px"><span class="meta">Correct:</span> <b>Is independent of concentration</b></div>
+  </div>
+  {% else %}
+    {% for it in vm.items %}
+    <div class="card" style="padding:18px" data-rstate="{{ it.state }}" data-rflagged="{{ '1' if it.flagged else '0' }}">
+      <div class="row between">
+        <span class="mono t-xs"><b>Q {{ it.num }}</b> <span class="meta">· {{ it.topic }}</span></span>
+        <span class="pill {{ 'pill-shade' if it.state=='correct' else ('pill-coral' if it.state=='wrong' else 'pill-line') }}" style="height:22px;font-size:11px">{{ it.state|title }}</span>
+      </div>
+      <p style="font-weight:550;font-size:15.5px;margin-top:10px;line-height:1.4">{{ it.stem }}</p>
+      <div class="stack" style="--gap:6px;margin-top:12px">
+        {% if it.state == 'wrong' %}
+        <div class="opt wrong" style="min-height:48px;padding:10px 12px"><span class="bub bad" style="--s:26px">{{ it.stu_key }}</span><span>{{ it.stu_text }}</span><span class="tag" style="color:#B8381A">You</span></div>
+        {% endif %}
+        <div class="opt right" style="min-height:48px;padding:10px 12px"><span class="bub on" style="--s:26px">{{ it.cor_key }}</span><span>{{ it.cor_text }}</span><span class="tag">Correct</span></div>
+      </div>
+      {% if it.explanation %}<p class="t-sm muted" style="margin-top:12px">{{ it.explanation }}</p>{% endif %}
+      <div class="row" style="gap:8px;margin-top:12px"><a href="/assistant" class="btn btn-soft btn-sm">{{ omr_icon('sparkles') }}Explain simpler</a><a href="/practice/topics" class="btn btn-soft btn-sm">{{ omr_icon('rotate-ccw') }}Retry similar</a></div>
+    </div>
+    {% endfor %}
+  {% endif %}
+</div>
+{% endmacro %}
+
+<div class="comp-desktop">
+  <div class="omr-desk-shell">
+    {{ desktop_sidebar(sh, active='mocks') }}
+    <div class="omr-desk-main">
+      {{ desktop_topbar(sh) }}
+      <main class="main">
+        <div style="max-width:680px;margin:8px auto 48px">
+          <div class="row" style="gap:10px;margin-bottom:14px"><a href="/results/{{ vm.attempt_id }}" class="icon-btn flat" aria-label="Back">{{ omr_icon('arrow-left') }}</a><span class="t-sm meta">{{ vm.title }}</span></div>
+          <h1 class="d2" style="font-size:44px;margin-bottom:16px">Answer review</h1>
+          {{ review_body() }}
+        </div>
+      </main>
+    </div>
+  </div>
+</div>
+
+<div class="comp-mobile">
+  <div class="omr-mobile-shell">
+    <div class="m-top"><a href="/results/{{ vm.attempt_id }}" class="icon-btn flat" aria-label="Back">{{ omr_icon('arrow-left') }}</a><span class="t-sm meta">{{ vm.title }}</span><span style="width:40px"></span></div>
+    <h1 class="m-title" style="font-size:32px">Answer review</h1>
+    <div class="m-body" style="margin-top:14px;padding-bottom:40px">{{ review_body() }}</div>
+  </div>
+</div>
+
+<script>
+function filterReview(mode, btn) {
+  btn.parentElement.querySelectorAll('button').forEach(b => { b.classList.remove('pill-ink'); b.classList.add('pill-white'); });
+  btn.classList.remove('pill-white'); btn.classList.add('pill-ink');
+  document.querySelectorAll('[data-rstate]').forEach(card => {
+    const st = card.getAttribute('data-rstate');
+    const fl = card.getAttribute('data-rflagged') === '1';
+    const show = mode === 'all' || (mode === 'flagged' ? fl : st === mode);
+    card.style.display = show ? '' : 'none';
+  });
+}
+</script>
+{% endblock %}

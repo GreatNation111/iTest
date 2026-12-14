@@ -1,0 +1,121 @@
+{% extends "dashboard/base.html" %}
+
+{% block page_title %}My Performance{% endblock %}
+{% block page_subtitle %}Overall, subject, and topic-level assessment analytics calculated from real submissions.{% endblock %}
+
+{% block dashboard_content %}
+<div class="kpi-grid">
+    <div class="kpi-card">
+        <div class="kpi-card-head">
+            <span class="kpi-label" style="margin:0;">Questions Attempted</span>
+            <span class="icon-pod icon-pod-violet" style="width:32px;height:32px;border-radius:9px;"><i data-lucide="layers" style="width:16px;height:16px;"></i></span>
+        </div>
+        <div class="kpi-val">{{ analytics.total_questions_attempted }}</div>
+        <div class="kpi-sub">{{ analytics.total_correct }} answered correctly</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-card-head">
+            <span class="kpi-label" style="margin:0;">Completed Assessments</span>
+            <span class="icon-pod icon-pod-sky" style="width:32px;height:32px;border-radius:9px;"><i data-lucide="check-circle-2" style="width:16px;height:16px;"></i></span>
+        </div>
+        <div class="kpi-val">{{ analytics.total_assessments }}</div>
+        <div class="kpi-sub">Practice, timed &amp; mocks</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-card-head">
+            <span class="kpi-label" style="margin:0;">Average Score</span>
+            <span class="icon-pod icon-pod-amber" style="width:32px;height:32px;border-radius:9px;"><i data-lucide="award" style="width:16px;height:16px;"></i></span>
+        </div>
+        <div class="kpi-val">{{ analytics.avg_score_pct }}%</div>
+        <div class="kpi-sub">Score against total marks</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-card-head">
+            <span class="kpi-label" style="margin:0;">Overall Accuracy</span>
+            <span class="icon-pod icon-pod-emerald" style="width:32px;height:32px;border-radius:9px;"><i data-lucide="target" style="width:16px;height:16px;"></i></span>
+        </div>
+        <div class="kpi-val">{{ analytics.overall_accuracy_pct }}%</div>
+        <div class="kpi-sub">Correct / Attempted</div>
+    </div>
+</div>
+
+<div class="two-col-grid" style="margin-bottom:1.25rem;">
+    <div class="surface-card">
+        <div class="card-title-row">
+            <h2>Subject Comparison</h2>
+        </div>
+        {% if analytics.subject_stats %}
+        <div style="display:flex;flex-direction:column;gap:0.85rem;">
+            {% for s in analytics.subject_stats %}
+            {% set accent = s.accent_color or '#6320EE' %}
+            <div style="padding:0.85rem;border:1px solid var(--border-hairline);border-left:4px solid {{ accent }};border-radius:var(--radius-md);background:#FDFCFF;">
+                <div style="display:flex;justify-content:space-between;font-size:0.88rem;margin-bottom:0.4rem;">
+                    <strong>{{ s.name }} <span class="mono" style="font-size:0.75rem;color:var(--ink-muted);">({{ s.assessments_count }} runs)</span></strong>
+                    <span class="mono" style="font-weight:700;color:{{ accent }};">{{ s.accuracy_pct }}% acc &middot; {{ s.avg_score_pct }}% avg</span>
+                </div>
+                <div class="progress-track">
+                    <div class="progress-fill" style="width:{{ s.accuracy_pct }}%;background:{{ accent }};"></div>
+                </div>
+                <div style="display:flex;justify-content:space-between;font-size:0.75rem;color:var(--ink-muted);margin-top:0.35rem;">
+                    <span>Strongest: {{ s.strongest_topic.name ~ ' (' ~ s.strongest_topic.accuracy_pct ~ '%)' if s.strongest_topic else '—' }}</span>
+                    <span>Weakest: {{ s.weakest_topic.name ~ ' (' ~ s.weakest_topic.accuracy_pct ~ '%)' if s.weakest_topic else '—' }}</span>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p style="margin:0;color:var(--ink-secondary);font-size:0.9rem;">Complete assessments across your registered subjects to compare performance.</p>
+        {% endif %}
+    </div>
+
+    <div class="surface-card">
+        <div class="card-title-row">
+            <h2>Difficulty Breakdown</h2>
+        </div>
+        {% if analytics.difficulty_stats %}
+        <div style="display:flex;flex-direction:column;gap:0.8rem;">
+            {% for d in analytics.difficulty_stats %}
+            {% set d_lower = (d.difficulty or '')|lower %}
+            <div style="padding:0.85rem 1rem;border:1px solid var(--border-hairline);border-radius:12px;background:{% if d_lower == 'easy' %}var(--emerald-50){% elif d_lower == 'medium' %}var(--amber-50){% else %}var(--crimson-50){% endif %};display:flex;justify-content:space-between;align-items:center;">
+                <div>
+                    <strong style="font-size:0.94rem;">{{ d.difficulty }}</strong>
+                    <span style="display:block;font-size:0.77rem;color:var(--ink-secondary);">{{ d.correct }} / {{ d.attempted }} correct</span>
+                </div>
+                <span class="mono" style="font-size:1.15rem;font-weight:800;color:{% if d_lower == 'easy' %}var(--emerald-700){% elif d_lower == 'medium' %}var(--amber-ink){% else %}var(--crimson-700){% endif %};">{{ d.accuracy_pct }}%</span>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p style="margin:0;color:var(--ink-secondary);font-size:0.9rem;">No attempted questions yet.</p>
+        {% endif %}
+    </div>
+</div>
+
+<div class="surface-card">
+    <div class="card-title-row">
+        <h2>Topic Accuracy Matrix</h2>
+    </div>
+    {% if analytics.topic_analytics %}
+    <table class="clean-table">
+        <thead>
+            <tr><th>Topic</th><th>Subject</th><th>Attempted</th><th>Correct</th><th>Accuracy</th><th>Status</th><th></th></tr>
+        </thead>
+        <tbody>
+            {% for t in analytics.topic_analytics %}
+            <tr>
+                <td><strong>{{ t.topic_name }}</strong></td>
+                <td>{{ t.subject_name }}</td>
+                <td class="mono">{{ t.attempted }}</td>
+                <td class="mono">{{ t.correct }}</td>
+                <td class="mono">{{ t.accuracy_pct }}%</td>
+                <td><span class="badge badge-{{ t.status }}">{{ t.status.replace('_', ' ')|title }}</span></td>
+                <td><a href="{{ url_for('dashboard.practice', subject_id=t.subject_id, topic_id=t.topic_id) }}" class="btn btn-surface btn-sm">Practice</a></td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p style="margin:0;color:var(--ink-secondary);font-size:0.9rem;">No topic-level analytics available yet.</p>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,235 @@
+{% extends "omr/base.html" %}
+{% from "omr/_macros.html" import auth_sheet_stage %}
+{% set title = "iTEST — " ~ page_title %}
+{% block body %}
+
+{% macro step_bubbles(n, total=4) %}
+<div class="row" style="gap:6px">
+  {% for i in range(total) %}<span class="bub {{ 'on' if i < n else '' }}" style="--s:14px"></span>{% endfor %}
+  <span class="t-xs meta mono" style="margin-left:6px">{{ '%02d'|format(n) }} / {{ '%02d'|format(total) }}</span>
+</div>
+{% endmacro %}
+
+{% macro ies_btn(label='Continue with your IES account') %}
+<a class="btn btn-white btn-block btn-lg" href="/auth/login" style="justify-content:flex-start;padding:0 8px 0 8px;gap:12px">
+  <span class="sq ink" style="width:40px;height:40px;border-radius:50%;font-family:var(--display);font-weight:800;font-size:13px">IES</span>
+  <span style="flex:1;text-align:left;font-size:15px">{{ label }}</span>
+  {{ omr_icon('chevron-right', 'color:var(--ink-3)') }}
+</a>
+{% endmacro %}
+
+{% macro reg_form(mob=true) %}
+<h1 class="d2" style="font-size:{{ 40 if mob else 50 }}px">Start your<br><span class="hl-pill">first</span> sitting.</h1>
+<p class="muted" style="margin-top:12px;font-size:{{ 15 if mob else 16 }}px;max-width:420px">One account for iTEST and IES Keypoints. JUPEB and IJMB, practice to mock.</p>
+<div style="margin-top:24px">{{ ies_btn('I have an IES Keypoints account') }}</div>
+<div class="row" style="gap:12px;margin:18px 0"><div class="hr" style="flex:1"></div><span class="t-xs meta">or with email</span><div class="hr" style="flex:1"></div></div>
+<div class="seg" style="margin-bottom:16px" data-auth-mode-seg>
+  <button type="button" class="on" data-mode="email">{{ omr_icon('mail') }}Email</button>
+  <button type="button" data-mode="phone">{{ omr_icon('smartphone') }}Phone</button>
+</div>
+<form method="post" action="/register" class="stack" style="--gap:14px" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="field">
+    <label for="reg-name-{{ 'm' if mob else 'd' }}">Full name</label>
+    <div class="input"><input id="reg-name-{{ 'm' if mob else 'd' }}" name="full_name" type="text" value="{{ form_vals.full_name }}" placeholder="Ifeoluwa Adeyemi" autocomplete="name"></div>
+  </div>
+  <div class="field">
+    <label for="reg-email-{{ 'm' if mob else 'd' }}">Email address</label>
+    <div class="input {{ 'focus' if qa_mode else '' }}"><input id="reg-email-{{ 'm' if mob else 'd' }}" name="email" type="email" value="{{ form_vals.email }}" placeholder="ifeoluwa.adeyemi@gmail.com" autocomplete="email"></div>
+  </div>
+  <div class="field">
+    <label for="reg-pw-{{ 'm' if mob else 'd' }}">Password</label>
+    <div class="input">
+      <input id="reg-pw-{{ 'm' if mob else 'd' }}" name="password" type="password" value="{{ form_vals.password }}" placeholder="Create a password" autocomplete="new-password">
+      <button type="button" aria-label="Toggle password visibility" onclick="const inp=this.previousElementSibling;inp.type=inp.type==='password'?'text':'password'">{{ omr_icon('eye', 'color:var(--ink-3)') }}</button>
+    </div>
+    <div class="help"><span class="row" style="gap:4px"><i style="display:block;width:22px;height:4px;border-radius:4px;background:var(--ink)"></i><i style="display:block;width:22px;height:4px;border-radius:4px;background:var(--ink)"></i><i style="display:block;width:22px;height:4px;border-radius:4px;background:var(--ink)"></i><i style="display:block;width:22px;height:4px;border-radius:4px;background:var(--paper-2)"></i></span>Strong enough. 10 characters with a number.</div>
+  </div>
+  <label class="row" style="gap:10px;margin-top:2px;align-items:flex-start;cursor:pointer">
+    <input type="checkbox" name="terms" checked style="position:absolute;opacity:0;pointer-events:none" onchange="this.nextElementSibling.classList.toggle('on',this.checked)">
+    <span class="check on">{{ omr_icon('check') }}</span>
+    <span class="t-sm muted">I agree to the <a href="/terms"><u>Terms</u></a> and have read the <a href="/privacy"><u>Privacy Notice</u></a>.</span>
+  </label>
+  <button type="submit" class="btn btn-ink btn-lg btn-block" style="margin-top:6px">Create account <span class="arrow">{{ omr_icon('arrow-right') }}</span></button>
+</form>
+<p class="t-sm muted" style="text-align:center;margin-top:16px">Already registered? <a href="/login"><b style="color:var(--ink)">Log in</b></a></p>
+{% endmacro %}
+
+{% macro login_form(mob=true) %}
+<h1 class="d2" style="font-size:{{ 40 if mob else 56 }}px">Back to the<br><span class="hl-pill">desk</span></h1>
+<p class="muted" style="margin-top:12px;font-size:{{ 15 if mob else 16 }}px">Log in with the account you use for iTEST or IES Keypoints.</p>
+<div style="margin-top:{{ 24 if mob else 30 }}px">{{ ies_btn() }}</div>
+<div class="row" style="gap:12px;margin:18px 0"><div class="hr" style="flex:1"></div><span class="t-xs meta">or with email</span><div class="hr" style="flex:1"></div></div>
+{% if error_msg %}
+<div class="row" role="alert" style="gap:10px;padding:12px 14px;border-radius:16px;background:var(--coral-3);color:#8F2A0E;margin-bottom:14px;font-size:13.5px;align-items:flex-start">
+  {{ omr_icon('circle-alert', 'width:18px;height:18px;margin-top:1px;flex:none') }}
+  <span>{{ error_msg }}</span>
+</div>
+{% endif %}
+<form method="post" action="/login" class="stack" style="--gap:14px" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="field">
+    <label for="login-id-{{ 'm' if mob else 'd' }}">Email or phone number</label>
+    <div class="input"><input id="login-id-{{ 'm' if mob else 'd' }}" name="identifier" type="text" value="{{ form_vals.email }}" placeholder="ifeoluwa.adeyemi@gmail.com" autocomplete="username"></div>
+  </div>
+  <div class="field">
+    <label for="login-pw-{{ 'm' if mob else 'd' }}">Password</label>
+    <div class="input {{ 'err' if error_msg else ('focus' if qa_mode else '') }}">
+      <input id="login-pw-{{ 'm' if mob else 'd' }}" name="password" type="password" value="{{ form_vals.password }}" placeholder="Enter your password" autocomplete="current-password">
+      <button type="button" aria-label="Toggle password visibility" onclick="const inp=this.previousElementSibling;inp.type=inp.type==='password'?'text':'password'">{{ omr_icon('eye', 'color:var(--ink-3)') }}</button>
+    </div>
+  </div>
+  <div class="row between">
+    <label class="row t-sm muted" style="gap:8px;cursor:pointer">
+      <input type="checkbox" name="remember" checked style="position:absolute;opacity:0;pointer-events:none" onchange="this.nextElementSibling.classList.toggle('on',this.checked)">
+      <span class="check on">{{ omr_icon('check') }}</span>Keep me signed in
+    </label>
+    <a href="/forgot-password" class="t-sm"><b>Forgot password?</b></a>
+  </div>
+  <button type="submit" class="btn btn-ink btn-lg btn-block" style="margin-top:8px">Log in <span class="arrow">{{ omr_icon('arrow-right') }}</span></button>
+</form>
+<p class="t-sm muted" style="text-align:center;margin-top:16px">New to iTEST? <a href="/register"><b style="color:var(--ink)">Create an account</b></a></p>
+{% endmacro %}
+
+{% macro verify_form(mob=true) %}
+<div class="sq shade" style="width:56px;height:56px;border-radius:18px">{{ omr_icon('mail') }}</div>
+<h1 class="d2" style="font-size:{{ 38 if mob else 52 }}px;margin-top:22px">Check your<br>inbox.</h1>
+<p class="muted" style="margin-top:12px;font-size:15px">We sent a 6-digit code to <b style="color:var(--ink)">{{ form_vals.email or 'ifeoluwa.adeyemi@gmail.com' }}</b>. It expires in 10 minutes.</p>
+<form method="post" action="/verify-email">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="row" style="gap:{{ 8 if mob else 10 }}px;margin-top:28px" data-otp-group>
+    {% set digits = ['4','8','1','2','',''] if qa_mode else ['','','','','',''] %}
+    {% for d in digits %}
+    {% set i = loop.index0 %}
+    <div style="flex:1;height:{{ 60 if mob else 68 }}px;border-radius:18px;background:var(--card);display:grid;place-items:center;font-family:var(--display);font-weight:700;font-size:28px;box-shadow:{{ 'inset 0 0 0 1.5px var(--ink),0 0 0 4px rgba(200,240,60,.55)' if (qa_mode and i==4) else 'inset 0 0 0 1px var(--line-2)' }}">
+      {% if qa_mode and i == 4 and not d %}
+      <i style="width:2px;height:28px;background:var(--ink);display:block"></i>
+      {% else %}
+      <input type="text" inputmode="numeric" maxlength="1" name="otp_{{ i }}" value="{{ d }}" aria-label="Digit {{ i+1 }}" style="width:100%;height:100%;border:0;background:transparent;text-align:center;font:inherit;color:var(--ink);outline:none">
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  <button type="submit" class="btn btn-ink btn-lg btn-block" style="margin-top:24px">Verify email</button>
+</form>
+<div class="row between t-sm" style="margin-top:18px"><span class="muted">Resend code in <b class="mono" style="color:var(--ink)">0:42</b></span><a href="/register"><b>Change email</b></a></div>
+{% endmacro %}
+
+{% macro forgot_form(mob=true) %}
+<div class="sq" style="width:56px;height:56px;border-radius:18px;background:var(--card);box-shadow:var(--e1)">{{ omr_icon('key-round') }}</div>
+<h1 class="d2" style="font-size:38px;margin-top:22px">Forgot your<br>password?</h1>
+<p class="muted" style="margin-top:12px">Happens. Enter the email or phone number on your account and we'll send a reset link.</p>
+<form method="post" action="/forgot-password" style="margin-top:26px">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="field">
+    <label for="fp-id-{{ 'm' if mob else 'd' }}">Email or phone number</label>
+    <div class="input {{ 'focus' if qa_mode else '' }}"><input id="fp-id-{{ 'm' if mob else 'd' }}" name="identifier" type="text" value="{{ form_vals.email }}" placeholder="ifeoluwa.adeyemi@gmail.com"></div>
+  </div>
+  <button type="submit" class="btn btn-ink btn-lg btn-block" style="margin-top:20px">Send reset link</button>
+</form>
+<p class="t-sm muted" style="text-align:center;margin-top:16px">Remembered it? <a href="/login"><b style="color:var(--ink)">Log in</b></a></p>
+{% endmacro %}
+
+{% macro reset_sent_body() %}
+<div style="padding-top:64px;text-align:center">
+  <div style="width:120px;height:120px;margin:0 auto;border-radius:50%;background:var(--shade);box-shadow:inset 0 0 0 2px var(--ink);display:grid;place-items:center;position:relative">
+    <span style="position:absolute;inset:0;border-radius:50%;background:repeating-linear-gradient(-58deg,rgba(20,21,18,.09) 0 1.5px,transparent 1.5px 4px)"></span>
+    {{ omr_icon('mail-check', 'width:44px;height:44px;position:relative') }}
+  </div>
+  <h1 class="d2" style="font-size:38px;margin-top:30px">Link sent.</h1>
+  <p class="muted" style="margin:12px auto 0;max-width:300px">Open the email from iTEST on this phone. The link works once and expires in 30 minutes.</p>
+  <div style="margin-top:48px">
+    <a class="btn btn-ink btn-lg btn-block" href="/login">Open email app</a>
+    <a class="btn btn-lg btn-block" href="/forgot-password" style="margin-top:6px">Didn't get it? Resend</a>
+  </div>
+</div>
+{% endmacro %}
+
+{% macro link_ies_body() %}
+<div class="row" style="gap:10px">
+  <span class="sq ink" style="width:52px;height:52px;border-radius:50%;font-family:var(--display);font-weight:800;font-size:15px">IES</span>
+  <span style="width:28px;border-top:2px dashed var(--line-2)"></span>
+  <span style="width:52px;height:52px;border-radius:50%;background:var(--card);box-shadow:var(--e1);display:grid;place-items:center">{{ omr_logo(15) }}</span>
+</div>
+<h1 class="d2" style="font-size:36px;margin-top:22px">We found your<br>Keypoints account.</h1>
+<p class="muted" style="margin-top:12px">Confirm it's you and iTEST will use the same login. No second account, no second payment.</p>
+<div class="panel" style="margin-top:22px">
+  <div class="card" style="padding:16px">
+    <div class="row" style="gap:12px">
+      <div class="avatar">{{ ies_card.initials }}</div>
+      <div style="flex:1"><div style="font-weight:600">{{ ies_card.name }}</div><div class="t-xs meta">{{ ies_card.masked_email }} · {{ ies_card.ies_id }}</div></div>
+    </div>
+    <div class="hr" style="margin:14px 0"></div>
+    <div class="row between t-sm"><span class="muted">Package</span><b>Keypoints + iTEST</b></div>
+    <div class="row between t-sm" style="margin-top:8px"><span class="muted">Paid</span><span>{{ ies_card.paid_line }}</span></div>
+    <div class="row between t-sm" style="margin-top:8px"><span class="muted">iTEST access</span><span class="band"><span class="meter strong"></span>Ready to activate</span></div>
+  </div>
+</div>
+<form method="post" action="/link-ies" style="margin-top:18px">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="field">
+    <label for="ies-pw">IES password</label>
+    <div class="input {{ 'focus' if qa_mode else '' }}">
+      <input id="ies-pw" name="password" type="password" value="{{ '••••••••' if qa_mode else '' }}" placeholder="Enter your IES password">
+      <button type="button" aria-label="Toggle password visibility" onclick="const inp=this.previousElementSibling;inp.type=inp.type==='password'?'text':'password'">{{ omr_icon('eye', 'color:var(--ink-3)') }}</button>
+    </div>
+  </div>
+  <button type="submit" class="btn btn-ink btn-lg btn-block" style="margin-top:18px">Link and continue</button>
+</form>
+<p class="t-xs meta" style="text-align:center;margin-top:14px;display:flex;justify-content:center;gap:6px">{{ omr_icon('lock', 'width:13px;height:13px') }}We only read your name, email and package. Never your card.</p>
+{% endmacro %}
+
+<!-- =================== DESKTOP AUTH =================== -->
+<div class="comp-desktop">
+  <div class="omr-auth-split">
+    <div class="authcol" style="width:620px;flex:none;padding:32px 72px 28px;display:flex;flex-direction:column">
+      <a href="/">{{ omr_logo(28) }}</a>
+      <div style="margin:auto 0;padding:20px 0">
+        {% if view == 'register' %}{{ reg_form(false) }}
+        {% elif view == 'login' %}{{ login_form(false) }}
+        {% elif view == 'verify' %}{{ verify_form(false) }}
+        {% elif view == 'forgot' %}{{ forgot_form(false) }}
+        {% elif view == 'reset-sent' %}{{ reset_sent_body() }}
+        {% elif view == 'link-ies' %}{{ link_ies_body() }}
+        {% endif %}
+      </div>
+      <div class="row between t-xs meta">
+        <span>© 2026 IGLOBALS Educational Services</span>
+        <span class="row" style="gap:16px"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/help">Help</a></span>
+      </div>
+    </div>
+    {% if view == 'register' %}
+      {{ auth_sheet_stage('Timed JUPEB and IJMB papers, marked the second you submit, with every weak topic named.', 'Sit it twice.<br>First, here.') }}
+    {% elif view == 'verify' or view == 'link-ies' %}
+      {{ auth_sheet_stage('The same login opens your IES Keypoints eBooks and your iTEST practice.', 'One account.<br>Two products.') }}
+    {% else %}
+      {{ auth_sheet_stage('Your answers save as you go, so a dropped connection never costs you a paper.', 'Pick up where<br>the timer stopped.') }}
+    {% endif %}
+  </div>
+</div>
+
+<!-- =================== MOBILE AUTH =================== -->
+<div class="comp-mobile">
+  <div class="omr-mobile-shell">
+    {% if view == 'register' %}
+      <div class="m-top"><a href="/">{{ omr_logo(22) }}</a><a href="/login" class="t-sm"><b>Log in</b></a></div>
+      <div class="m-body" style="padding-top:18px;padding-bottom:48px">{{ reg_form(true) }}</div>
+    {% elif view == 'login' %}
+      <div class="m-top"><a href="/">{{ omr_logo(22) }}</a><a href="/help" class="t-sm"><b>Help</b></a></div>
+      <div class="m-body" style="padding-top:30px;padding-bottom:48px">{{ login_form(true) }}</div>
+    {% elif view == 'forgot' %}
+      <div class="m-top"><a href="/login" class="icon-btn flat" aria-label="Back">{{ omr_icon('arrow-left') }}</a></div>
+      <div class="m-body" style="padding-top:26px;padding-bottom:48px">{{ forgot_form(true) }}</div>
+    {% elif view == 'reset-sent' %}
+      <div class="m-top"><a href="/login" class="icon-btn flat" aria-label="Close">{{ omr_icon('x') }}</a></div>
+      <div class="m-body" style="padding-bottom:48px">{{ reset_sent_body() }}</div>
+    {% elif view == 'verify' %}
+      <div class="m-top"><a href="/register" class="icon-btn flat" aria-label="Back">{{ omr_icon('arrow-left') }}</a>{{ step_bubbles(1) }}</div>
+      <div class="m-body" style="padding-top:26px;padding-bottom:48px">{{ verify_form(true) }}</div>
+    {% elif view == 'link-ies' %}
+      <div class="m-top"><a href="/login" class="icon-btn flat" aria-label="Back">{{ omr_icon('arrow-left') }}</a><span class="t-sm meta">Secure link</span></div>
+      <div class="m-body" style="padding-top:22px;padding-bottom:48px">{{ link_ies_body() }}</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

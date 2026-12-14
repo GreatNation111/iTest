@@ -1,0 +1,68 @@
+{% extends "omr/base.html" %}
+{% from "omr/_macros.html" import desktop_sidebar, desktop_topbar %}
+{% set title = "iTEST — " ~ (vm.spotlight.topic if vm.spotlight else "Topic Detail") %}
+{% block body %}
+{% set sh = vm.shell %}
+{% set sp = vm.spotlight %}
+
+{% macro detail_body() %}
+{% if sp %}
+<div class="eyebrow">{{ sp.subject }} · Topic</div>
+<h1 class="d2" style="font-size:38px;margin-top:8px">{{ sp.topic_shy|safe }}</h1>
+<div class="card" style="margin-top:18px;padding:18px 18px 8px">
+  <div class="row" style="gap:16px;align-items:flex-end">
+    <div class="kicker-num num" style="font-size:56px;color:#C2401C">{{ sp.acc }}%</div>
+    <div class="t-sm muted" style="padding-bottom:8px">{{ sp.cor }} of {{ sp.att }} correct<br>{{ sp.sessions_note }}</div>
+  </div>
+  {{ omr_line_chart(w=317, h=110, series=[{'data': sp.spark_data, 'color': 'var(--coral)', 'fill': 'rgba(242,85,44,.1)'}, {'data': [50]*(sp.spark_data|length), 'color': 'var(--ink-3)', 'dash': '4 5', 'width': 1.25}], labels=sp.spark_labels, y_ticks=[0,50,100], pad=(12,22,22,26)) }}
+</div>
+<div class="eyebrow" style="margin-top:22px">Subtopics</div>
+<div class="card" style="padding:4px 16px;margin-top:10px">
+  {% for t, a, c, b in sp.subtopics %}
+  <div class="lrow" style="padding:12px 0">
+    <span class="meter {{ b }}" style="--s:16px"></span>
+    <span style="flex:1;font-weight:550;font-size:14.5px">{{ t }}</span>
+    <span class="mono t-xs meta">{{ c }}/{{ a }}</span>
+  </div>
+  {% endfor %}
+</div>
+<div style="margin-top:12px;border-radius:22px;background:var(--ink);color:var(--paper);padding:16px">
+  <div class="row" style="gap:8px">{{ omr_icon('sparkles', 'color:var(--shade);width:17px;height:17px') }}<b class="t-sm">{{ sp.mistake_title }}</b></div>
+  <p class="t-sm" style="color:var(--on-night-2);margin-top:6px">{{ sp.mistake_mob }}</p>
+</div>
+{% endif %}
+{% endmacro %}
+
+<div class="comp-desktop">
+  <div class="omr-desk-shell">
+    {{ desktop_sidebar(sh, active='weak') }}
+    <div class="omr-desk-main">
+      {{ desktop_topbar(sh) }}
+      <main class="main">
+        <div style="max-width:480px;margin:8px auto 48px">
+          <div class="row between" style="margin-bottom:14px"><a href="/weak-areas" class="icon-btn flat" aria-label="Back">{{ omr_icon('arrow-left') }}</a><span class="band"><span class="meter {{ sp.band if sp else 'weak' }}"></span>Weak</span></div>
+          {{ detail_body() }}
+          <div class="row" style="gap:8px;margin-top:24px">
+            <a href="/keypoints" class="btn btn-ghost btn-lg" style="background:var(--card)">{{ omr_icon('book-open-text') }}Keypoints</a>
+            <a href="/practice/topics?subject_id={{ sp.subject_id if sp else '' }}&topic_id={{ sp.topic_id if sp else '' }}" class="btn btn-ink btn-lg" style="flex:1">Practise 15</a>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+</div>
+
+<div class="comp-mobile">
+  <div class="omr-mobile-shell">
+    <div class="m-top">
+      <a href="/weak-areas" class="icon-btn flat" aria-label="Back">{{ omr_icon('arrow-left') }}</a>
+      <span class="band"><span class="meter {{ sp.band if sp else 'weak' }}"></span>Weak</span>
+    </div>
+    <div class="m-body" style="padding-top:12px;padding-bottom:150px">{{ detail_body() }}</div>
+    <div style="position:fixed;left:0;right:0;bottom:0;padding:14px 20px 32px;background:linear-gradient(to top,var(--paper) 72%,rgba(244,242,236,0));z-index:9" class="row">
+      <a href="/keypoints" class="btn btn-ghost btn-lg" style="background:var(--card)">{{ omr_icon('book-open-text') }}Keypoints</a>
+      <a href="/practice/topics?subject_id={{ sp.subject_id if sp else '' }}&topic_id={{ sp.topic_id if sp else '' }}" class="btn btn-ink btn-lg" style="flex:1;margin-left:8px">Practise 15</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

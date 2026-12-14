@@ -1,0 +1,58 @@
+{% extends "omr/base.html" %}
+{% set title = "iTEST — Design System & 72-Screen QA Index" %}
+{% block body %}
+<div style="max-width:1280px;margin:0 auto;padding:36px 28px 80px">
+  <div class="row between" style="margin-bottom:28px">
+    <div>
+      {{ omr_logo(28) }}
+      <h1 class="d2" style="font-size:44px;margin-top:14px">OMR Design System &amp; 72-Screen QA</h1>
+      <p class="muted" style="margin-top:6px">Dev-only route. Every link below renders the real Jinja template with deterministic QA fixtures.</p>
+    </div>
+    <a href="/" class="btn btn-ink">Back to Landing</a>
+  </div>
+
+  <!-- Shared Primitives Preview -->
+  <div class="card" style="padding:24px;margin-bottom:32px">
+    <div class="eyebrow" style="margin-bottom:16px">Foundation Components</div>
+    <div class="row" style="gap:12px;flex-wrap:wrap;margin-bottom:18px">
+      <span class="bub">A</span>
+      <span class="bub on">B</span>
+      <span class="bub bad">C</span>
+      <span class="band"><span class="meter strong"></span>Strong</span>
+      <span class="band"><span class="meter good"></span>Good</span>
+      <span class="band"><span class="meter needs"></span>Needs</span>
+      <span class="band"><span class="meter weak"></span>Weak</span>
+      <span class="band"><span class="meter none"></span>None</span>
+    </div>
+    <div class="row" style="gap:10px;flex-wrap:wrap">
+      <span class="btn btn-ink">Primary ink</span>
+      <span class="btn btn-shade">Primary shade</span>
+      <span class="btn btn-ghost">Ghost</span>
+      <span class="btn btn-soft">Soft</span>
+      <span class="pill pill-shade">Shade pill</span>
+      <span class="pill pill-coral">Coral pill</span>
+      <span class="toggle on"></span>
+      <span class="check on">{{ omr_icon('check') }}</span>
+    </div>
+  </div>
+
+  <!-- All 72 Screens -->
+  <div class="card" style="padding:20px 24px">
+    <div class="row between" style="margin-bottom:14px">
+      <b>All {{ screens|length }} Screens</b>
+      <span class="t-xs meta">Click any screen to inspect in QA mode</span>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px">
+      {% for sc in screens %}
+      <a href="{{ sc.url }}" class="row between" style="padding:12px 14px;border-radius:16px;background:var(--paper);border:1px solid var(--line)">
+        <div>
+          <div class="mono" style="font-size:12px;font-weight:600">{{ sc.id }}</div>
+          <div class="t-xs muted">{{ sc.title }}</div>
+        </div>
+        <span class="pill pill-white pill-mono" style="height:24px;font-size:10px">{{ sc.viewport }}</span>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,104 @@
+{% extends "dashboard/base.html" %}
+
+{% block page_title %}Mock &amp; Timed Examinations{% endblock %}
+{% block page_subtitle %}Simulated server-timed CBT assessments and complete examination history.{% endblock %}
+
+{% block dashboard_content %}
+{% if in_progress %}
+<div class="surface-card" style="margin-bottom:1.25rem;border:1.5px solid var(--amber-500);background:linear-gradient(135deg,#FFF7E2 0%,#FEF3C7 100%);">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;">
+        <div style="display:flex;align-items:center;gap:0.85rem;">
+            <span class="icon-pod icon-pod-gold-solid"><i data-lucide="clock" style="width:19px;height:19px;"></i></span>
+            <div>
+                <span class="badge badge-amber" style="margin-bottom:0.3rem;">Session In Progress</span>
+                <h3 style="font-size:1.05rem;">{{ in_progress[0].title }}</h3>
+                <p style="margin:0;font-size:0.84rem;color:var(--amber-ink);">Resume your active session — saved answers are preserved.</p>
+            </div>
+        </div>
+        <a href="{{ url_for('dashboard.session_take', attempt_id=in_progress[0].id) }}" class="btn btn-indigo">Resume Session &rarr;</a>
+    </div>
+</div>
+{% endif %}
+
+<div style="display:flex;flex-direction:column;gap:1.5rem;">
+    <div class="surface-card">
+        <div class="card-title-row">
+            <div style="display:flex;align-items:center;gap:0.65rem;">
+                <span class="icon-pod icon-pod-amber"><i data-lucide="timer" style="width:18px;height:18px;"></i></span>
+                <h2>Simulated Mock Examinations</h2>
+            </div>
+            <span class="badge badge-indigo">{{ mock_exams|length }} Available</span>
+        </div>
+        {% if mock_exams %}
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(275px,1fr));gap:1rem;">
+            {% for ex in mock_exams %}
+            {% set unlocked = entitlement.has_full_access or (ex.subject_id in entitlement.unlocked_subject_ids) %}
+            <div style="padding:1.15rem;border:1px solid #FDE68A;border-top:4px solid var(--amber-500);border-radius:var(--radius-lg);background:linear-gradient(180deg,#FFFBF2 0%,#FFFFFF 65%);display:flex;flex-direction:column;gap:0.65rem;box-shadow:var(--shadow-xs);">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                    <span class="badge badge-amber">Mock Exam</span>
+                    <span class="mono" style="font-size:0.78rem;font-weight:700;color:var(--amber-ink);">{{ ex.duration_minutes }} min</span>
+                </div>
+                <h3 style="font-size:1.02rem;">{{ ex.title }}</h3>
+                <div style="font-size:0.82rem;color:var(--ink-secondary);">{{ ex.subject.name if ex.subject else '' }} &middot; {{ ex.total_questions }} questions &middot; Pass {{ ex.passing_score_pct|int }}%</div>
+                <div style="margin-top:auto;padding-top:0.6rem;border-top:1px solid var(--border-hairline);display:flex;justify-content:space-between;align-items:center;">
+                    <span class="badge {% if unlocked %}badge-strong{% else %}badge-muted{% endif %}">{{ 'Unlocked' if unlocked else 'Free Trial / Paid' }}</span>
+                    <a href="{{ url_for('dashboard.pre_exam', assessment_id=ex.id) }}" class="btn btn-indigo btn-sm">Enter &rarr;</a>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p style="margin:0;color:var(--ink-secondary);">No published mock examinations yet.</p>
+        {% endif %}
+    </div>
+
+    {% if timed_exams %}
+    <div class="surface-card">
+        <div class="card-title-row">
+            <div style="display:flex;align-items:center;gap:0.65rem;">
+                <span class="icon-pod icon-pod-sky"><i data-lucide="file-check-2" style="width:18px;height:18px;"></i></span>
+                <h2>Timed Subject Assessments</h2>
+            </div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(275px,1fr));gap:1rem;">
+            {% for ex in timed_exams %}
+            <div style="padding:1.15rem;border:1px solid #BAE6FD;border-top:4px solid var(--blue-600);border-radius:var(--radius-lg);background:linear-gradient(180deg,#EFF8FF 0%,#FFFFFF 65%);display:flex;flex-direction:column;gap:0.55rem;box-shadow:var(--shadow-xs);">
+                <span class="badge badge-sky" style="align-self:flex-start;">Timed Exam</span>
+                <h3 style="font-size:1.02rem;">{{ ex.title }}</h3>
+                <div style="font-size:0.82rem;color:var(--ink-secondary);">{{ ex.duration_minutes }} min &middot; {{ ex.total_questions }} Qs</div>
+                <a href="{{ url_for('dashboard.pre_exam', assessment_id=ex.id) }}" class="btn btn-indigo btn-sm" style="align-self:flex-start;margin-top:0.35rem;">Start Assessment</a>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="surface-card">
+        <div class="card-title-row">
+            <h2>Examination History</h2>
+        </div>
+        {% if history %}
+        <table class="clean-table">
+            <thead>
+                <tr><th>Examination</th><th>Type</th><th>Score</th><th>Accuracy</th><th>Status</th><th>Date</th><th></th></tr>
+            </thead>
+            <tbody>
+                {% for att in history %}
+                <tr>
+                    <td><strong>{{ att.title }}</strong></td>
+                    <td><span class="badge {% if att.mode == 'mock' %}badge-amber{% else %}badge-sky{% endif %}">{{ att.mode|title }}</span></td>
+                    <td class="mono">{{ att.score_pct }}%</td>
+                    <td class="mono">{{ att.accuracy_pct }}%</td>
+                    <td><span class="badge {% if att.passed %}badge-strong{% else %}badge-weak{% endif %}">{{ 'Passed' if att.passed else 'Needs Review' }}</span></td>
+                    <td style="font-size:0.8rem;color:var(--ink-muted);">{{ att.submitted_at.strftime('%d %b %Y, %H:%M') if att.submitted_at else '' }}</td>
+                    <td><a href="{{ url_for('dashboard.view_result', attempt_id=att.id) }}" class="btn btn-surface btn-sm">Results</a></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p style="margin:0;color:var(--ink-secondary);">You have not submitted any timed or mock examinations yet.</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

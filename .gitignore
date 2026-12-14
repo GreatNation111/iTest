@@ -216,3 +216,11 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Database backups
+backups/
+
+
+# Design handoff packs (only needed assets are copied into app/static/)
+iTEST-rebuild-pack-part1-prompt-specs-html/
+iTEST-rebuild-pack-part2-png-renders/

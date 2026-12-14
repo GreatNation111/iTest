@@ -1,271 +1,614 @@
 {% extends "base.html" %}
 
-{% block content %}
-<section class="hero" id="hero">
-    <div class="hero-banner">
-        <img class="hero-banner-img"
-            src="https://res.cloudinary.com/dicut7e2y/image/upload/v1781626485/auth_illustration_ttbtpa.jpg"
-            alt="iTest exam platform">
+{% block title %}iTEST — A-Level Examination Preparation for JUPEB & IJMB{% endblock %}
 
-        <div class="hero-overlay-card">
-            <h1>Simple tools to create and take exams</h1>
-            <p>Build assessments, manage test sessions, and review results with ease.</p>
-            {% if session.get('access_token') %}
-            <a href="{{ url_for('dashboard.index') }}" class="cta-btn">
-                Use App
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"
-                    stroke-linejoin="round">
-                    <path d="M5 12h14M12 5l7 7-7 7" />
-                </svg>
-            </a>
+{% block page_content %}
+<!-- HERO -->
+<section class="hero-section">
+    <div class="container">
+        <div class="hero-grid">
+            <div>
+                <div class="eyebrow-pill">
+                    <span class="eyebrow-dot"></span>
+                    <span>IGLOBALS Educational Services</span>
+                    <span class="eyebrow-session">{{ current_session.name if current_session else 'A-Level' }}</span>
+                </div>
+                <h1 class="hero-title">
+                    Master <span class="hero-highlight">JUPEB &amp; IJMB</span> with precision practice and timed CBT mocks.
+                </h1>
+                <p class="hero-sub">
+                    Drill syllabus topics, sit realistic server-timed examinations, uncover weak topics automatically, and study directly alongside IES JUPEB Keypoints.
+                </p>
+                <div class="hero-cta-row">
+                    {% if session.get('access_token') %}
+                    <a href="{{ url_for('dashboard.index') }}" class="btn btn-indigo btn-lg">
+                        Go to Student Workspace <i data-lucide="arrow-right" style="width:18px;height:18px;"></i>
+                    </a>
+                    {% else %}
+                    <a href="{{ url_for('auth.login') }}" class="btn btn-indigo btn-lg">
+                        Start Free Practice <i data-lucide="arrow-right" style="width:18px;height:18px;"></i>
+                    </a>
+                    {% endif %}
+                    <a href="#syllabus" class="btn btn-surface btn-lg">Explore Syllabus</a>
+                </div>
+
+                <div class="hero-micro-badges">
+                    <span><i data-lucide="check-circle-2" style="width:14px;height:14px;color:var(--emerald-600);"></i> Instant Explanations</span>
+                    <span><i data-lucide="wifi" style="width:14px;height:14px;color:var(--blue-600);"></i> Offline Sync Backup</span>
+                    <span><i data-lucide="sparkles" style="width:14px;height:14px;color:var(--indigo-600);"></i> AI Study Tutor</span>
+                </div>
+            </div>
+
+            <!-- Interactive Hero Product Workbench -->
+            <div class="hero-workbench-wrap">
+                <div class="hero-workbench" id="heroWorkbench">
+                    <div class="workbench-topbar">
+                        <div style="display:flex;align-items:center;gap:0.45rem;flex-wrap:wrap;">
+                            <span class="workbench-dots" aria-hidden="true">
+                                <i style="background:#FB7185;"></i>
+                                <i style="background:#FBBF24;"></i>
+                                <i style="background:#34D399;"></i>
+                            </span>
+                            <div class="workbench-tabs">
+                                <button type="button" class="wb-tab active" data-sample="0">JUPEB Math</button>
+                                <button type="button" class="wb-tab" data-sample="1">Chemistry</button>
+                                <button type="button" class="wb-tab" data-sample="2">Economics</button>
+                            </div>
+                        </div>
+                        <span class="wb-timer" id="wbTimer">44:58</span>
+                    </div>
+                    <div class="workbench-body">
+                        <div class="wb-meta">
+                            <span id="wbTopic">Differential Calculus</span>
+                            <span id="wbProgress" class="mono">Sample 1 / 3</span>
+                        </div>
+                        <div class="wb-question" id="wbQuestion"></div>
+                        <div class="wb-options" id="wbOptions"></div>
+                        <div class="wb-feedback hidden" id="wbFeedback"></div>
+                    </div>
+                    <div class="wb-metrics-footer">
+                        <div class="wb-stat wb-stat-mint">
+                            <span>Accuracy (Attempted)</span>
+                            <strong id="wbAcc" style="color:var(--emerald-700);">--</strong>
+                        </div>
+                        <div class="wb-stat wb-stat-sky">
+                            <span>Total Score</span>
+                            <strong id="wbScore" style="color:var(--blue-700);">--</strong>
+                        </div>
+                        <div class="wb-stat wb-stat-violet">
+                            <span>Diagnostic</span>
+                            <strong id="wbStatus" style="color:var(--indigo-700);">Try an option</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Floating Royal Velvet Trust Ribbon -->
+        <div class="hero-trust-ribbon">
+            <div class="ribbon-item">
+                <div class="icon-pod icon-pod-violet-solid">
+                    <i data-lucide="book-open" style="width:19px;height:19px;"></i>
+                </div>
+                <div>
+                    <strong>10 JUPEB Subjects</strong>
+                    <span>Topic-tagged syllabus</span>
+                </div>
+            </div>
+            <div class="ribbon-item">
+                <div class="icon-pod icon-pod-sky">
+                    <i data-lucide="layers" style="width:19px;height:19px;"></i>
+                </div>
+                <div>
+                    <strong class="tabular">{{ free_practice_limit }} Qs / Subject</strong>
+                    <span>Free starter practice</span>
+                </div>
+            </div>
+            <div class="ribbon-item">
+                <div class="icon-pod icon-pod-emerald">
+                    <i data-lucide="target" style="width:19px;height:19px;"></i>
+                </div>
+                <div>
+                    <strong>Dual Score Engine</strong>
+                    <span>Score % &amp; Accuracy %</span>
+                </div>
+            </div>
+            <div class="ribbon-item">
+                <div class="icon-pod icon-pod-gold-solid">
+                    <i data-lucide="shield-check" style="width:19px;height:19px;"></i>
+                </div>
+                <div>
+                    <strong>Shared IES SSO</strong>
+                    <span>Single ICA credentials</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- EXAMINATION CATEGORIES & CHROMATIC SYLLABUS -->
+<section class="section-pad" id="syllabus">
+    <div class="container">
+        <div class="section-header-row">
+            <div>
+                <div class="section-kicker">Structured Curriculum</div>
+                <h2 class="section-title">Category &rarr; Session &rarr; <span class="title-accent-pill">Subject &amp; Topic</span></h2>
+            </div>
+            <div class="cat-switcher" role="tablist" aria-label="Examination Category">
+                {% for cat in categories %}
+                <button type="button" class="cat-btn {% if loop.first %}active{% endif %}" data-cat="{{ cat.id }}">
+                    {{ cat.code }}
+                </button>
+                {% endfor %}
+            </div>
+        </div>
+
+        {% for cat in categories %}
+        <div class="cat-panel {% if not loop.first %}hidden{% endif %}" id="cat-panel-{{ cat.id }}">
+            {% set cat_subjects = subjects_by_cat.get(cat.id, []) %}
+            {% if cat_subjects %}
+            <div class="subject-grid">
+                {% for subj in cat_subjects %}
+                <div class="subject-tile" style="--subj-accent: {{ subj.accent_color }};">
+                    <div class="subject-tile-banner">
+                        <div style="display:flex;align-items:center;gap:0.65rem;">
+                            <span class="subject-icon-squircle">
+                                <i data-lucide="{{ subj.icon }}" style="width:18px;height:18px;"></i>
+                            </span>
+                            <span class="subject-code-tag">{{ subj.code }}</span>
+                        </div>
+                        <span class="badge badge-muted mono" style="background:#FFFFFF;">{{ subj.topic_count }} topics</span>
+                    </div>
+                    <div class="subject-tile-body">
+                        <h3>{{ subj.name }}</h3>
+                        <p>{{ subj.description or 'Structured A-Level syllabus practice and timed mock assessments.' }}</p>
+                        <div class="subject-tile-foot">
+                            <span class="mono">{{ subj.question_count }} published Qs</span>
+                            <a href="{{ url_for('auth.login') }}" class="subject-practice-link">Practice &rarr;</a>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
             {% else %}
-            <a href="{{ url_for('auth.login') }}" class="cta-btn">
-                Get Started Free
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"
-                    stroke-linejoin="round">
-                    <path d="M5 12h14M12 5l7 7-7 7" />
-                </svg>
-            </a>
+            <div class="surface-card" style="background:linear-gradient(135deg,#F4F0FF 0%,#EFF8FF 100%);border-color:#DDD0FE;display:flex;align-items:center;justify-content:space-between;gap:1.5rem;flex-wrap:wrap;">
+                <div style="display:flex;align-items:flex-start;gap:1rem;">
+                    <div class="icon-pod-lg icon-pod-violet-solid">
+                        <i data-lucide="compass" style="width:22px;height:22px;"></i>
+                    </div>
+                    <div>
+                        <span class="badge badge-indigo" style="margin-bottom:0.45rem;">{{ cat.code }} Architecture Ready</span>
+                        <h3 style="font-size:1.18rem;margin-bottom:0.25rem;">{{ cat.name }} Syllabus Being Curated</h3>
+                        <p style="margin:0;color:var(--ink-secondary);font-size:0.9rem;max-width:58ch;">
+                            The {{ cat.code }} academic structure is active in iTEST. Verified subjects, topics, and reviewed questions appear here as soon as our Content Administrators publish them.
+                        </p>
+                    </div>
+                </div>
+                <a href="{{ url_for('auth.login') }}" class="btn btn-indigo">Create Student Profile</a>
+            </div>
             {% endif %}
         </div>
+        {% endfor %}
     </div>
 </section>
 
-<section class="logo-section">
-    <div class="logo-container">
-        <div class="logo-header">
-            <div class="logo-header-left">
-                <h2>We Support National Exams</h2>
-                <p>Become a part of our <span>5 thousand</span> institutions go-to exam platform goal</p>
+<!-- 2x2 CHROMATIC BENTO WORKFLOW -->
+<section class="bento-band" id="how-it-works">
+    <div class="container">
+        <div class="section-header-row">
+            <div>
+                <div class="section-kicker">How iTEST Works</div>
+                <h2 class="section-title">Four purposeful modes built for <span class="title-accent-pill">exam mastery</span></h2>
             </div>
-            <div class="logo-header-right">5k+</div>
+            <p class="section-desc">Every workflow — from calm untimed topic drills to server-timed mocks and AI review — shares one clean academic model.</p>
         </div>
 
-        <div class="marquee-wrapper">
-            <div class="marquee-track">
-                <div class="logo-box"><img src="https://picsum.photos/seed/logo1/200/100?grayscale" alt="Partner 1">
+        <div class="bento-grid">
+            <!-- 01 Violet Card -->
+            <div class="bento-card bento-violet">
+                <div>
+                    <span class="bento-kicker"><i data-lucide="layers" style="width:14px;height:14px;color:var(--indigo-600);"></i> 01 &middot; PRACTICE MODE</span>
+                    <h3>Drill by topic, whole subject, or custom filter</h3>
+                    <p>Choose your examination category, pick one or multiple syllabus topics, filter by difficulty, and get immediate verified explanations—without camera prompts or countdown stress.</p>
                 </div>
-                <div class="logo-box"><img src="https://picsum.photos/seed/logo2/200/100?grayscale" alt="Partner 2">
-                </div>
-                <div class="logo-box"><img src="https://picsum.photos/seed/logo3/200/100?grayscale" alt="Partner 3">
-                </div>
-                <div class="logo-box"><img src="https://picsum.photos/seed/logo4/200/100?grayscale" alt="Partner 4">
-                </div>
-                <div class="logo-box"><img src="https://picsum.photos/seed/logo5/200/100?grayscale" alt="Partner 5">
-                </div>
-                <div class="logo-box"><img src="https://picsum.photos/seed/logo6/200/100?grayscale" alt="Partner 6">
-                </div>
-                <div class="logo-box"><img src="https://picsum.photos/seed/logo7/200/100?grayscale" alt="Partner 7">
-                </div>
-                <div class="logo-box"><img src="https://picsum.photos/seed/logo8/200/100?grayscale" alt="Partner 8">
-                </div>
-                <div class="logo-box"><img src="https://picsum.photos/seed/logo1/200/100?grayscale" alt="Partner 1">
-                </div>
-                <div class="logo-box"><img src="https://picsum.photos/seed/logo2/200/100?grayscale" alt="Partner 2">
-                </div>
-                <div class="logo-box"><img src="https://picsum.photos/seed/logo3/200/100?grayscale" alt="Partner 3">
-                </div>
-                <div class="logo-box"><img src="https://picsum.photos/seed/logo4/200/100?grayscale" alt="Partner 4">
-                </div>
-                <div class="logo-box"><img src="https://picsum.photos/seed/logo5/200/100?grayscale" alt="Partner 5">
-                </div>
-                <div class="logo-box"><img src="https://picsum.photos/seed/logo6/200/100?grayscale" alt="Partner 6">
-                </div>
-                <div class="logo-box"><img src="https://picsum.photos/seed/logo7/200/100?grayscale" alt="Partner 7">
-                </div>
-                <div class="logo-box"><img src="https://picsum.photos/seed/logo8/200/100?grayscale" alt="Partner 8">
+                <div class="bento-artifact">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.85rem;">
+                        <strong style="font-size:0.9rem;">Chemistry &middot; Custom Practice</strong>
+                        <span class="badge badge-indigo">Untimed</span>
+                    </div>
+                    <div style="display:flex;flex-wrap:wrap;gap:0.4rem;margin-bottom:0.85rem;">
+                        <span class="badge badge-strong">Atomic Structure</span>
+                        <span class="badge badge-strong">Acids &amp; Bases</span>
+                        <span class="badge badge-sky">Stoichiometry</span>
+                    </div>
+                    <div style="display:flex;justify-content:space-between;font-size:0.8rem;color:var(--ink-muted);border-top:1px solid var(--border-hairline);padding-top:0.65rem;">
+                        <span>Difficulty: <strong style="color:var(--indigo-700);">Medium</strong></span>
+                        <span class="mono" style="font-weight:700;color:var(--ink-primary);">20 Questions</span>
+                    </div>
                 </div>
             </div>
-        </div>
-    </div>
-</section>
 
-<section class="tools-section">
-    <h2>All the tools you need to create and manage exams with ease</h2>
-</section>
-
-<div class="floating-nav-container" id="navContainer">
-    <nav class="floating-nav" id="floatingNav">
-        <a href="#exam-creation" class="nav-btn active">Exam Creation</a>
-        <a href="#question-bank" class="nav-btn">Question Bank</a>
-        <a href="#live-proctoring" class="nav-btn">Live Proctoring</a>
-        <a href="#certificates" class="nav-btn">Certificates</a>
-    </nav>
-</div>
-
-<section class="content-section" id="exam-creation">
-    <div class="feature-row">
-        <div class="feature-text">
-            <h3>Exam Creation</h3>
-            <p>Build custom exams with multiple question types including multiple choice, essay, fill-in-the-blank, and
-                matching. Set time limits, randomize question order, and create adaptive tests that adjust difficulty
-                based on student performance.</p>
-        </div>
-        <div class="feature-image">
-            <img src="https://res.cloudinary.com/dicut7e2y/image/upload/v1781626476/remove-1_f41wpm.png"
-                alt="Exam creation illustration">
-        </div>
-    </div>
-</section>
-
-<section class="content-section" id="question-bank">
-    <div class="feature-row reverse">
-        <div class="feature-text">
-            <h3>Question Bank</h3>
-            <p>Store and organize thousands of questions in a centralized database. Tag questions by topic, difficulty,
-                and subject. Reuse questions across multiple exams and collaborate with your team to build comprehensive
-                assessment libraries.</p>
-        </div>
-        <div class="feature-image">
-            <img src="https://res.cloudinary.com/dicut7e2y/image/upload/v1781626477/remove-2_kwryab.png"
-                alt="Question bank illustration">
-        </div>
-    </div>
-</section>
-
-<section class="content-section" id="live-proctoring">
-    <div class="feature-row">
-        <div class="feature-text">
-            <h3>Live Proctoring</h3>
-            <p>Monitor exam sessions in real-time with AI-powered proctoring. Detect suspicious behavior, lock down
-                browsers, and record sessions for review. Ensure academic integrity without the need for physical
-                invigilation.</p>
-        </div>
-        <div class="feature-image">
-            <img src="https://res.cloudinary.com/dicut7e2y/image/upload/v1781626476/remove-1_f41wpm.png"
-                alt="Live proctoring illustration">
-        </div>
-    </div>
-</section>
-
-<section class="zenith-section" id="certificates">
-    <h2>Access exams on any device, anytime</h2>
-    <div class="zenith-nav">
-        <button class="zenith-nav-btn active">Web Platform</button>
-        <button class="zenith-nav-btn">Mobile App</button>
-        <button class="zenith-nav-btn">Offline Mode</button>
-        <button class="zenith-nav-btn">Tablet</button>
-        <button class="zenith-nav-btn">Desktop</button>
-    </div>
-
-    <div class="zenith-layer-bg">
-        <div class="zenith-layer-mid">
-            <div class="zenith-card">
-                <div class="zenith-card-content">
-                    <div class="zenith-tag">Web Platform</div>
-                    <h3>Create and take exams from anywhere</h3>
-                    <p>Our responsive web platform works seamlessly on any browser. No downloads required. Students can
-                        start exams instantly, and educators can build assessments from their desk or on the go.</p>
+            <!-- 02 Sky Card -->
+            <div class="bento-card bento-sky">
+                <div>
+                    <span class="bento-kicker"><i data-lucide="timer" style="width:14px;height:14px;color:var(--blue-600);"></i> 02 &middot; TIMED &amp; MOCK CBT</span>
+                    <h3>Authoritative server timing &amp; interruption recovery</h3>
+                    <p>Simulated examination conditions with continuous answer auto-saving, question flagging for review, local device backup during brief network drops, and strict server deadlines.</p>
                 </div>
-                <div class="zenith-card-image">
-                    <img src="https://picsum.photos/seed/zenith1/600/400" alt="Exam platform on laptop">
+                <div class="bento-artifact">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.8rem;">
+                        <span class="badge badge-amber">Flagged for Review</span>
+                        <span class="mono" style="font-size:0.78rem;font-weight:700;color:var(--emerald-600);">&#9679; Synced to server</span>
+                    </div>
+                    <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:0.45rem;">
+                        <div style="padding:0.45rem;text-align:center;border-radius:8px;background:var(--indigo-600);color:#fff;font-family:var(--font-mono);font-size:0.78rem;font-weight:700;">1</div>
+                        <div style="padding:0.45rem;text-align:center;border-radius:8px;background:var(--indigo-600);color:#fff;font-family:var(--font-mono);font-size:0.78rem;font-weight:700;">2</div>
+                        <div style="padding:0.45rem;text-align:center;border-radius:8px;background:var(--amber-100);border:1.5px solid var(--amber-500);color:var(--amber-ink);font-family:var(--font-mono);font-size:0.78rem;font-weight:700;">3</div>
+                        <div style="padding:0.45rem;text-align:center;border-radius:8px;background:#EFF8FF;border:2px solid var(--blue-600);color:var(--blue-700);font-family:var(--font-mono);font-size:0.78rem;font-weight:800;">4</div>
+                        <div style="padding:0.45rem;text-align:center;border-radius:8px;background:var(--bg-canvas);border:1px solid var(--border-hairline);font-family:var(--font-mono);font-size:0.78rem;">5</div>
+                        <div style="padding:0.45rem;text-align:center;border-radius:8px;background:var(--bg-canvas);border:1px solid var(--border-hairline);font-family:var(--font-mono);font-size:0.78rem;">6</div>
+                    </div>
                 </div>
+            </div>
+
+            <!-- 03 Apricot-Gold Card -->
+            <div class="bento-card bento-apricot">
+                <div>
+                    <span class="bento-kicker"><i data-lucide="target" style="width:14px;height:14px;color:var(--amber-600);"></i> 03 &middot; ANALYTICS &amp; WEAK AREAS</span>
+                    <h3>Dual accuracy metrics that never flatter or mislead</h3>
+                    <p>See both your overall score against total questions and your accuracy on attempted questions—paired with topic mastery tiers that require real sample size before flagging.</p>
+                </div>
+                <div class="bento-artifact">
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;margin-bottom:0.75rem;">
+                        <div style="background:var(--emerald-50);padding:0.75rem;border-radius:10px;border:1px solid #A7F3D0;">
+                            <div style="font-size:0.74rem;font-weight:600;color:var(--emerald-700);">Accuracy (Attempted)</div>
+                            <div class="mono" style="font-size:1.35rem;font-weight:800;color:var(--emerald-700);">77.78%</div>
+                        </div>
+                        <div style="background:var(--blue-50);padding:0.75rem;border-radius:10px;border:1px solid #BAE6FD;">
+                            <div style="font-size:0.74rem;font-weight:600;color:var(--blue-700);">Score vs Total</div>
+                            <div class="mono" style="font-size:1.35rem;font-weight:800;color:var(--blue-700);">70.0%</div>
+                        </div>
+                    </div>
+                    <div style="display:flex;align-items:center;justify-content:space-between;font-size:0.82rem;background:var(--crimson-50);border:1px solid #FECDD3;color:var(--crimson-700);padding:0.55rem 0.8rem;border-radius:8px;">
+                        <span><strong>Weak Area:</strong> Electrochemistry (40%)</span>
+                        <span class="mono" style="font-weight:700;">Drill &rarr;</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 04 Mint-Emerald Card -->
+            <div class="bento-card bento-mint">
+                <div>
+                    <span class="bento-kicker"><i data-lucide="sparkles" style="width:14px;height:14px;color:var(--emerald-600);"></i> 04 &middot; AI ACADEMIC TUTOR</span>
+                    <h3>Grounded concept explanations tied to your performance</h3>
+                    <p>Stuck on a missed question? Ask the AI Academic Assistant for a step-by-step breakdown anchored in verified solution keys, weak topics, and IES Keypoints materials.</p>
+                </div>
+                <div class="bento-artifact">
+                    <div style="font-size:0.78rem;font-weight:600;color:var(--ink-muted);margin-bottom:0.45rem;">Student asked on Question #14:</div>
+                    <div style="background:linear-gradient(135deg,#6D28D9,#4F46E5);color:#FFFFFF;padding:0.65rem 0.9rem;border-radius:10px;font-size:0.84rem;margin-bottom:0.65rem;">
+                        "Why does zinc displace hydrogen from dilute HCl?"
+                    </div>
+                    <div style="background:var(--emerald-50);border:1px solid #A7F3D0;color:#065F46;padding:0.72rem 0.9rem;border-radius:10px;font-size:0.83rem;">
+                        <strong>iTEST AI Tutor:</strong> Zinc sits above hydrogen in the electrochemical series (E&deg; = &minus;0.76 V), so it reduces H&#8314; ions to H&#8322; gas. Review <em>Electrochemistry</em> in Keypoints.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ROYAL VELVET IES INTEGRATION SHOWCASE -->
+<section class="ies-showcase-section" id="ies-keypoints">
+    <div class="container">
+        <div class="ies-showcase-shell">
+            <div class="ies-grid">
+                <div>
+                    <span class="badge" style="background:rgba(251,191,36,0.18);color:var(--amber-400);border-color:rgba(251,191,36,0.35);margin-bottom:1rem;">IES JUPEB Keypoints Integration</span>
+                    <h2 style="font-size:clamp(1.75rem,3vw,2.45rem);margin-bottom:1rem;line-height:1.15;">
+                        One account across <span style="color:var(--amber-400);">IES Keypoints eBooks</span> and iTEST CBT.
+                    </h2>
+                    <p style="color:#D8D0EC;font-size:0.98rem;max-width:52ch;margin-bottom:1.35rem;">
+                        Students who purchase bundled JUPEB Keypoints packages through IGLOBALS Educational Services receive automatic, verified iTEST access—using the exact same iGlobals Central Auth (ICA) credentials with synchronized academic-session expiry.
+                    </p>
+
+                    <div class="ies-visual-card">
+                        <img src="{{ url_for('static', filename='public/landing_3d.png') }}" alt="iTEST Examination Complete 3D Illustration">
+                        <div>
+                            <strong style="display:block;font-size:0.94rem;color:var(--amber-400);margin-bottom:0.2rem;">Seamless Keypoints + CBT Bridge</strong>
+                            <span style="font-size:0.83rem;color:#D8D0EC;">Study high-yield Keypoints summaries, then jump straight into matching syllabus drills on iTEST.</span>
+                        </div>
+                    </div>
+
+                    <div style="display:flex;gap:0.75rem;flex-wrap:wrap;">
+                        <a href="{{ keypoints_url }}" target="_blank" rel="noopener" class="btn btn-gold">
+                            Visit IES e-Library <i data-lucide="external-link" style="width:15px;height:15px;"></i>
+                        </a>
+                        <a href="{{ url_for('auth.login') }}" class="btn btn-surface">Sign In with IES Account</a>
+                    </div>
+                </div>
+
+                <div class="ies-flow-stack">
+                    <div class="ies-flow-step">
+                        <span class="ies-step-idx" style="background:linear-gradient(135deg,#FBBF24,#F59E0B);color:#180A36;">1</span>
+                        <div>
+                            <strong style="display:block;font-size:0.96rem;margin-bottom:0.2rem;">Select Keypoints + iTEST Package on IES</strong>
+                            <span style="font-size:0.85rem;color:#C4B8E0;">Choose single-subject books or combined JUPEB subject bundles tailored to your combination.</span>
+                        </div>
+                    </div>
+                    <div class="ies-flow-step">
+                        <span class="ies-step-idx" style="background:linear-gradient(135deg,#38BDF8,#2563EB);color:#FFFFFF;">2</span>
+                        <div>
+                            <strong style="display:block;font-size:0.96rem;margin-bottom:0.2rem;">Server-Verified Payment &amp; Instant Entitlement</strong>
+                            <span style="font-size:0.85rem;color:#C4B8E0;">Signed HMAC webhook activates your exact unlocked subjects and session expiry automatically.</span>
+                        </div>
+                    </div>
+                    <div class="ies-flow-step">
+                        <span class="ies-step-idx" style="background:linear-gradient(135deg,#34D399,#059669);color:#FFFFFF;">3</span>
+                        <div>
+                            <strong style="display:block;font-size:0.96rem;margin-bottom:0.2rem;">Read Keypoints &amp; Drill Weak Topics Seamlessly</strong>
+                            <span style="font-size:0.85rem;color:#C4B8E0;">No separate registration or duplicate payment needed—your entitlements follow your ICA account.</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- DYNAMIC CHROMATIC PACKAGES SECTION -->
+<section class="pricing-showcase-band">
+    <div class="container">
+        <div class="section-header-row">
+            <div>
+                <div class="section-kicker">Transparent Access</div>
+                <h2 class="section-title">Packages &amp; <span class="title-accent-pill">Entitlements</span></h2>
+            </div>
+            <a href="{{ url_for('landing.pricing') }}" class="btn btn-surface">Full Plan Comparison &rarr;</a>
+        </div>
+
+        <div class="pricing-grid">
+            <div class="price-card">
+                <div class="price-card-ribbon ribbon-starter">Starter Free Exploration</div>
+                <div class="price-card-inner">
+                    <div>
+                        <span class="badge badge-strong">Free Tier</span>
+                        <h3 style="font-size:1.25rem;margin-top:0.5rem;">Free Exploration</h3>
+                    </div>
+                    <div class="price-amount tabular">&#8358;0</div>
+                    <ul class="price-list">
+                        <li><i data-lucide="check" style="width:16px;height:16px;color:var(--emerald-600);flex-shrink:0;"></i> Up to {{ free_practice_limit }} practice questions per subject</li>
+                        <li><i data-lucide="check" style="width:16px;height:16px;color:var(--emerald-600);flex-shrink:0;"></i> Instant explanations &amp; dual score preview</li>
+                        <li><i data-lucide="check" style="width:16px;height:16px;color:var(--emerald-600);flex-shrink:0;"></i> Single ICA account setup</li>
+                    </ul>
+                    <a href="{{ url_for('auth.login') }}" class="btn btn-surface" style="width:100%;">Start Free</a>
+                </div>
+            </div>
+
+            {% for pkg in ies_packages %}
+            <div class="price-card {% if loop.first %}featured{% endif %}">
+                <div class="price-card-ribbon {% if loop.first %}ribbon-popular{% else %}ribbon-direct{% endif %}">
+                    {% if loop.first %}&#9733; Most Popular &middot; {% endif %}IES Keypoints Bundle
+                </div>
+                <div class="price-card-inner">
+                    <div>
+                        <span class="badge badge-amber">IES Bundle</span>
+                        <h3 style="font-size:1.25rem;margin-top:0.5rem;">{{ pkg.name }}</h3>
+                    </div>
+                    <div class="price-amount tabular">
+                        {{ pkg.price_ngn|fmt_ngn }}
+                        <span style="font-size:0.85rem;font-weight:500;color:var(--ink-muted);">/ {{ current_session.name if current_session else 'Academic Year' }}</span>
+                    </div>
+                    <p style="font-size:0.86rem;color:var(--ink-secondary);margin:0;">{{ pkg.description }}</p>
+                    <ul class="price-list">
+                        {% for feat in pkg.features or [] %}
+                        <li><i data-lucide="check" style="width:16px;height:16px;color:var(--indigo-600);flex-shrink:0;"></i> {{ feat }}</li>
+                        {% endfor %}
+                    </ul>
+                    <a href="{{ keypoints_url }}" target="_blank" rel="noopener" class="btn {% if loop.first %}btn-indigo{% else %}btn-plum{% endif %}" style="width:100%;">Get via IES e-Library</a>
+                </div>
+            </div>
+            {% endfor %}
+
+            {% for pkg in direct_packages %}
+            <div class="price-card">
+                <div class="price-card-ribbon ribbon-direct">Direct iTEST Access</div>
+                <div class="price-card-inner">
+                    <div>
+                        <span class="badge badge-indigo">Direct iTEST</span>
+                        <h3 style="font-size:1.25rem;margin-top:0.5rem;">{{ pkg.name }}</h3>
+                    </div>
+                    <div class="price-amount tabular">{{ pkg.price_ngn|fmt_ngn }}</div>
+                    <p style="font-size:0.86rem;color:var(--ink-secondary);margin:0;">{{ pkg.description }}</p>
+                    <ul class="price-list">
+                        {% for feat in pkg.features or [] %}
+                        <li><i data-lucide="check" style="width:16px;height:16px;color:var(--indigo-600);flex-shrink:0;"></i> {{ feat }}</li>
+                        {% endfor %}
+                    </ul>
+                    <a href="{{ url_for('billing.manage') }}" class="btn btn-indigo" style="width:100%;">Subscribe on iTEST</a>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- FAQ & CLOSING CTA -->
+<section class="section-pad">
+    <div class="container">
+        <div class="section-header-row">
+            <div>
+                <div class="section-kicker">Questions</div>
+                <h2 class="section-title">Everything students ask <span class="title-accent-pill">before starting</span></h2>
+            </div>
+        </div>
+        <div class="faq-list">
+            <div class="faq-item">
+                <div class="icon-pod icon-pod-violet"><i data-lucide="key-round" style="width:18px;height:18px;"></i></div>
+                <div>
+                    <h4>Do I need a new account if I already use IES Keypoints?</h4>
+                    <p>No. Sign in with your existing iGlobals Central Auth (ICA) email and password—your IES Keypoints entitlements link automatically.</p>
+                </div>
+            </div>
+            <div class="faq-item">
+                <div class="icon-pod icon-pod-sky"><i data-lucide="clock" style="width:18px;height:18px;"></i></div>
+                <div>
+                    <h4>What is the difference between Practice Mode and Mock Exams?</h4>
+                    <p>Practice Mode lets you drill specific topics with instant feedback and zero timer stress. Mock Exams simulate timed CBT assessments with server-enforced deadlines.</p>
+                </div>
+            </div>
+            <div class="faq-item">
+                <div class="icon-pod icon-pod-emerald"><i data-lucide="wifi" style="width:18px;height:18px;"></i></div>
+                <div>
+                    <h4>What happens if my internet disconnects mid-exam?</h4>
+                    <p>Every answer is saved on your device and synced continuously to the server. When you reconnect within your exam window, you resume right where you left off.</p>
+                </div>
+            </div>
+            <div class="faq-item">
+                <div class="icon-pod icon-pod-amber"><i data-lucide="target" style="width:18px;height:18px;"></i></div>
+                <div>
+                    <h4>How does Weak Area Identification work?</h4>
+                    <p>Once you attempt enough questions in a topic, iTEST classifies your accuracy across Strong, Good, Needs Improvement, and Weak tiers and recommends targeted drills.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="closing-cta-card">
+            <div>
+                <span class="badge" style="background:rgba(255,255,255,0.16);color:#FFFFFF;border-color:rgba(255,255,255,0.28);margin-bottom:0.85rem;">Ready to begin?</span>
+                <h2>Start drilling your A-Level syllabus with clarity today.</h2>
+                <p style="color:#E2DAF6;margin:0 0 1.4rem;max-width:48ch;font-size:0.96rem;">
+                    Create your student profile in 30 seconds, test yourself with {{ free_practice_limit }} free questions per subject, and unlock full access anytime via IES Keypoints.
+                </p>
+                <div style="display:flex;gap:0.75rem;flex-wrap:wrap;">
+                    <a href="{{ url_for('auth.login') }}" class="btn btn-gold btn-lg">
+                        Start Free Practice <i data-lucide="arrow-right" style="width:17px;height:17px;"></i>
+                    </a>
+                    <a href="{{ url_for('landing.pricing') }}" class="btn btn-surface btn-lg">Compare Packages</a>
+                </div>
+            </div>
+            <div class="closing-cta-visual">
+                <img src="{{ url_for('static', filename='public/usecase_prep.png') }}" alt="Student preparing for A-Level exams on laptop">
             </div>
         </div>
     </div>
 </section>
 {% endblock %}
 
-{% block extra_js %}
+{% block landing_js %}
 <script>
-    const nav = document.getElementById('floatingNav');
-    const navContainer = document.getElementById('navContainer');
-    const navBtns = document.querySelectorAll('.nav-btn');
-
-    // All sections the nav tracks — include #certificates
-    const allSections = [
-        ...document.querySelectorAll('.content-section'),
-        document.getElementById('certificates')
-    ].filter(Boolean);
-
-    window.addEventListener('scroll', () => {
-        // Sticky toggle — go fixed when the container scrolls past the viewport top
-        const containerRect = navContainer.getBoundingClientRect();
-        if (containerRect.top <= 20) {
-            nav.classList.add('sticky');
-        } else {
-            nav.classList.remove('sticky');
+// Interactive Hero CBT Workbench
+(function () {
+    const SAMPLES = [
+        {
+            topic: 'Differential Calculus · JUPEB Math',
+            q: 'What is the derivative of f(x) = 3x² + 5x − 7 with respect to x?',
+            options: [
+                { k: 'A', t: '6x + 5', ok: true },
+                { k: 'B', t: '3x + 5', ok: false },
+                { k: 'C', t: '6x² + 5', ok: false },
+                { k: 'D', t: 'x³ + 5x', ok: false }
+            ],
+            exp: 'Power rule: d/dx(3x²) = 6x and d/dx(5x) = 5. Constants differentiate to 0.'
+        },
+        {
+            topic: 'Acids & Solutions · JUPEB Chemistry',
+            q: 'At 25 °C, what is the pH of a 0.001 M aqueous solution of HCl (a strong monoprotic acid)?',
+            options: [
+                { k: 'A', t: '1.0', ok: false },
+                { k: 'B', t: '3.0', ok: true },
+                { k: 'C', t: '4.0', ok: false },
+                { k: 'D', t: '11.0', ok: false }
+            ],
+            exp: 'HCl ionizes completely: [H⁺] = 10⁻³ M, therefore pH = −log₁₀(10⁻³) = 3.0.'
+        },
+        {
+            topic: 'Price Theory · JUPEB Economics',
+            q: 'When price rises (ceteris paribus) and quantity demanded falls, this demonstrates:',
+            options: [
+                { k: 'A', t: 'Law of Supply', ok: false },
+                { k: 'B', t: 'Law of Diminishing Returns', ok: false },
+                { k: 'C', t: 'Law of Demand', ok: true },
+                { k: 'D', t: 'Engel’s Law', ok: false }
+            ],
+            exp: 'The Law of Demand states an inverse relationship between price and quantity demanded, other factors held constant.'
         }
+    ];
 
-        // Active link tracking
-        let currentId = '';
-        allSections.forEach(section => {
-            const rect = section.getBoundingClientRect();
-            if (rect.top <= 150) {           // section has scrolled into view
-                currentId = section.getAttribute('id');
-            }
-        });
+    let activeIdx = 0;
+    const answers = {};
+    const qEl = document.getElementById('wbQuestion');
+    const optsEl = document.getElementById('wbOptions');
+    const fbEl = document.getElementById('wbFeedback');
+    const topicEl = document.getElementById('wbTopic');
+    const progEl = document.getElementById('wbProgress');
 
-        if (currentId) {
-            navBtns.forEach(btn => {
-                btn.classList.remove('active');
-                if (btn.getAttribute('href') === '#' + currentId) {
-                    btn.classList.add('active');
-                }
+    function updateMetrics() {
+        const vals = Object.values(answers);
+        const attempted = vals.length;
+        const correct = vals.filter(Boolean).length;
+        document.getElementById('wbAcc').textContent = attempted ? Math.round((correct / attempted) * 10000) / 100 + '%' : '--';
+        document.getElementById('wbScore').textContent = attempted ? Math.round((correct / SAMPLES.length) * 100) + '%' : '--';
+        if (!attempted) {
+            document.getElementById('wbStatus').textContent = 'Try an option';
+        } else {
+            const pct = (correct / attempted) * 100;
+            document.getElementById('wbStatus').textContent = pct >= 80 ? 'Strong' : (pct >= 50 ? 'Building' : 'Needs Review');
+        }
+    }
+
+    function render(idx) {
+        activeIdx = idx;
+        const item = SAMPLES[idx];
+        topicEl.textContent = item.topic;
+        progEl.textContent = `Sample ${idx + 1} / ${SAMPLES.length}`;
+        qEl.textContent = item.q;
+        fbEl.classList.add('hidden');
+        optsEl.innerHTML = '';
+
+        item.options.forEach((opt) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'wb-option';
+            btn.innerHTML = `<span class="wb-key">${opt.k}</span><span>${opt.t}</span>`;
+            btn.addEventListener('click', () => {
+                optsEl.querySelectorAll('.wb-option').forEach(b => b.classList.remove('is-correct', 'is-wrong'));
+                btn.classList.add(opt.ok ? 'is-correct' : 'is-wrong');
+                answers[idx] = opt.ok;
+                fbEl.innerHTML = `<strong>${opt.ok ? 'Correct!' : 'Review:'}</strong> ${item.exp}`;
+                fbEl.classList.remove('hidden');
+                updateMetrics();
             });
-        }
-    });
+            optsEl.appendChild(btn);
+        });
 
-    // Smooth scroll on click
-    navBtns.forEach(btn => {
-        btn.addEventListener('click', (e) => {
-            e.preventDefault();
-            const target = document.querySelector(btn.getAttribute('href'));
-            if (target) {
-                const offset = nav.classList.contains('sticky') ? 100 : 140;
-                window.scrollTo({
-                    top: target.offsetTop - offset,
-                    behavior: 'smooth'
-                });
-            }
+        document.querySelectorAll('.wb-tab').forEach((t, i) => t.classList.toggle('active', i === idx));
+    }
+
+    document.querySelectorAll('.wb-tab').forEach(btn => {
+        btn.addEventListener('click', () => render(parseInt(btn.dataset.sample, 10)));
+    });
+    render(0);
+
+    let secs = 44 * 60 + 58;
+    setInterval(() => {
+        secs = secs > 0 ? secs - 1 : 45 * 60;
+        const m = String(Math.floor(secs / 60)).padStart(2, '0');
+        const s = String(secs % 60).padStart(2, '0');
+        const el = document.getElementById('wbTimer');
+        if (el) el.textContent = `${m}:${s}`;
+    }, 1000);
+})();
+
+// Category Switcher
+document.querySelectorAll('.cat-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+        document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const target = btn.dataset.cat;
+        document.querySelectorAll('.cat-panel').forEach(p => {
+            p.classList.toggle('hidden', p.id !== 'cat-panel-' + target);
         });
     });
-
-    // Zenith nav tab switching (unchanged)
-    const zenithNavBtns = document.querySelectorAll('.zenith-nav-btn');
-    const zenithTag = document.querySelector('.zenith-tag');
-    const zenithTitle = document.querySelector('.zenith-card-content h3');
-    const zenithDesc = document.querySelector('.zenith-card-content p');
-    const zenithImg = document.querySelector('.zenith-card-image img');
-
-    const zenithData = {
-        'Web Platform': { tag: 'Web Platform', title: 'Create and take exams from anywhere', desc: 'Our responsive web platform works seamlessly on any browser. No downloads required.', img: 'https://picsum.photos/seed/zenith1/600/400' },
-        'Mobile App': { tag: 'Mobile App', title: 'Exams in your pocket', desc: 'Download our mobile app for iOS and Android. Take exams offline and review results on the move.', img: 'https://picsum.photos/seed/zenith2/600/400' },
-        'Offline Mode': { tag: 'Offline Mode', title: 'No internet? No problem', desc: 'Download exam papers beforehand and take them without a connection. Answers sync when you reconnect.', img: 'https://picsum.photos/seed/zenith3/600/400' },
-        'Tablet': { tag: 'Tablet', title: 'The perfect exam canvas', desc: 'Large screen real estate makes tablet ideal for long-form exams. Supports stylus input for handwritten answers.', img: 'https://picsum.photos/seed/zenith4/600/400' },
-        'Desktop': { tag: 'Desktop', title: 'Power user experience', desc: 'Full-featured desktop application with advanced proctoring, screen recording, and multi-monitor support.', img: 'https://picsum.photos/seed/zenith5/600/400' }
-    };
-
-    zenithNavBtns.forEach(btn => {
-        btn.addEventListener('click', () => {
-            zenithNavBtns.forEach(b => b.classList.remove('active'));
-            btn.classList.add('active');
-            const data = zenithData[btn.textContent.trim()];
-            if (data) {
-                zenithTag.textContent = data.tag;
-                zenithTitle.textContent = data.title;
-                zenithDesc.textContent = data.desc;
-                zenithImg.src = data.img;
-            }
-        });
-    });
-
-    const mainHeader = document.querySelector('.main-floating-header');
-
-    window.addEventListener('scroll', () => {
-        const containerRect = navContainer.getBoundingClientRect();
-        if (containerRect.top <= 20) {
-            nav.classList.add('sticky');
-            // Hide main header on mobile when nav takes over
-            if (window.innerWidth <= 768) {
-                mainHeader.style.opacity = '0';
-                mainHeader.style.pointerEvents = 'none';
-            }
-        } else {
-            nav.classList.remove('sticky');
-            mainHeader.style.opacity = '1';
-            mainHeader.style.pointerEvents = '';
-        }
-    });
+});
 </script>
 {% endblock %}

@@ -1,0 +1,157 @@
+{% extends "omr/base.html" %}
+{% from "omr/_macros.html" import desktop_sidebar, desktop_topbar, mobile_tabbar %}
+{% set title = "iTEST — Performance" %}
+{% block body %}
+{% set sh = vm.shell %}
+
+{% macro subj_bars(h=150, w=86) %}
+<div class="row" style="gap:18px;align-items:flex-end;height:{{ h }}px">
+  {% for s in vm.subjects %}
+  <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;height:100%;justify-content:flex-end">
+    <span class="num" style="font-weight:600;font-size:14px">{{ s.score }}%</span>
+    <div style="width:100%;max-width:{{ w }}px;height:{{ ((s.score / 100.0) * (h - 50))|round(1) }}px;border-radius:14px 14px 6px 6px;background:{{ 'var(--ink)' if s.k=='c' else ('var(--shade)' if s.k=='p' else 'var(--card)') }};box-shadow:{{ 'inset 0 0 0 1.5px var(--ink)' if s.k=='b' else 'none' }};position:relative"></div>
+    <span class="t-xs muted">{{ s.name }}</span>
+  </div>
+  {% endfor %}
+</div>
+{% endmacro %}
+
+{% macro diff_bars() %}
+<div class="stack" style="--gap:12px">
+  {% for d, a, n in vm.difficulty %}
+  <div>
+    <div class="row between t-sm"><span style="font-weight:550">{{ d }}</span><span class="muted"><b class="num" style="color:var(--ink)">{{ a }}%</b> · {{ n }} Qs</span></div>
+    <div class="track" style="margin-top:6px;height:8px"><i style="width:{{ a }}%;background:{{ 'var(--ink)' if d=='Hard' else 'var(--shade)' }}"></i></div>
+  </div>
+  {% endfor %}
+</div>
+{% endmacro %}
+
+<!-- Desktop Performance (D-52-performance) -->
+<div class="comp-desktop">
+  <div class="omr-desk-shell">
+    {{ desktop_sidebar(sh, active='perf') }}
+    <div class="omr-desk-main">
+      {{ desktop_topbar(sh) }}
+      <main class="main">
+        {% if vm.is_empty %}
+        <div style="max-width:460px;margin:48px auto">
+          <div style="border-radius:28px;background:var(--card);box-shadow:var(--e1);padding:26px;text-align:center">
+            <div style="display:grid;grid-template-columns:repeat(8,1fr);gap:8px;justify-items:center;max-width:250px;margin:6px auto 0">
+              {% for i in range(24) %}<span class="bub {{ 'on' if i < vm.answered_so_far else '' }}" style="--s:22px"></span>{% endfor %}
+            </div>
+            <div class="d3" style="font-size:24px;margin-top:22px">Answer 15 questions to see your first chart.</div>
+            <p class="t-sm muted" style="margin-top:8px">iTEST only shows numbers from questions you've actually answered. You're {{ vm.answered_so_far }} in.</p>
+            <a href="/practice/topics" class="btn btn-ink btn-lg btn-block" style="margin-top:18px">Start a 15-question practice</a>
+          </div>
+        </div>
+        {% else %}
+        <div class="row between" style="align-items:flex-end;margin-top:6px">
+          <div><div class="eyebrow">{{ vm.eyebrow }}</div><h1 class="d2" style="font-size:52px;margin-top:10px">My Performance</h1></div>
+          <div class="row" style="gap:8px">
+            <div class="seg" style="width:300px"><button type="button" class="on">8 weeks</button><button type="button">Session</button><button type="button">All time</button></div>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="window.print()">{{ omr_icon('download') }}Export</button>
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:12px;margin-top:22px">
+          {% set kpis = [('Questions attempted',vm.stats.questions,'',vm.kpi_notes[0]),('Assessments',vm.stats.assess,'',vm.kpi_notes[1]),('Average score',vm.stats.avg,'%',vm.kpi_notes[2]),('Overall accuracy',vm.stats.acc,'%',vm.kpi_notes[3])] %}
+          {% for l, v, u, m in kpis %}
+          {% set i = loop.index0 %}
+          <div style="border-radius:24px;padding:18px 20px;background:{{ 'var(--ink)' if i==2 else 'var(--card)' }};color:{{ 'var(--paper)' if i==2 else 'var(--ink)' }};box-shadow:{{ 'none' if i==2 else 'var(--e1)' }}">
+            <div class="t-xs" style="color:{{ 'var(--on-night-2)' if i==2 else 'var(--ink-3)' }}">{{ l }}</div>
+            <div class="kicker-num num" style="font-size:44px;margin-top:10px;{{ 'color:var(--shade)' if i==2 else '' }}">{{ v }}<span style="font-size:20px;opacity:.6">{{ u }}</span></div>
+            <div class="t-xs" style="margin-top:6px;color:{{ 'var(--on-night-2)' if i==2 else 'var(--ink-2)' }}">{{ m }}</div>
+          </div>
+          {% endfor %}
+        </div>
+
+        <div style="display:grid;grid-template-columns:1.6fr 1fr;gap:12px;margin-top:12px">
+          <div class="card" style="padding:20px 22px 8px">
+            <div class="row between">
+              <b>Historical progress</b>
+              <div class="legend">
+                <span><i style="background:var(--ink)"></i>Score</span>
+                <span><i style="background:var(--shade);box-shadow:inset 0 0 0 1px var(--ink)"></i>Accuracy</span>
+                <span><i style="background:transparent;border-top:2px dashed var(--ink-3);height:0;border-radius:0"></i>Pass mark</span>
+              </div>
+            </div>
+            {{ omr_line_chart(w=630, h=250, series=[{'data': vm.trend.acc, 'color': '#8FB51A', 'fill': 'rgba(200,240,60,.28)', 'width': 2}, {'data': vm.trend.score}, {'data': [50]*(vm.trend.score|length), 'color': 'var(--ink-3)', 'dash': '4 5', 'width': 1.25}], labels=vm.trend.labels, y_ticks=[25,50,75,100], pad=(16,22,24,30)) }}
+          </div>
+          <div class="card" style="padding:20px 22px">
+            <div class="row between"><b>Subjects compared</b><span class="t-xs meta">avg score</span></div>
+            <div style="margin-top:14px">{{ subj_bars(250, 80) }}</div>
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1.6fr 1fr;gap:12px;margin-top:12px">
+          <div class="card" style="padding:20px 22px">
+            <div class="row between">
+              <b>Topic accuracy · {{ vm.topic_bars_subject }}</b>
+              <div class="row" style="gap:6px">
+                {% for s in vm.subjects %}<span class="pill {{ 'pill-ink' if loop.first else 'pill-line' }}" style="height:28px">{{ s.name }}</span>{% endfor %}
+              </div>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat({{ [vm.topic_bars|length, 1]|max }},1fr);gap:10px;align-items:end;height:170px;margin-top:14px">
+              {% for t, a, b in vm.topic_bars %}
+              <div style="display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end">
+                <span class="num t-xs" style="font-weight:600">{{ (a ~ '%') if a else 'New' }}</span>
+                <div style="width:100%;height:{{ (a * 1.1)|round(1) if a else 10 }}px;border-radius:10px 10px 4px 4px;background:{{ 'var(--coral)' if b=='weak' else ('var(--ink)' if b=='needs' else ('repeating-linear-gradient(45deg,var(--paper-2) 0 3px,transparent 3px 6px)' if b=='none' else 'var(--shade)')) }};{{ 'box-shadow:inset 0 0 0 1px var(--line-2)' if b=='none' else '' }}"></div>
+                <span class="t-xs meta" style="font-size:10.5px">{{ t }}</span>
+              </div>
+              {% endfor %}
+            </div>
+          </div>
+          <div class="card" style="padding:20px 22px"><b>By difficulty</b><div style="margin-top:16px">{{ diff_bars() }}</div></div>
+        </div>
+        {% endif %}
+      </main>
+    </div>
+  </div>
+</div>
+
+<!-- Mobile Performance (M-52-performance & M-54-performance-empty) -->
+<div class="comp-mobile">
+  <div class="omr-mobile-shell">
+    {% if vm.is_empty %}
+    <div class="m-top"><span></span></div>
+    <h1 class="m-title" style="font-size:40px">Performance</h1>
+    <div class="m-body" style="margin-top:22px;padding-bottom:120px">
+      <div style="border-radius:28px;background:var(--card);box-shadow:var(--e1);padding:22px;text-align:center">
+        <div style="display:grid;grid-template-columns:repeat(8,1fr);gap:8px;justify-items:center;max-width:250px;margin:6px auto 0">
+          {% for i in range(24) %}<span class="bub {{ 'on' if i < vm.answered_so_far else '' }}" style="--s:22px"></span>{% endfor %}
+        </div>
+        <div class="d3" style="font-size:24px;margin-top:22px">Answer 15 questions to see your first chart.</div>
+        <p class="t-sm muted" style="margin-top:8px">iTEST only shows numbers from questions you've actually answered. You're {{ vm.answered_so_far }} in.</p>
+        <a href="/practice/topics" class="btn btn-ink btn-lg btn-block" style="margin-top:18px">Start a 15-question practice</a>
+      </div>
+      <div class="row" style="gap:12px;margin-top:12px;padding:14px 16px;border-radius:20px;background:var(--paper-2)"><span class="meter none" style="--s:22px"></span><span class="t-sm muted">Topics show a band (Strong to Weak) after enough answers to be fair.</span></div>
+    </div>
+    {% else %}
+    <div class="m-top"><span></span><div class="pill pill-white" style="height:36px">{{ omr_icon('calendar') }}8 weeks</div></div>
+    <h1 class="m-title" style="font-size:40px">Performance</h1>
+    <div class="m-body" style="margin-top:16px">
+      <div class="seg"><a href="/performance" class="on">Overview</a><a href="/weak-areas">Weak areas</a></div>
+      <div style="margin-top:16px;border-radius:28px;background:var(--card);box-shadow:var(--e1);padding:20px 18px 10px">
+        <div class="row" style="gap:20px">
+          <div><div class="t-xs meta">Average score</div><div class="kicker-num num" style="font-size:48px;margin-top:6px">{{ vm.stats.avg }}<span style="font-size:22px;color:var(--ink-3)">%</span></div></div>
+          <div><div class="t-xs meta">Accuracy</div><div class="kicker-num num" style="font-size:48px;margin-top:6px">{{ vm.stats.acc }}<span style="font-size:22px;color:var(--ink-3)">%</span></div></div>
+          <span class="pill pill-shade" style="margin-left:auto;align-self:flex-start">{{ omr_icon('trending-up') }}{{ vm.delta_pill }}</span>
+        </div>
+        {{ omr_line_chart(w=317, h=160, series=[{'data': vm.trend.acc, 'color': '#8FB51A', 'fill': 'rgba(200,240,60,.28)', 'width': 2}, {'data': vm.trend.score}], labels=vm.trend.mob_labels, y_ticks=[25,50,75,100], pad=(16,14,22,26)) }}
+      </div>
+      <div class="panel" style="margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <div class="card" style="padding:14px;border-radius:20px"><div class="t-xs meta">Questions</div><div class="kicker-num num" style="font-size:30px;margin-top:6px">{{ vm.stats.questions }}</div></div>
+        <div class="card" style="padding:14px;border-radius:20px"><div class="t-xs meta">Assessments</div><div class="kicker-num num" style="font-size:30px;margin-top:6px">{{ vm.stats.assess }}</div></div>
+      </div>
+      <h2 class="d3" style="font-size:22px;margin-top:26px">Subjects compared</h2>
+      <div class="card" style="padding:20px 18px 16px;margin-top:10px">{{ subj_bars(170, 70) }}</div>
+      <h2 class="d3" style="font-size:22px;margin-top:26px">By difficulty</h2>
+      <div class="card" style="padding:18px;margin-top:10px">{{ diff_bars() }}</div>
+      <div style="height:130px"></div>
+    </div>
+    {% endif %}
+    {{ mobile_tabbar(active='progress') }}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,121 @@
+{% extends "dashboard/base.html" %}
+
+{% block page_title %}Commerce, Packages &amp; Platform Settings{% endblock %}
+{% block page_subtitle %}Dynamically configure pricing, durations, free-tier quotas, weak-area thresholds, and payment records.{% endblock %}
+
+{% block dashboard_content %}
+<div class="two-col-grid" style="margin-bottom:1.5rem;">
+    <!-- Dynamic Platform Settings -->
+    <div class="surface-card">
+        <div class="card-title-row">
+            <h2>Dynamic Platform Settings</h2>
+            <span class="badge badge-indigo">Live Config</span>
+        </div>
+        <form method="POST" action="{{ url_for('admin_bp.update_platform_settings') }}" style="display:grid;gap:0.85rem;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            {% for row in settings_rows %}
+            <div style="padding:0.75rem;border:1px solid var(--border-hairline);border-radius:10px;">
+                <label style="display:block;font-weight:600;font-size:0.86rem;margin-bottom:0.2rem;">{{ row.label }}</label>
+                <span style="display:block;font-size:0.76rem;color:var(--ink-muted);margin-bottom:0.45rem;">{{ row.description }}</span>
+                {% if row.value is sameas true or row.value is sameas false %}
+                <label style="display:flex;align-items:center;gap:0.45rem;font-size:0.86rem;">
+                    <input type="checkbox" name="setting_{{ row.key }}" value="1" {% if row.value %}checked{% endif %}> Enabled
+                </label>
+                {% elif row.value is number %}
+                <input type="number" name="setting_{{ row.key }}" value="{{ row.value }}" class="form-control mono">
+                {% else %}
+                <input type="text" name="setting_{{ row.key }}" value="{{ row.value }}" class="form-control">
+                {% endif %}
+            </div>
+            {% endfor %}
+            <button type="submit" class="btn btn-obsidian">Save All Platform Settings</button>
+        </form>
+    </div>
+
+    <!-- Package & Subscription Builder -->
+    <div style="display:flex;flex-direction:column;gap:1.25rem;">
+        <div class="surface-card">
+            <div class="card-title-row"><h3>Packages &amp; Pricing</h3></div>
+            <div style="display:flex;flex-direction:column;gap:0.85rem;">
+                {% for pkg in packages %}
+                <form method="POST" action="{{ url_for('admin_bp.save_package') }}" style="padding:0.9rem;border:1px solid var(--border-hairline);border-radius:10px;display:grid;gap:0.55rem;">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="package_id" value="{{ pkg.id }}">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">
+                        <strong class="mono" style="font-size:0.82rem;">{{ pkg.code }}</strong>
+                        <span class="badge {% if pkg.is_active %}badge-strong{% else %}badge-amber{% endif %}">
+                            {{ 'Active' if pkg.is_active else 'Draft / Inactive' }}
+                        </span>
+                    </div>
+                    <input type="text" name="name" value="{{ pkg.name }}" class="form-control">
+                    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:0.45rem;">
+                        <input type="number" name="price_ngn" value="{{ pkg.price_ngn|int }}" class="form-control mono" placeholder="Price NGN">
+                        <input type="number" name="duration_days" value="{{ pkg.duration_days or 365 }}" class="form-control mono" placeholder="Days">
+                        <select name="source" class="form-control">
+                            <option value="ies_bundle" {% if pkg.source == 'ies_bundle' %}selected{% endif %}>IES Bundle</option>
+                            <option value="itest_direct" {% if pkg.source == 'itest_direct' %}selected{% endif %}>Direct iTEST</option>
+                        </select>
+                    </div>
+                    <input type="text" name="description" value="{{ pkg.description or '' }}" class="form-control" placeholder="Description">
+                    <div style="display:flex;flex-wrap:wrap;gap:0.75rem;font-size:0.8rem;">
+                        <label><input type="checkbox" name="academic_session_bound" value="1" {% if pkg.academic_session_bound %}checked{% endif %}> Session-bound</label>
+                        <label><input type="checkbox" name="unlock_all_subjects" value="1" {% if pkg.unlock_all_subjects %}checked{% endif %}> Unlock All</label>
+                        <label><input type="checkbox" name="includes_keypoints" value="1" {% if pkg.includes_keypoints %}checked{% endif %}> Keypoints</label>
+                        <label style="font-weight:700;color:var(--indigo-700);"><input type="checkbox" name="is_active" value="1" {% if pkg.is_active %}checked{% endif %}> Active</label>
+                    </div>
+                    <button type="submit" class="btn btn-surface btn-sm" style="justify-self:start;">Update Package</button>
+                </form>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="surface-card">
+            <div class="card-title-row"><h3>Add New Package</h3></div>
+            <form method="POST" action="{{ url_for('admin_bp.save_package') }}" style="display:grid;gap:0.6rem;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.5rem;">
+                    <input type="text" name="code" class="form-control mono" placeholder="code (e.g. ijmb-annual)" required>
+                    <input type="text" name="name" class="form-control" placeholder="Package Name" required>
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:0.5rem;">
+                    <input type="number" name="price_ngn" class="form-control mono" placeholder="Price NGN" required>
+                    <input type="number" name="duration_days" class="form-control mono" value="365" placeholder="Days">
+                    <select name="category_id" class="form-control">
+                        <option value="">All Categories</option>
+                        {% for c in categories %}<option value="{{ c.id }}">{{ c.code }}</option>{% endfor %}
+                    </select>
+                </div>
+                <select name="source" class="form-control">
+                    <option value="itest_direct">Direct iTEST Subscription</option>
+                    <option value="ies_bundle">IES Keypoints Bundle</option>
+                </select>
+                <label style="font-size:0.82rem;"><input type="checkbox" name="is_active" value="1"> Activate Immediately (leave unchecked to save as Draft)</label>
+                <button type="submit" class="btn btn-indigo btn-sm">Create Package</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="surface-card">
+    <div class="card-title-row"><h2>Payment Transactions Ledger</h2></div>
+    {% if payments %}
+    <table class="clean-table">
+        <thead><tr><th>Reference</th><th>User ID</th><th>Package</th><th>Amount</th><th>Status</th><th>Paid At</th></tr></thead>
+        <tbody>
+            {% for p in payments %}
+            <tr>
+                <td class="mono">{{ p.provider_ref }}</td>
+                <td class="mono" style="font-size:0.78rem;">{{ p.user_id }}</td>
+                <td>{{ p.package_code or '—' }}</td>
+                <td class="mono">{{ p.amount_ngn|fmt_ngn }}</td>
+                <td><span class="badge badge-strong">{{ p.status }}</span></td>
+                <td class="mono" style="font-size:0.78rem;">{{ p.paid_at.strftime('%d %b %Y, %H:%M') if p.paid_at else '' }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p style="margin:0;color:var(--ink-secondary);font-size:0.88rem;">No direct Paystack payments recorded yet.</p>
+    {% endif %}
+</div>
+{% endblock %}
