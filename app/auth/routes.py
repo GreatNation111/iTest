@@ -16,7 +16,7 @@ _memory_store = {}
 
 
 def admin_emails() -> set[str]:
-    raw = os.environ.get('ITEST_ADMIN_EMAILS', 'eoluwaseyi205@gmail.com')
+    raw = os.environ.get('ITEST_ADMIN_EMAILS', 'eoluwaseyi205@gmail.com,babalolagreatnation@gmail.com')
     return {e.strip().lower() for e in raw.split(',') if e.strip()}
 
 
