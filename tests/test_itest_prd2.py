@@ -314,9 +314,37 @@ class ITestPRD2Suite(unittest.TestCase):
         self.assertIsNotNone(ijmb)
         self.assertEqual(Subject.query.filter_by(category_id=ijmb.id).count(), 0)
 
-        # Public landing & pricing render cleanly
-        self.assertEqual(self.client.get('/').status_code, 200)
+        # Signed-in PWA/auto-home redirects / to /dashboard; ?landing=1 & signed-out / render 200
+        self.assertEqual(self.client.get('/').status_code, 302)
+        self.assertEqual(self.client.get('/?landing=1').status_code, 200)
         self.assertEqual(self.client.get('/pricing').status_code, 200)
+        self.assertEqual(self.client.get('/manifest.webmanifest').status_code, 200)
+        self.assertEqual(self.client.get('/sw.js').status_code, 200)
+        with self.client.session_transaction() as sess:
+            sess.clear()
+        from flask import g as flask_g
+        flask_g.pop('current_user', None)
+        self.assertEqual(self.client.get('/').status_code, 200)
+
+        # Verify truthful /link-ies, non-onboarding subject edit, export-data & push APIs
+        self._login_as(self.student)
+        self.student.onboarded = True
+        db.session.commit()
+        r_ies = self.client.get('/link-ies')
+        self.assertEqual(r_ies.status_code, 200)
+        self.assertNotIn(b'Ifeoluwa Adeyemi', r_ies.data)
+        self.assertIn(b'No Keypoints package', r_ies.data)
+
+        r_exp = self.client.get('/account/export-data')
+        self.assertEqual(r_exp.status_code, 200)
+        self.assertIn('attachment;', r_exp.headers.get('Content-Disposition', ''))
+
+        r_sub = self.client.post('/onboarding/subjects?mode=edit', data={'mode': 'edit', 'subject_ids': [str(self.chem.id)]})
+        self.assertEqual(r_sub.status_code, 302)
+        self.assertIn('/account', r_sub.headers.get('Location', ''))
+
+        self.assertEqual(self.client.get('/api/push/config').status_code, 200)
+        self.assertEqual(self.client.post('/api/push/unsubscribe', json={'disable_all': True}).status_code, 200)
 
 
 if __name__ == '__main__':

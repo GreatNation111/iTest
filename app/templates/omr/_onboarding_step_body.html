@@ -57,10 +57,11 @@ function selectOnbCat(code) {
 <h1 class="d2" style="font-size:38px;margin-top:10px">Your three<br><span class="hl-pill">subjects</span></h1>
 <p class="muted" style="margin-top:10px">Choose the subjects on your {{ vm.category_code }} registration.</p>
 <div class="input" style="margin-top:18px;height:46px">{{ omr_icon('search') }}<input type="search" placeholder="Search subjects" oninput="filterOnbSubjects(this.value, 'mob')"></div>
-<form method="post" action="/onboarding/subjects">
+<form method="post" action="/onboarding/subjects{{ '?mode=edit' if vm.edit_mode else '' }}">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {% if vm.edit_mode %}<input type="hidden" name="mode" value="edit">{% endif %}
   <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:16px">
-    {% for obj in vm.all_subjects_flat[:12] %}
+    {% for obj in vm.all_subjects_flat %}
     {% set is_on = obj.selected %}
     <label class="row omr-subj-chip" data-scope="mob" data-name="{{ obj.name|lower }}" style="cursor:pointer;gap:8px;height:44px;padding:0 16px 0 {{ 8 if is_on else 16 }}px;border-radius:999px;background:{{ 'var(--ink)' if is_on else 'var(--card)' }};color:{{ 'var(--paper)' if is_on else 'var(--ink)' }};box-shadow:{{ 'none' if is_on else 'inset 0 0 0 1px var(--line-2)' }};font-weight:550;font-size:14.5px">
       <input type="checkbox" name="subject_ids" value="{{ obj.id }}" {{ 'checked' if is_on else '' }} style="position:absolute;opacity:0;pointer-events:none" onchange="toggleSubjChip(this)">
@@ -72,7 +73,7 @@ function selectOnbCat(code) {
   <div style="margin-top:28px">
     <button type="submit" class="btn btn-ink btn-lg btn-block" style="justify-content:space-between;padding:0 10px 0 22px">
       <span><span data-sel-count>{{ vm.selected_names|length }}</span> selected</span>
-      <span class="row" style="gap:10px">Continue <span class="arrow" style="margin-right:0">{{ omr_icon('arrow-right') }}</span></span>
+      <span class="row" style="gap:10px">{{ 'Save subjects' if vm.edit_mode else 'Continue' }} <span class="arrow" style="margin-right:0">{{ omr_icon('arrow-right') }}</span></span>
     </button>
   </div>
 </form>

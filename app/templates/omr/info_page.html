@@ -1,29 +1,107 @@
 {% extends "omr/base.html" %}
 {% set title = "iTEST — " ~ page_title %}
+{% block extra_css %}
+<style>
+.info-head {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: rgba(244, 242, 236, 0.94);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--line);
+}
+.info-head-inner {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 16px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+.info-nav-desk {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+.info-nav-desk a {
+  font-size: 14px;
+  color: var(--ink-2);
+  text-decoration: none;
+  padding: 6px 12px;
+  border-radius: 999px;
+  transition: background 140ms ease, color 140ms ease;
+}
+.info-nav-desk a:hover { color: var(--ink); background: rgba(20, 21, 18, 0.05); }
+.info-nav-desk a.active {
+  background: var(--ink);
+  color: #FFFFFF;
+  font-weight: 600;
+}
+.info-nav-mob {
+  display: none;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 0 18px 14px;
+  gap: 8px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.info-nav-mob a {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-2);
+  background: #FFFFFF;
+  border: 1px solid var(--line-2);
+  padding: 7px 14px;
+  border-radius: 999px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.info-nav-mob a.active {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #FFFFFF;
+  font-weight: 600;
+}
+@media (max-width: 759px) {
+  .info-head-inner { padding: 14px 18px 12px; }
+  .info-nav-desk { display: none; }
+  .info-nav-mob { display: flex; }
+}
+</style>
+{% endblock %}
 {% block body %}
 <div style="min-height:100vh;background:var(--paper);display:flex;flex-direction:column">
-  <header style="position:sticky;top:0;z-index:40;background:rgba(244,242,236,.9);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)">
-    <div style="max-width:960px;margin:0 auto;padding:14px 24px" class="row between">
-      <a href="/">{{ omr_logo(24) }}</a>
-      <div class="row" style="gap:10px">
-        <a href="/help" class="t-sm {{ '' if slug=='help' else 'muted' }}" style="{{ 'font-weight:600' if slug=='help' else '' }}">Help</a>
-        <a href="/privacy" class="t-sm {{ '' if slug=='privacy' else 'muted' }}" style="{{ 'font-weight:600' if slug=='privacy' else '' }}">Privacy</a>
-        <a href="/terms" class="t-sm {{ '' if slug=='terms' else 'muted' }}" style="{{ 'font-weight:600' if slug=='terms' else '' }}">Terms</a>
-        <a href="/proctoring-policy" class="t-sm {{ '' if slug=='proctoring-policy' else 'muted' }}" style="{{ 'font-weight:600' if slug=='proctoring-policy' else '' }}">Proctoring</a>
-        <a href="/dashboard" class="btn btn-ink btn-sm" style="margin-left:6px">Open app</a>
-      </div>
+  <header class="info-head">
+    <div class="info-head-inner">
+      <a href="/?landing=1" style="text-decoration:none;display:inline-flex">{{ omr_logo(22) }}</a>
+      <nav class="info-nav-desk" aria-label="Legal and Help navigation">
+        <a href="/help" class="{{ 'active' if slug=='help' else '' }}">Help</a>
+        <a href="/privacy" class="{{ 'active' if slug=='privacy' else '' }}">Privacy</a>
+        <a href="/terms" class="{{ 'active' if slug=='terms' else '' }}">Terms</a>
+        <a href="/proctoring-policy" class="{{ 'active' if slug=='proctoring-policy' else '' }}">Proctoring</a>
+      </nav>
+      <a href="/dashboard" class="btn btn-ink btn-sm">Open app</a>
     </div>
+    <nav class="info-nav-mob" aria-label="Legal and Help navigation">
+      <a href="/help" class="{{ 'active' if slug=='help' else '' }}">Help</a>
+      <a href="/privacy" class="{{ 'active' if slug=='privacy' else '' }}">Privacy</a>
+      <a href="/terms" class="{{ 'active' if slug=='terms' else '' }}">Terms</a>
+      <a href="/proctoring-policy" class="{{ 'active' if slug=='proctoring-policy' else '' }}">Proctoring</a>
+    </nav>
   </header>
 
-  <main style="max-width:800px;width:100%;margin:0 auto;padding:48px 24px 80px;flex:1">
+  <main style="max-width:800px;width:100%;margin:0 auto;padding:44px 20px 80px;flex:1">
     <div class="eyebrow">{{ eyebrow }}</div>
-    <h1 class="d2" style="font-size:clamp(38px, 6vw, 56px);margin-top:12px">{{ page_title }}</h1>
+    <h1 class="d2" style="font-size:clamp(36px, 6vw, 54px);margin-top:12px">{{ page_title }}</h1>
     <p class="t-lg muted" style="margin-top:14px;max-width:640px">{{ subtitle }}</p>
     <div class="mono t-xs meta" style="margin-top:12px">Last updated: {{ updated }} · IGLOBALS Technology Inc. / IGLOBALS Educational Services</div>
 
     <div class="stack" style="--gap:18px;margin-top:36px">
       {% for sec_num, sec_title, sec_body, sec_points in sections %}
-      <section class="card" style="padding:24px 26px">
+      <section class="card" style="padding:24px 26px" {% if slug == 'privacy' and sec_num == '04' %}id="data-requests"{% endif %}>
         <div class="row" style="gap:10px;align-items:baseline">
           <span class="mono t-xs meta">{{ sec_num }}</span>
           <h2 class="d3" style="font-size:22px">{{ sec_title }}</h2>
@@ -47,16 +125,18 @@
       <div>
         <div class="eyebrow on-night">Need a person?</div>
         <div class="d3" style="font-size:22px;margin-top:6px">Still have a question about iTEST or your IES package?</div>
-        <div class="t-sm" style="color:var(--on-night-2);margin-top:4px">Email support@iglobals.ng with your IES account ID and we will respond within one working day.</div>
+        <div class="t-sm" style="color:var(--on-night-2);margin-top:4px">
+          Email <a href="mailto:support@iglobalseducationalservices.org" style="color:var(--shade);text-decoration:underline;text-underline-offset:3px">support@iglobalseducationalservices.org</a> with your IES account ID and we will respond within one working day.
+        </div>
       </div>
       <a href="/dashboard" class="btn btn-shade">Back to iTEST {{ omr_icon('arrow-right') }}</a>
     </div>
   </main>
 
   <footer style="background:var(--ink);color:var(--paper);padding:32px 24px">
-    <div style="max-width:960px;margin:0 auto" class="row between t-xs" style="gap:16px;flex-wrap:wrap">
+    <div style="max-width:960px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap" class="t-xs">
       <span style="color:var(--on-night-2)">© 2026 IGLOBALS Technology Inc. · IGLOBALS Educational Services</span>
-      <div class="row" style="gap:18px">
+      <div class="row" style="gap:18px;flex-wrap:wrap">
         <a href="/privacy" style="color:var(--on-night)">Privacy</a>
         <a href="/terms" style="color:var(--on-night)">Terms</a>
         <a href="/proctoring-policy" style="color:var(--on-night)">Proctoring policy</a>

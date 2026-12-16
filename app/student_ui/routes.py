@@ -4,7 +4,8 @@ from flask import Blueprint, abort, g, jsonify, redirect, render_template, reque
 
 from app.auth.decorators import require_auth
 from app.extensions import db
-from app.models import Assessment, AssessmentAttempt, ExamCategory, Notification, Subject
+from app.models import Assessment, AssessmentAttempt, ExamCategory, Notification, StudentProfile, Subject
+from app.services.entitlement_service import get_student_entitlement_summary
 from app.sessions.routes import _server_remaining_seconds, ensure_attempt_not_expired
 from app.services.omr_viewmodels import (
     QA_FIXTURE,
@@ -127,38 +128,70 @@ def verify_email():
 
 
 @student_ui_bp.route('/link-ies', methods=['GET', 'POST'])
+@require_auth_or_qa()
 def link_ies():
     qa = get_qa_screen()
     if request.method == 'POST' and not qa:
-        return redirect(url_for('auth.login', next='/onboarding/access'))
+        return redirect(url_for('auth.login', next='/link-ies'))
     user = _current_user_or_none()
-    if qa or not user:
+    if qa:
         ies_card = {
+            'has_package': True,
             'initials': 'IA',
             'name': 'Ifeoluwa Adeyemi',
             'masked_email': 'if•••••@gmail.com',
             'ies_id': 'IES-JP-26-048213',
+            'package_name': 'Keypoints + iTEST',
             'paid_line': '₦1,999 · 14 Oct 2026',
+            'status_label': 'Ready to activate',
         }
     else:
-        email = user.email or ''
+        email = (user.email or '') if user else ''
         masked = (email[:2] + '•••••' + email[email.find('@'):]) if '@' in email else email
+        ent_summary = get_student_entitlement_summary(user) if user else {}
+        has_pkg = bool(ent_summary.get('has_paid_access'))
+        active_ent = None
+        if user:
+            from app.models import Entitlement
+            active_ent = Entitlement.query.filter_by(user_id=user.id, status='active').order_by(Entitlement.id.desc()).first()
+        pkg_name = (active_ent.package.name if (active_ent and active_ent.package) else 'Keypoints + iTEST') if has_pkg else 'Free Starter'
+        paid_line = (
+            f"Active until {active_ent.expires_at.strftime('%d %b %Y')}"
+            if (active_ent and active_ent.expires_at)
+            else ('Active for this academic year' if has_pkg else 'No payment recorded')
+        )
+        name_str = (user.full_name or user.email or 'Student') if user else 'Student'
+        parts = [p for p in name_str.split() if p]
+        initials = (parts[0][0] + parts[-1][0]).upper() if len(parts) >= 2 else name_str[:2].upper()
         ies_card = {
-            'initials': (user.full_name or 'ST')[:2].upper(),
-            'name': user.full_name or user.email,
+            'has_package': has_pkg,
+            'initials': initials,
+            'name': name_str,
             'masked_email': masked,
-            'ies_id': f'IES-JP-{str(user.id)[:6].upper()}',
-            'paid_line': '₦1,999 · Keypoints + iTEST',
+            'ies_id': f'IES-JP-{str(user.id)[:6].upper()}' if user else 'IES',
+            'package_name': pkg_name,
+            'paid_line': paid_line,
+            'status_label': 'Active' if has_pkg else 'Not linked',
         }
     return render_template('omr/auth.html', view='link-ies', page_title='Link IES account', form_vals={'full_name': '', 'email': '', 'password': ''}, error_msg='', qa_mode=bool(qa), ies_card=ies_card)
 
 
 # ==================== ONBOARDING ROUTES ====================
 
+def _is_profile_edit_mode(user) -> bool:
+    if get_qa_screen():
+        return False
+    if request.args.get('mode') == 'edit' or request.form.get('mode') == 'edit':
+        return True
+    return bool(user and user.onboarded)
+
+
 @student_ui_bp.route('/onboarding/category', methods=['GET', 'POST'])
 @require_auth_or_qa()
 def onb_category():
     qa = get_qa_screen()
+    user = _current_user_or_none()
+    edit_mode = _is_profile_edit_mode(user)
     if request.method == 'POST' and not qa:
         code = (request.form.get('category_code') or 'JUPEB').upper()
         cat = ExamCategory.query.filter_by(code=code, is_active=True).first()
@@ -166,8 +199,16 @@ def onb_category():
         if cat:
             draft['exam_category_id'] = cat.id
         session['onb_draft'] = draft
+        if edit_mode and user and cat:
+            if not user.profile:
+                user.profile = StudentProfile(user_id=user.id)
+                db.session.add(user.profile)
+            user.profile.exam_category_id = cat.id
+            db.session.commit()
+            return redirect(url_for('student_ui.onb_session', mode='edit'))
         return redirect(url_for('student_ui.onb_session'))
-    vm = build_onboarding_vm(_current_user_or_none(), step='category', draft=session.get('onb_draft'), qa_screen=qa)
+    vm = build_onboarding_vm(user, step='category', draft=session.get('onb_draft'), qa_screen=qa)
+    vm['edit_mode'] = edit_mode
     return render_template('omr/onboarding.html', vm=vm)
 
 
@@ -175,14 +216,24 @@ def onb_category():
 @require_auth_or_qa()
 def onb_session():
     qa = get_qa_screen()
+    user = _current_user_or_none()
+    edit_mode = _is_profile_edit_mode(user)
     if request.method == 'POST' and not qa:
         sid = request.form.get('session_id')
         draft = dict(session.get('onb_draft') or {})
         if sid and sid.isdigit():
             draft['academic_session_id'] = int(sid)
         session['onb_draft'] = draft
+        if edit_mode and user and sid and sid.isdigit():
+            if not user.profile:
+                user.profile = StudentProfile(user_id=user.id)
+                db.session.add(user.profile)
+            user.profile.academic_session_id = int(sid)
+            db.session.commit()
+            return redirect(url_for('student_ui.account', saved='study'))
         return redirect(url_for('student_ui.onb_subjects'))
-    vm = build_onboarding_vm(_current_user_or_none(), step='session', draft=session.get('onb_draft'), qa_screen=qa)
+    vm = build_onboarding_vm(user, step='session', draft=session.get('onb_draft'), qa_screen=qa)
+    vm['edit_mode'] = edit_mode
     return render_template('omr/onboarding.html', vm=vm)
 
 
@@ -191,14 +242,22 @@ def onb_session():
 def onb_subjects():
     qa = get_qa_screen()
     user = _current_user_or_none()
+    edit_mode = _is_profile_edit_mode(user)
     if request.method == 'POST' and not qa and user:
         subject_ids = [int(s) for s in request.form.getlist('subject_ids') if str(s).isdigit()]
         draft = dict(session.get('onb_draft') or {})
         draft['subject_ids'] = subject_ids
         session['onb_draft'] = draft
         try:
-            cat_id = draft.get('exam_category_id') or (ExamCategory.query.filter_by(is_active=True).first().id)
-            sess_id = draft.get('academic_session_id')
+            cat_id = (
+                draft.get('exam_category_id')
+                or (user.profile.exam_category_id if user.profile else None)
+                or (ExamCategory.query.filter_by(is_active=True).first().id)
+            )
+            sess_id = (
+                draft.get('academic_session_id')
+                or (user.profile.academic_session_id if user.profile else None)
+            )
             if not sess_id:
                 from app.services.config_service import get_current_academic_session
                 cur_s = get_current_academic_session()
@@ -207,8 +266,11 @@ def onb_subjects():
                 update_student_academic_setup(user, category_id=cat_id, academic_session_id=sess_id, subject_ids=subject_ids)
         except Exception:
             pass
+        if edit_mode:
+            return redirect(url_for('student_ui.account', saved='subjects'))
         return redirect(url_for('student_ui.onb_access'))
     vm = build_onboarding_vm(user, step='subjects', draft=session.get('onb_draft'), qa_screen=qa)
+    vm['edit_mode'] = edit_mode
     return render_template('omr/onboarding.html', vm=vm)
 
 
@@ -504,6 +566,258 @@ def account():
     return render_template('omr/account.html', vm=vm)
 
 
+@student_ui_bp.route('/account/update', methods=['POST'])
+@require_auth()
+def account_update():
+    user = g.current_user
+    data = request.get_json(silent=True) or request.form
+    full_name = (data.get('full_name') or '').strip()
+    phone = (data.get('phone') or '').strip()
+    cat_id = data.get('exam_category_id')
+    sess_id = data.get('academic_session_id')
+
+    if full_name:
+        user.full_name = full_name[:120]
+    user.phone = phone[:40]
+    if not user.profile:
+        user.profile = StudentProfile(user_id=user.id)
+        db.session.add(user.profile)
+    if cat_id and str(cat_id).isdigit():
+        user.profile.exam_category_id = int(cat_id)
+    if sess_id and str(sess_id).isdigit():
+        user.profile.academic_session_id = int(sess_id)
+    db.session.commit()
+    return jsonify({'ok': True, 'message': 'Profile settings saved'})
+
+
+@student_ui_bp.route('/account/export-data', methods=['GET'])
+@require_auth()
+def account_export_data():
+    import json
+    from datetime import datetime
+    from flask import Response
+    from app.models import Entitlement, Payment
+    from app.services.analytics_service import get_student_analytics
+
+    user = g.current_user
+    prof = user.profile
+    reg_subjects = [
+        {'id': r.subject.id, 'name': r.subject.name}
+        for r in (user.registered_subjects or [])
+        if r.subject
+    ]
+    entitlements = [
+        {
+            'id': e.id,
+            'package': e.package.name if e.package else None,
+            'source': e.source,
+            'status': e.status,
+            'expires_at': e.expires_at.isoformat() if e.expires_at else None,
+        }
+        for e in Entitlement.query.filter_by(user_id=user.id).all()
+    ]
+    payments = [
+        {
+            'id': p.id,
+            'reference': p.provider_ref,
+            'amount_ngn': float(p.amount_ngn or 0),
+            'status': p.status,
+            'created_at': p.created_at.isoformat() if p.created_at else None,
+        }
+        for p in Payment.query.filter_by(user_id=user.id).order_by(Payment.created_at.desc()).all()
+    ]
+    attempts = [
+        {
+            'id': a.id,
+            'mode': a.mode,
+            'status': a.status,
+            'score_pct': float(a.score_pct or 0),
+            'accuracy_pct': float(a.accuracy_pct or 0),
+            'correct_count': a.correct_count,
+            'attempted_count': a.attempted_count,
+            'total_questions': a.total_questions,
+            'submitted_at': a.submitted_at.isoformat() if a.submitted_at else None,
+        }
+        for a in AssessmentAttempt.query.filter_by(user_id=user.id).order_by(AssessmentAttempt.started_at.desc()).limit(200).all()
+    ]
+    analytics = get_student_analytics(user)
+    topics = [
+        {
+            'topic_id': t.get('topic_id'),
+            'topic_name': t.get('topic_name'),
+            'subject_name': t.get('subject_name'),
+            'attempted': t.get('attempted'),
+            'correct': t.get('correct'),
+            'accuracy_pct': float(t.get('accuracy_pct') or 0),
+            'status': t.get('status'),
+        }
+        for t in (analytics.get('topic_stats') or [])
+    ]
+
+    payload = {
+        'exported_at': datetime.utcnow().isoformat() + 'Z',
+        'platform': 'iTEST by IGLOBALS Educational Services',
+        'account': {
+            'id': user.id,
+            'full_name': user.full_name,
+            'email': user.email,
+            'role': user.role,
+            'onboarded': bool(user.onboarded),
+            'created_at': user.created_at.isoformat() if user.created_at else None,
+        },
+        'profile': {
+            'phone': user.phone or '',
+            'exam_category': prof.exam_category.code if (prof and prof.exam_category) else None,
+            'academic_session': prof.academic_session.name if (prof and prof.academic_session) else None,
+            'registered_subjects': reg_subjects,
+        },
+        'entitlements': entitlements,
+        'payments': payments,
+        'assessment_attempts': attempts,
+        'topic_performance': topics,
+    }
+    filename = f"itest-my-data-{datetime.utcnow().strftime('%Y-%m-%d')}.json"
+    return Response(
+        json.dumps(payload, indent=2),
+        mimetype='application/json',
+        headers={'Content-Disposition': f'attachment; filename="{filename}"'},
+    )
+
+
+@student_ui_bp.route('/account/delete', methods=['POST'])
+@require_auth()
+def account_delete():
+    from datetime import datetime
+    user = g.current_user
+    data = request.get_json(silent=True) or request.form
+    confirm = (data.get('confirm') or '').strip().upper()
+    if confirm != 'DELETE':
+        return jsonify({'error': 'Please type DELETE to confirm account deletion.'}), 400
+    if user.role in ('platform_admin', 'content_admin'):
+        return jsonify({'error': 'Administrator accounts cannot be self-deleted from the student panel.'}), 403
+
+    ts = int(datetime.utcnow().timestamp())
+    user.full_name = 'Deleted Student'
+    user.email = f'deleted-{user.id}-{ts}@deleted.itest.ng'
+    user.ica_sub = f'deleted-{user.id}-{ts}'
+    user.phone = ''
+    user.avatar_url = None
+    user.is_suspended = True
+    try:
+        from app.models import PushSubscription
+        PushSubscription.query.filter_by(user_id=user.id).delete()
+    except Exception:
+        pass
+    db.session.commit()
+    session.clear()
+    return jsonify({'ok': True, 'redirect': '/?account_deleted=1'})
+
+
+# ==================== PWA WEB PUSH NOTIFICATIONS ====================
+
+@student_ui_bp.route('/api/push/config', methods=['GET'])
+@require_auth()
+def push_config():
+    from app.models import PushSubscription
+    from app.services.push_service import get_vapid_public_key
+
+    user = g.current_user
+    prof = user.profile
+    enabled = bool(getattr(prof, 'push_notifications_enabled', True)) if prof else True
+    sub_count = PushSubscription.query.filter_by(user_id=user.id, is_active=True).count()
+    return jsonify({
+        'vapid_public_key': get_vapid_public_key(),
+        'push_enabled': enabled,
+        'subscribed_count': sub_count,
+    })
+
+
+@student_ui_bp.route('/api/push/subscribe', methods=['POST'])
+@require_auth()
+def push_subscribe():
+    from app.models import PushSubscription
+
+    user = g.current_user
+    data = request.get_json(silent=True) or {}
+    sub = data.get('subscription') or data
+    endpoint = (sub.get('endpoint') or '').strip()
+    keys = sub.get('keys') or {}
+    p256dh = (keys.get('p256dh') or '').strip()
+    auth = (keys.get('auth') or '').strip()
+
+    if not user.profile:
+        user.profile = StudentProfile(user_id=user.id)
+        db.session.add(user.profile)
+    user.profile.push_notifications_enabled = True
+
+    if endpoint and p256dh and auth:
+        existing = PushSubscription.query.filter_by(endpoint=endpoint).first()
+        if existing:
+            existing.user_id = user.id
+            existing.p256dh = p256dh
+            existing.auth = auth
+            existing.user_agent = (request.headers.get('User-Agent') or '')[:300]
+            existing.is_active = True
+        else:
+            db.session.add(PushSubscription(
+                user_id=user.id,
+                endpoint=endpoint,
+                p256dh=p256dh,
+                auth=auth,
+                user_agent=(request.headers.get('User-Agent') or '')[:300],
+                is_active=True,
+            ))
+    db.session.commit()
+    return jsonify({'ok': True, 'push_enabled': True})
+
+
+@student_ui_bp.route('/api/push/unsubscribe', methods=['POST'])
+@require_auth()
+def push_unsubscribe():
+    from app.models import PushSubscription
+
+    user = g.current_user
+    data = request.get_json(silent=True) or {}
+    endpoint = (data.get('endpoint') or '').strip()
+    disable_all = bool(data.get('disable_all', True))
+
+    if not user.profile:
+        user.profile = StudentProfile(user_id=user.id)
+        db.session.add(user.profile)
+    user.profile.push_notifications_enabled = False
+
+    if disable_all:
+        PushSubscription.query.filter_by(user_id=user.id).update({'is_active': False})
+    elif endpoint:
+        PushSubscription.query.filter_by(user_id=user.id, endpoint=endpoint).update({'is_active': False})
+    db.session.commit()
+    return jsonify({'ok': True, 'push_enabled': False})
+
+
+@student_ui_bp.route('/api/push/test', methods=['POST'])
+@require_auth()
+def push_test():
+    from app.services.push_service import send_push_to_user
+
+    user = g.current_user
+    n = Notification(
+        user_id=user.id,
+        title='Push notifications are active',
+        body='You will now receive mock exam reminders and instant result alerts on this device.',
+        action_url='/notifications',
+    )
+    db.session.add(n)
+    db.session.commit()
+    res = send_push_to_user(
+        user.id,
+        title='iTEST · Notifications active',
+        body='Mock exam reminders and result alerts are now turned on for this device.',
+        url='/notifications',
+        tag='itest-test',
+    )
+    return jsonify({'ok': True, 'push': res})
+
+
 # ==================== DEV-ONLY 72-SCREEN QA INDEX ====================
 
 QA_SCREEN_CATALOG = [
@@ -618,7 +932,7 @@ def privacy_notice():
                 'Monitoring events are time-stamped for human review and automatically deleted under the IES retention schedule.',
             ]),
             ('04', 'Your rights', 'You stay in control of your study data at all times.', [
-                'Request a copy of your account and assessment history from My Account or by emailing support@iglobals.ng.',
+                'Request a copy of your account and assessment history from My Account or by emailing support@iglobalseducationalservices.org.',
                 'Update your subjects, session, or contact details at any time without losing your past results.',
                 'Request permanent account deletion, subject to statutory payment-record retention.',
             ]),
@@ -693,7 +1007,7 @@ def help_centre():
         sections=[
             ('01', 'Already bought IES Keypoints?', 'You do not need to pay again for iTEST.', [
                 'Click "Continue with your IES account" on the login page using the exact email or phone number on your Keypoints purchase.',
-                'If your package does not appear immediately, visit /link-ies or email support@iglobals.ng with your payment reference.',
+                'If your package does not appear immediately, visit /link-ies or email support@iglobalseducationalservices.org with your payment reference.',
             ]),
             ('02', 'Score vs. Accuracy', 'iTEST always displays both numbers together so nothing is hidden.', [
                 'Score = correct answers divided by total questions on the paper (e.g. 35 of 50 = 70%).',

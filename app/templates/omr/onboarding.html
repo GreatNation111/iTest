@@ -12,10 +12,12 @@
 {% if vm.step == 'subjects' %}
 <!-- =================== DESKTOP SUBJECTS (D-08-onb-subjects) =================== -->
 <div class="comp-desktop">
-  <form method="post" action="/onboarding/subjects" id="onbDeskSubjForm" style="min-height:100vh;display:flex;flex-direction:column;padding:32px 56px">
+  <form method="post" action="/onboarding/subjects{{ '?mode=edit' if vm.edit_mode else '' }}" id="onbDeskSubjForm" style="min-height:100vh;display:flex;flex-direction:column;padding:32px 56px">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% if vm.edit_mode %}<input type="hidden" name="mode" value="edit">{% endif %}
     <div class="row between">
-      <a href="/">{{ omr_logo(26) }}</a>
+      <a href="{{ '/account' if vm.edit_mode else '/' }}">{{ omr_logo(26) }}</a>
+      {% if not vm.edit_mode %}
       <div class="row" style="gap:24px">
         {% for t in ['Account','Exam','Session','Subjects'] %}
         {% set i = loop.index0 %}
@@ -26,6 +28,10 @@
         {% endfor %}
       </div>
       <a href="/dashboard" class="t-sm muted">Save and exit</a>
+      {% else %}
+      <span class="pill pill-line pill-mono">Edit registered subjects</span>
+      <a href="/account" class="t-sm muted">Back to My Account</a>
+      {% endif %}
     </div>
 
     <div style="display:grid;grid-template-columns:440px 1fr;gap:72px;margin-top:72px;flex:1">
@@ -73,8 +79,8 @@
     </div>
 
     <div class="row between" style="padding-top:20px;margin-top:32px;border-top:1px solid var(--line)">
-      <a href="/onboarding/session" class="btn btn-ghost">{{ omr_icon('arrow-left') }}Back</a>
-      <button type="submit" class="btn btn-ink btn-lg">Continue with <span data-sel-count>{{ vm.selected_names|length }}</span> subjects <span class="arrow">{{ omr_icon('arrow-right') }}</span></button>
+      <a href="{{ '/account' if vm.edit_mode else '/onboarding/session' }}" class="btn btn-ghost">{{ omr_icon('arrow-left') }}{{ 'Cancel' if vm.edit_mode else 'Back' }}</a>
+      <button type="submit" class="btn btn-ink btn-lg">{{ 'Save' if vm.edit_mode else 'Continue with' }} <span data-sel-count>{{ vm.selected_names|length }}</span> subjects <span class="arrow">{{ omr_icon('arrow-right') }}</span></button>
     </div>
   </form>
 </div>
@@ -95,8 +101,12 @@
   <div class="omr-mobile-shell" style="display:flex;flex-direction:column;min-height:100vh">
     {% if vm.step in ('category', 'session', 'subjects') %}
     <div class="m-top">
-      <a href="{{ '/verify-email' if vm.step=='category' else ('/onboarding/category' if vm.step=='session' else '/onboarding/session') }}" class="icon-btn flat" aria-label="Back">{{ omr_icon('arrow-left') }}</a>
+      <a href="{{ '/account' if vm.edit_mode else ('/verify-email' if vm.step=='category' else ('/onboarding/category' if vm.step=='session' else '/onboarding/session')) }}" class="icon-btn flat" aria-label="Back">{{ omr_icon('arrow-left') }}</a>
+      {% if vm.edit_mode %}
+      <span class="t-xs meta mono">EDIT PROFILE</span>
+      {% else %}
       {{ step_bubbles(2 if vm.step=='category' else (3 if vm.step=='session' else 4)) }}
+      {% endif %}
     </div>
     {% endif %}
     <div class="m-body" style="padding-top:{{ 22 if vm.step in ('category','session','subjects') else 30 }}px;padding-bottom:112px;flex:1">

@@ -1,555 +1,798 @@
 {% extends "omr/base.html" %}
-{% set include_landing_css = true %}
-{% set title = "iTEST — Sit it twice. First, here." %}
+{% set include_landing_css = True %}
+{% block title %}iTEST — Sit your exam twice. First, here.{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/landing-v3.css', v='3.3') }}">
+{% endblock %}
+
 {% block body %}
-{% set p_img = url_for('static', filename='design/png/') %}
-{% set login_url = '/login' %}
-{% set reg_url = '/register' %}
-{% set start_url = '/dashboard' if vm.shell.is_authenticated else '/register' %}
+<div class="l3-page">
+  {# ===== 1. STICKY HEADER ===== #}
+  <header class="l3-header landing-nav-sticky">
+    <div class="l3-header-inner">
+      <a href="/?landing=1" style="text-decoration:none;display:inline-flex;align-items:center" aria-label="iTEST Home">
+        {{ omr_logo(22) }}
+      </a>
 
-{% macro frag_subjects() %}
-<div class="row" style="gap:6px;flex-wrap:wrap">
-  {% for name, on in [('Chemistry',1),('Physics',1),('Biology',1),('Economics',0),('Mathematics',0)] %}
-  <span class="pill {{ 'pill-ink' if on else 'pill-white' }}" style="height:30px">{% if on %}<span class="bub on" style="--s:14px"></span>{% endif %}{{ name }}</span>
-  {% endfor %}
-</div>
-{% endmacro %}
-
-{% macro frag_opts() %}
-<div class="stack" style="--gap:6px">
-  <div class="opt wrong" style="min-height:40px;padding:7px 10px;font-size:13px"><span class="bub bad" style="--s:22px">A</span>0.32 g<span class="tag" style="color:#B8381A;font-size:11px">You</span></div>
-  <div class="opt right" style="min-height:40px;padding:7px 10px;font-size:13px"><span class="bub on" style="--s:22px">B</span>0.64 g<span class="tag" style="font-size:11px">Correct</span></div>
-</div>
-{% endmacro %}
-
-{% macro frag_sheet() %}
-<div class="row" style="gap:10px;align-items:flex-start">
-  <div class="row" style="gap:6px;height:32px;padding:0 10px;border-radius:99px;background:var(--ink);color:var(--paper)">{{ omr_icon('timer', 'width:14px;height:14px;color:var(--shade)') }}<span class="mono" style="font-size:13px;font-weight:600">58:24</span></div>
-  <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:4px">
-    {% for i in range(18) %}
-    <span class="bub {{ 'on' if i in [0,1,2,3,5,6,8,9,10] else '' }}" style="--s:18px;{% if i == 4 %}box-shadow:inset 0 0 0 1.5px var(--coral){% endif %}"></span>
-    {% endfor %}
-  </div>
-</div>
-{% endmacro %}
-
-{% macro frag_meters() %}
-<div class="stack t-xs" style="--gap:7px">
-  {% for t, p, b in [('Electrochemistry','40%','weak'),('Chemical Kinetics','54%','needs'),('Stoichiometry','74%','good'),('Atomic Structure','87%','strong')] %}
-  <div class="row" style="gap:8px"><span class="meter {{ b }}" style="--s:14px"></span><span style="flex:1;font-weight:550">{{ t }}</span><span class="num muted">{{ p }}</span></div>
-  {% endfor %}
-</div>
-{% endmacro %}
-
-{% macro result_card(mobile=false) %}
-<div style="border-radius:{{ 28 if mobile else 36 }}px;background:var(--ink);color:var(--paper);padding:{{ '22px' if mobile else '34px 36px' }};box-shadow:var(--e3)">
-  <div class="row between">
-    <span class="eyebrow on-night">Mock result · 50 questions</span>
-    {% if not mobile %}<span class="pill" style="background:rgba(255,255,255,.08);color:var(--paper)">{{ omr_icon('timer', 'color:var(--shade)') }}1h 05m</span>{% endif %}
-  </div>
-  <div style="display:grid;grid-template-columns:1fr 1fr;gap:{{ 12 if mobile else 28 }}px;margin-top:{{ 14 if mobile else 22 }}px">
-    <div>
-      <div class="kicker-num num" style="font-size:{{ 70 if mobile else 112 }}px;color:var(--shade)">70<span style="font-size:{{ 28 if mobile else 44 }}px">%</span></div>
-      <div class="t-sm" style="color:var(--on-night-2);margin-top:6px">Score · 35 of all 50</div>
-    </div>
-    <div>
-      <div class="kicker-num num" style="font-size:{{ 70 if mobile else 112 }}px">77.8<span style="font-size:{{ 28 if mobile else 44 }}px;color:var(--on-night-2)">%</span></div>
-      <div class="t-sm" style="color:var(--on-night-2);margin-top:6px">Accuracy · 35 of 45 tried</div>
-    </div>
-  </div>
-  <div style="display:grid;grid-template-columns:repeat({{ 13 if mobile else 25 }},1fr);gap:{{ 5 if mobile else 6 }}px;margin-top:{{ 18 if mobile else 26 }}px">
-    {% for r in 'ooooxoooooxooo-oooooxoooooo-ooxooooooxo-ooooxoxooo' %}
-    <span class="bub {{ 'on' if r=='o' else ('bad' if r=='x' else '') }}" style="--s:{{ 18 if mobile else 24 }}px;{% if r=='-' %}background:transparent;box-shadow:inset 0 0 0 1.25px rgba(244,242,236,.35){% endif %}"></span>
-    {% endfor %}
-  </div>
-  <div class="row t-xs" style="gap:16px;margin-top:14px;color:var(--on-night-2)"><span>35 correct</span><span>10 wrong</span><span>5 skipped</span></div>
-</div>
-{% endmacro %}
-
-{% set steps = [
-  ('01','Choose your exam','JUPEB or IJMB, your session and the subjects on your registration.'),
-  ('02','Practise by topic','No timer, no camera. After every answer you see the working, not just the letter.'),
-  ('03','Sit full mocks','Real time pressure on a server-kept clock. Flag, jump, change answers until you submit.'),
-  ('04','Fix what\u2019s weak','iTEST groups every answer by topic and tells you exactly what to practise next.')
-] %}
-
-{% set faqs = [
-  ('Do I need separate accounts for Keypoints and iTEST?','No. One IES account opens both. If you already use Keypoints, log in with it and iTEST links itself after a quick check.'),
-  ('Does practice use my camera?','Never. Camera monitoring is only for designated mock exams, and it tells you exactly what it checks before you start.'),
-  ('What if my network drops during a mock?','Keep answering. Your answers save on your device and sync when you reconnect, and the clock is kept on our server so nothing gets out of step.'),
-  ('Is this an official JUPEB or IJMB exam?','No. iTEST is preparation and practice. It doesn\u2019t certify results or award qualifications.'),
-  ('Do I need to install an app?','No. iTEST runs in the browser on your phone, tablet or laptop.')
-] %}
-
-<!-- =================== DESKTOP LANDING (L-d-landing) =================== -->
-<div class="comp-desktop">
-<div class="L">
-  <div class="landing-nav-sticky">
-    <div class="wrap">
-      <nav class="cap" aria-label="Main navigation">
-        <a href="/">{{ omr_logo(26) }}</a>
-        <div class="row landing-cap-links" style="margin-left:56px">
-          <a class="lnk" href="#how-it-works">How it works</a>
-          <a class="lnk" href="#exam-hall">The exam hall</a>
-          <a class="lnk" href="#results">Results</a>
-          <a class="lnk" href="#inside">Keypoints</a>
-          <a class="lnk" href="#pricing">Pricing</a>
-        </div>
-        <div class="row" style="margin-left:auto;gap:6px">
-          <a class="lnk" href="{{ login_url }}" style="font-weight:600;color:var(--ink)">Log in</a>
-          <a class="btn btn-ink" href="{{ start_url }}">Get started <span class="arrow">{{ omr_icon('arrow-right') }}</span></a>
-        </div>
+      <nav class="l3-nav-links" aria-label="Primary">
+        <a href="#results">Results</a>
+        <a href="#exam-hall">The exam hall</a>
+        <a href="#how-it-works">How it works</a>
+        <a href="#keypoints">Keypoints eBooks</a>
+        <a href="#pricing">Pricing</a>
       </nav>
-    </div>
-  </div>
 
-  <!-- HERO -->
-  <section class="wrap landing-hero-desk" style="height:900px">
-    <div class="landing-hero-copy" style="position:absolute;left:0;top:96px;width:720px">
-      <span class="pill-eb"><span class="d"></span>For JUPEB &amp; IJMB candidates · {{ vm.session_name }}</span>
-      <h1 class="d1 hero-desk-title" style="font-size:138px;margin-top:28px;letter-spacing:-.055em">Sit it<br><span class="hl-pill" style="padding:0 .16em .06em">twice.</span><br>First, here.</h1>
-      <p style="font-size:20px;line-height:1.5;color:var(--ink-2);margin-top:32px;max-width:540px">Timed JUPEB and IJMB papers, marked the moment you submit, with every weak topic named and the exact practice to fix it.</p>
-      <div class="row" style="gap:12px;margin-top:36px">
-        <a class="btn btn-ink btn-lg" href="{{ start_url }}" style="height:60px;padding:0 30px;font-size:16.5px">Get started · {{ vm.bundle_price_fmt }} a year <span class="arrow">{{ omr_icon('arrow-right') }}</span></a>
-        <a class="btn btn-ghost btn-lg" href="{{ login_url }}" style="height:60px">Log in</a>
-      </div>
-      <div class="row t-sm muted" style="gap:10px;margin-top:22px">
-        <span class="sq ink" style="width:28px;height:28px;border-radius:50%;font-family:var(--display);font-weight:800;font-size:10px">IES</span>Bought Keypoints? iTEST is already included.
-      </div>
-    </div>
-    <div class="hero-desk-stage" style="position:absolute;right:0;top:0;width:620px;height:860px;pointer-events:none">
-      <div style="position:absolute;right:0;top:150px;width:540px;height:620px;border-radius:44px;background:var(--shade);overflow:hidden">
-        <div style="position:absolute;inset:0;background:repeating-linear-gradient(-58deg,rgba(20,21,18,.05) 0 2px,transparent 2px 9px)"></div>
-        <div class="ghost" style="position:absolute;left:-10px;bottom:-24px;font-size:260px;color:rgba(20,21,18,.06)">iTEST</div>
-      </div>
-      <div class="phone" style="position:absolute;right:250px;top:156px;width:280px;transform:rotate(-7deg);opacity:1"><img src="{{ p_img }}mobile/M-50-result.png" alt="iTEST mock exam result preview" style="height:582px;object-fit:cover;object-position:top"></div>
-      <div class="phone" style="position:absolute;right:60px;top:96px;width:300px"><img src="{{ p_img }}mobile/M-33-exam.png" alt="iTEST timed exam interface preview"></div>
-      <div style="position:absolute;right:400px;top:560px">{{ omr_badge_rot(140) }}</div>
-      <div class="hero-float-card" style="position:absolute;right:-20px;top:330px;width:200px;background:var(--card);border-radius:22px;padding:14px 16px;box-shadow:var(--e3)">
-        <div class="row between"><span class="t-xs meta">Electrochemistry</span><span class="meter weak" style="--s:14px"></span></div>
-        <div class="kicker-num num" style="font-size:34px;margin-top:6px;color:#C2401C">40%</div>
-        <div class="t-xs muted">8 of 20 · practise 15 next</div>
-      </div>
-      <div class="toast hero-float-toast" style="position:absolute;right:20px;top:700px"><span class="sq">{{ omr_icon('cloud-check') }}</span>Answer 14 saved · server time</div>
-    </div>
-    <div class="hero-desk-note" style="position:absolute;left:590px;top:800px;display:flex;align-items:flex-end;gap:6px">
-      <div style="font-family:var(--mono);font-size:11.5px;color:var(--ink-2);letter-spacing:.04em;line-height:1.45;white-space:nowrap">saved the second you tap,<br>on a clock you can&#39;t pause</div>
-      <div style="transform:translateY(-34px)">{{ omr_arrow_svg(90, -28) }}</div>
-    </div>
-  </section>
-
-  <!-- MARQUEE (Auto-scrolling with floating Pause/Play button) -->
-  <div class="marq-band" style="transform:rotate(-2deg);margin:0 -40px;position:relative">
-    <div class="marq" data-marq>
-      <div class="marq-track">
-        {% for _ in range(4) %}
-          {% for t in ['Timed papers','Marked instantly','Weak-area engine','Full mocks','Keypoints built in','JUPEB','IJMB'] %}
-          <span>{{ t }}</span><span class="st">✦</span>
-          {% endfor %}
-        {% endfor %}
-      </div>
-    </div>
-    <button type="button" class="marq-pause-btn" data-marq-toggle aria-label="Pause scrolling strip" aria-pressed="false" title="Pause / Resume">
-      <span data-marq-ico-pause>{{ omr_icon('pause', 'width:15px;height:15px') }}</span>
-      <span data-marq-ico-play style="display:none">{{ omr_icon('play', 'width:15px;height:15px') }}</span>
-    </button>
-  </div>
-
-  <!-- HOW IT WORKS -->
-  <section id="how-it-works" class="sec wrap" style="padding-top:150px">
-    <div class="row between" style="align-items:flex-end">
-      <div><span class="eyebrow">How it works</span><h2 class="d2" style="font-size:84px;margin-top:18px">From first question<br>to <span style="font-family:var(--display)">exam day.</span></h2></div>
-      <p class="t-lg muted" style="max-width:380px">Four steps. Each one shows you something the last one couldn't.</p>
-    </div>
-    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:64px">
-      {% for n, t, d in steps %}
-      {% set i = loop.index0 %}
-      <div style="position:relative;border-radius:32px;background:{{ 'var(--ink)' if i==2 else 'var(--card)' }};color:{{ 'var(--paper)' if i==2 else 'var(--ink)' }};box-shadow:{{ 'none' if i==2 else 'var(--e1)' }};padding:26px;height:470px;display:flex;flex-direction:column;overflow:hidden">
-        <div style="position:absolute;right:18px;top:-6px;font-family:var(--display);font-weight:800;font-size:150px;line-height:1;letter-spacing:-.06em;color:{{ 'rgba(244,242,236,.06)' if i==2 else 'rgba(20,21,18,.05)' }}">{{ n }}</div>
-        <span class="mono" style="font-size:12px;{{ 'color:var(--shade)' if i==2 else 'color:var(--ink-3)' }}">{{ n }}</span>
-        <div style="margin-top:118px;padding:16px;border-radius:20px;background:var(--paper);color:var(--ink);position:relative">
-          {% if i == 0 %}{{ frag_subjects() }}{% elif i == 1 %}{{ frag_opts() }}{% elif i == 2 %}{{ frag_sheet() }}{% else %}{{ frag_meters() }}{% endif %}
-        </div>
-        <div style="margin-top:auto"><div class="d3" style="font-size:26px">{{ t }}</div><p class="t-sm" style="margin-top:8px;color:{{ 'var(--on-night-2)' if i==2 else 'var(--ink-2)' }}">{{ d }}</p></div>
-      </div>
-      {% endfor %}
-    </div>
-  </section>
-
-  <!-- DARK STATEMENT / EXAM HALL -->
-  <section id="exam-hall" style="background:var(--ink);color:var(--paper);padding:130px 0 0;position:relative;overflow:hidden">
-    <div class="ghost" style="position:absolute;left:50%;transform:translateX(-50%);top:60px;font-size:330px">HALL</div>
-    <div class="wrap" style="text-align:center">
-      <span class="eyebrow on-night">The exam hall</span>
-      <h2 class="d1" style="font-size:132px;margin-top:22px">The hall,<br><span style="color:var(--shade)">rehearsed.</span></h2>
-      <p class="t-lg" style="color:var(--on-night-2);max-width:560px;margin:26px auto 0">The same pressure as the real paper: a countdown you can't pause, an answer sheet you can jump around, and a paper that submits itself at 00:00.</p>
-    </div>
-    <div class="wrap" style="margin-top:80px;height:560px">
-      <div class="browser" style="position:absolute;left:110px;right:110px;top:0">
-        <div class="bar"><i></i><i></i><i></i><div class="url">itest.iglobals.ng/exam</div></div>
-        <img src="{{ p_img }}desktop/D-33-exam.png" alt="Desktop timed exam interface" style="display:block;width:100%">
-      </div>
-      <div class="annot" style="right:-10px;top:30px"><b>1</b>Server-kept countdown</div>
-      <div class="annot" style="left:-10px;top:120px"><b>2</b>Every answer autosaves</div>
-      <div class="annot" style="left:30px;top:330px"><b>3</b>Flag to revisit</div>
-      <div class="annot" style="right:-30px;top:250px"><b>4</b>Jump with the answer sheet</div>
-    </div>
-  </section>
-
-  <!-- RESULTS -->
-  <section id="results" class="sec wrap" style="padding-top:150px;display:grid;grid-template-columns:5fr 7fr;gap:80px;align-items:center">
-    <div>
-      <span class="eyebrow">Results</span>
-      <h2 class="d2" style="font-size:76px;margin-top:18px">Two numbers.<br>No <span class="hl-pill">hiding.</span></h2>
-      <p class="t-lg muted" style="margin-top:26px">Get 35 right, 10 wrong and skip 5 of 50, and you scored 70% of the paper but 77.8% of what you tried. iTEST shows both, so a good accuracy can't cover for questions you left blank.</p>
-      <div class="stack" style="--gap:12px;margin-top:30px">
-        {% for a, b in [('Topic-by-topic breakdown','for every paper you sit'),('Answer review','with the working for each question'),('What to do next','based on where the marks went')] %}
-        <div class="row" style="gap:12px"><span class="bub on" style="--s:22px">{{ omr_icon('check', 'width:12px;height:12px;stroke-width:3;position:relative;z-index:1') }}</span><span><b style="font-weight:600">{{ a }}</b> <span class="muted">{{ b }}</span></span></div>
-        {% endfor %}
-      </div>
-    </div>
-    <div style="position:relative">
-      {{ result_card(false) }}
-      <div style="position:absolute;left:-40px;bottom:-34px;width:270px;background:var(--card);border-radius:22px;padding:16px 18px;box-shadow:var(--e3)">
-        <div class="t-xs meta">Do next</div>
-        <div style="font-weight:600;margin-top:4px">Electrochemistry drill</div>
-        <div class="t-xs muted">6 of your 10 misses were here</div>
-        <a class="btn btn-ink btn-sm" href="{{ start_url }}" style="margin-top:10px">Start 15 questions</a>
-      </div>
-      <div style="position:absolute;right:30px;top:-46px" class="row">{{ omr_sparkle_svg(30) }}<span style="font-family:var(--mono);font-size:11.5px;margin-left:8px;color:var(--ink-2)">worked example · one 50-question paper</span></div>
-    </div>
-  </section>
-
-  <!-- BENTO -->
-  <section id="inside" style="background:var(--paper-2);padding:130px 0">
-    <div class="wrap">
-      <div style="text-align:center"><span class="pill-eb"><span class="d"></span>Inside iTEST</span><h2 class="d2" style="font-size:84px;margin-top:22px">Every mark,<br>accounted <span class="hl-pill">for.</span></h2></div>
-      <div style="display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:300px 260px 250px;gap:16px;margin-top:56px">
-        <div style="grid-column:1/3;grid-row:1/3;border-radius:36px;background:var(--card);box-shadow:var(--e1);padding:34px;display:flex;flex-direction:column;position:relative;overflow:hidden">
-          <span class="eyebrow">Weak-area engine</span>
-          <div class="d2" style="font-size:44px;margin-top:14px;max-width:460px">It names the topic.<br>Then the fix.</div>
-          <div class="stack" style="--gap:10px;margin-top:auto">
-            {% for t, s, c, p, b in [('Electrochemistry','Chemistry','8/20','40%','weak'),('Rotational Motion','Physics','8/18','44%','weak'),('Chemical Kinetics','Chemistry','13/24','54%','needs'),('Stoichiometry','Chemistry','31/42','74%','good')] %}
-            {% set i = loop.index0 %}
-            <div class="row" style="gap:14px;padding:14px 18px;border-radius:20px;background:{{ 'var(--ink)' if i==0 else 'var(--paper)' }};color:{{ 'var(--paper)' if i==0 else 'var(--ink)' }}">
-              <span class="meter {{ b }}" style="--s:22px"></span>
-              <div style="flex:1"><b style="font-weight:600">{{ t }}</b><div class="t-xs" style="color:{{ 'var(--on-night-2)' if i==0 else 'var(--ink-3)' }}">{{ s }} · {{ c }} correct</div></div>
-              <span class="kicker-num num" style="font-size:24px;{{ 'color:var(--shade)' if i==0 else '' }}">{{ p }}</span>
-              {% if i == 0 %}<a class="btn btn-shade btn-sm" href="{{ start_url }}">Practise 15</a>{% endif %}
-            </div>
-            {% endfor %}
-          </div>
-          <div class="row t-xs meta" style="gap:6px;margin-top:14px">{{ omr_icon('info', 'width:13px;height:13px') }}No band until there are enough answers to be fair.</div>
-        </div>
-        <div style="grid-column:3/5;border-radius:36px;background:var(--ink);color:var(--paper);padding:30px;position:relative;overflow:hidden">
-          <span class="eyebrow on-night">AI academic assistant</span>
-          <div class="d3" style="font-size:28px;margin-top:12px;max-width:300px">Explains the miss. Says when it isn't sure.</div>
-          <div style="position:absolute;right:26px;top:28px;width:270px" class="stack">
-            <div style="margin-left:auto;border-radius:18px 18px 4px 18px;background:var(--night-2);padding:10px 14px;font-size:13px;width:fit-content">Why 0.64 g and not 0.32 g?</div>
-            <div style="border-radius:18px 18px 18px 4px;background:var(--paper);color:var(--ink);padding:12px 14px;font-size:13px;line-height:1.45">Cu<sup>2+</sup> needs <b class="hl">two</b> electrons per atom, so halve the moles of electrons, not the mass…<div class="row" style="gap:6px;margin-top:8px"><span class="pill pill-line" style="height:22px;font-size:10.5px">{{ omr_icon('book-open-text') }}Keypoints · Electrolysis</span></div></div>
-          </div>
-          <div class="row t-xs" style="gap:6px;position:absolute;left:30px;bottom:26px;color:var(--on-night-2)">{{ omr_icon('badge-check', 'width:14px;height:14px;color:var(--shade)') }}Grounded in Keypoints and verified answer keys</div>
-        </div>
-        <div style="border-radius:36px;background:var(--shade);padding:26px;position:relative;overflow:hidden">
-          <span class="eyebrow" style="color:var(--ink-2)">Keypoints</span>
-          <div class="d3" style="font-size:24px;margin-top:10px">Your eBooks, inside.</div>
-          <div style="position:absolute;left:26px;bottom:-30px;display:flex">
-            <div style="width:110px;height:146px;border-radius:6px 12px 12px 6px;background:var(--ink);color:var(--shade);padding:12px;transform:rotate(-8deg);box-shadow:var(--e3)"><div class="mono" style="font-size:8px;letter-spacing:.12em;opacity:.7">IES · JUPEB</div><div class="d3" style="font-size:15px;margin-top:4px">Chemistry</div><div style="font-family:var(--display);font-weight:800;font-size:17px;margin-top:62px;letter-spacing:-.04em">Keypoints</div></div>
-            <div style="width:110px;height:146px;border-radius:6px 12px 12px 6px;background:#fff;color:var(--ink);padding:12px;transform:rotate(4deg);margin-left:-20px;box-shadow:var(--e3)"><div class="mono" style="font-size:8px;letter-spacing:.12em;opacity:.7">IES · JUPEB</div><div class="d3" style="font-size:15px;margin-top:4px">Biology</div><div style="font-family:var(--display);font-weight:800;font-size:17px;margin-top:62px;letter-spacing:-.04em">Keypoints</div></div>
-          </div>
-        </div>
-        <div style="border-radius:36px;background:var(--card);box-shadow:var(--e1);padding:26px;display:flex;flex-direction:column">
-          <span class="eyebrow">Bad network</span>
-          <div class="d3" style="font-size:24px;margin-top:10px">Data dropped? Your answers didn't.</div>
-          <div class="toast" style="margin-top:auto;font-size:12.5px;padding:8px 14px 8px 8px"><span class="sq" style="background:var(--coral);color:#fff">{{ omr_icon('wifi-off') }}</span>Offline · 3 answers saved</div>
-        </div>
-        <div style="border-radius:36px;background:var(--card);box-shadow:var(--e1);padding:26px;display:flex;flex-direction:column">
-          <span class="eyebrow">Three ways to practise</span>
-          <div class="stack" style="--gap:8px;margin-top:auto">
-            {% for ic, t in [('target','By topic'),('layers','General subject'),('sliders-horizontal','Custom set')] %}
-            {% set k = loop.index0 %}
-            <div class="row" style="gap:10px;height:44px;padding:0 14px;border-radius:14px;background:{{ 'var(--ink)' if k==2 else 'var(--paper)' }};color:{{ 'var(--paper)' if k==2 else 'var(--ink)' }};font-weight:550;font-size:14px">{{ omr_icon(ic, 'width:17px;height:17px;' + ('color:var(--shade)' if k==2 else '')) }}{{ t }}</div>
-            {% endfor %}
-          </div>
-        </div>
-        <div style="border-radius:36px;background:var(--card);box-shadow:var(--e1);padding:26px;display:flex;flex-direction:column;position:relative;overflow:hidden">
-          <span class="eyebrow">Proctored mocks</span>
-          <div class="d3" style="font-size:22px;margin-top:10px">A flag is a note, never a verdict.</div>
-          <div class="row" style="gap:8px;margin-top:auto"><span class="pill pill-shade">{{ omr_icon('scan-face') }}Face check</span><span class="pill pill-line">{{ omr_icon('app-window') }}Tab check</span></div>
-        </div>
-        <div style="grid-column:3/5;border-radius:36px;background:var(--card);box-shadow:var(--e1);padding:26px 30px;display:flex;gap:26px;align-items:center">
-          <div style="width:190px"><span class="eyebrow">Analytics</span><div class="d3" style="font-size:24px;margin-top:10px">Every chart from real answers.</div><div class="t-xs meta" style="margin-top:8px">Nothing estimated, nothing padded.</div></div>
-          <div style="flex:1;display:flex;gap:10px;align-items:flex-end;height:170px">
-            {% for t, a, b in [('Atomic',87,'s'),('Bonding',80,'s'),('Stoich.',74,'g'),('Kinetics',54,'n'),('Electro.',40,'w'),('Acids',81,'s'),('Organic',73,'g')] %}
-            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px">
-              <span class="t-xs num" style="font-weight:600">{{ a }}</span>
-              <div style="width:100%;height:{{ (a * 1.35)|round(1) }}px;border-radius:10px 10px 4px 4px;background:{{ 'var(--coral)' if b=='w' else ('var(--ink)' if b=='n' else 'var(--shade)') }}"></div>
-              <span class="meta" style="font-size:10px">{{ t }}</span>
-            </div>
-            {% endfor %}
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- PRICING -->
-  <section id="pricing" class="sec wrap" style="padding-top:140px">
-    <div style="border-radius:44px;background:var(--paper-2);padding:12px;display:grid;grid-template-columns:1fr 560px;gap:12px">
-      <div style="padding:52px 44px">
-        <span class="eyebrow">Pricing</span>
-        <h2 class="d2" style="font-size:72px;margin-top:18px">One payment.<br>Both products.</h2>
-        <p class="t-lg muted" style="margin-top:22px;max-width:460px">The JUPEB Keypoints + iTEST package covers your eBooks and every practice, mock and chart for the whole academic year.</p>
-        <a href="/link-ies" style="margin-top:34px;padding:20px 22px;border-radius:24px;background:var(--card);box-shadow:var(--e1);display:flex;gap:16px;align-items:center;max-width:500px">
-          <span class="sq ink" style="width:46px;height:46px;border-radius:50%;font-family:var(--display);font-weight:800;font-size:13px">IES</span>
-          <div style="flex:1"><b>Already bought Keypoints?</b><div class="t-sm muted">You already have iTEST. Log in with your IES account.</div></div>
-          {{ omr_icon('arrow-right') }}
+      <div class="l3-nav-actions">
+        <a href="/login" class="l3-login-link">Log in</a>
+        <a href="/register" class="l3-btn l3-btn-dark l3-btn-sm l3-nav-cta-desk">
+          Get started
+          <span class="l3-btn-circle">{{ omr_icon('arrow-right', 'width:14px;height:14px') }}</span>
         </a>
-      </div>
-      <div style="border-radius:36px;background:var(--ink);color:var(--paper);padding:44px;position:relative;overflow:hidden">
-        <div class="ghost" style="position:absolute;right:-30px;bottom:-30px;font-size:200px">₦</div>
-        <div class="row between"><span class="eyebrow on-night">Keypoints + iTEST</span><span class="pill pill-shade pill-mono">JUPEB · {{ vm.session_name }}</span></div>
-        <div class="row" style="align-items:baseline;gap:10px;margin-top:26px"><span class="kicker-num num" style="font-size:110px">{{ vm.bundle_price_fmt }}</span></div>
-        <div style="color:var(--on-night-2)">per academic year, both products</div>
-        <div class="stack" style="--gap:12px;margin-top:30px">
-          {% for t in ['Keypoints eBooks for your subjects','Unlimited topic, general and custom practice','Timed exams and full mocks','Results, analytics and weak areas','AI academic assistant'] %}
-          <div class="row" style="gap:12px"><span class="bub on" style="--s:20px">{{ omr_icon('check', 'width:11px;height:11px;stroke-width:3;position:relative;z-index:1') }}</span>{{ t }}</div>
-          {% endfor %}
-        </div>
-        <a class="btn btn-shade btn-lg btn-block" href="{{ start_url }}" style="margin-top:34px;height:60px">Get started {{ omr_icon('arrow-right') }}</a>
+        <button type="button" class="l3-mob-menu-btn" id="l3MobMenuBtn" aria-label="Toggle menu" aria-expanded="false">
+          {{ omr_icon('menu', 'width:20px;height:20px') }}
+        </button>
       </div>
     </div>
-  </section>
 
-  <!-- FAQ -->
-  <section id="faq" class="wrap landing-faq-grid" style="padding:20px 0 150px;display:grid;grid-template-columns:4fr 8fr;gap:80px">
-    <div><span class="eyebrow">Questions</span><h2 class="d2" style="font-size:64px;margin-top:18px">Before you<br>sign up.</h2><div style="margin-top:22px">{{ omr_squig_svg() }}</div></div>
-    <div class="stack" style="--gap:10px" data-faq-group>
-      {% for q, a in faqs %}
-      {% set i = loop.index0 %}
-      <div class="faq {{ 'open' if i==2 else '' }}" data-faq-item role="button" tabindex="0" aria-expanded="{{ 'true' if i==2 else 'false' }}">
-        <span class="n">0{{ i+1 }}</span>
-        <div style="flex:1">
-          <div class="q">{{ q }}</div>
-          <p data-faq-body style="margin-top:10px;color:var(--on-night-2);font-size:15.5px;max-width:600px;{{ '' if i==2 else 'display:none' }}">{{ a }}</p>
-        </div>
-        <span class="pm">{{ omr_icon('minus' if i==2 else 'plus', 'width:16px;height:16px') }}</span>
-      </div>
-      {% endfor %}
-    </div>
-  </section>
-
-  <!-- CTA + FOOTER -->
-  <div style="position:relative;z-index:2" class="wrap">
-    <div style="border-radius:44px;background:var(--shade);padding:70px 72px;display:flex;align-items:center;justify-content:space-between;position:relative;overflow:hidden;margin-bottom:-110px">
-      <div style="position:absolute;inset:0;background:repeating-linear-gradient(-58deg,rgba(20,21,18,.05) 0 2px,transparent 2px 9px)"></div>
-      <h2 class="d1" style="font-size:96px;position:relative">Walk in like<br>you've <span class="hl-pill" style="background:var(--ink);color:var(--shade);padding:0 .16em .06em">been</span> there.</h2>
-      <div style="position:relative;display:flex;flex-direction:column;gap:10px;align-items:flex-end">
-        <a class="btn btn-ink btn-lg" href="{{ reg_url }}" style="height:62px;padding:0 30px">Create your account <span class="arrow">{{ omr_icon('arrow-right') }}</span></a>
-        <span class="t-sm" style="color:var(--ink-2)">Have an account? <a href="{{ login_url }}"><b>Log in</b></a></span>
-      </div>
-      <div style="position:absolute;right:260px;top:28px">{{ omr_sparkle_svg(34) }}</div>
-    </div>
-  </div>
-  <footer class="landing-footer-desk" style="background:var(--ink);color:var(--paper);padding:190px 0 48px;position:relative;overflow:hidden">
-    <div class="wrap landing-footer-grid" style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:40px">
-      <div>{{ omr_logo(34, true) }}<p class="t-sm" style="color:var(--on-night-2);margin-top:18px;max-width:300px">A-Level exam preparation for JUPEB and IJMB, from IGLOBALS Educational Services.</p></div>
-      <div><div class="eyebrow on-night">Product</div><div class="footer-col-links"><a href="#how-it-works">How it works</a><a href="/mocks">Mock exams</a><a href="/keypoints">Keypoints</a><a href="#pricing">Pricing</a></div></div>
-      <div><div class="eyebrow on-night">Account</div><div class="footer-col-links"><a href="/login">Log in</a><a href="/register">Create account</a><a href="/link-ies">Link IES account</a><a href="/help">Help</a></div></div>
-      <div><div class="eyebrow on-night">Legal</div><div class="footer-col-links"><a href="/privacy">Privacy notice</a><a href="/terms">Terms of use</a><a href="/proctoring-policy">Proctoring policy</a><a href="/account">Data requests</a></div></div>
-    </div>
-    <div class="wrap row between t-xs" style="margin-top:64px;padding:22px 0;border-top:1px solid var(--night-line);color:var(--on-night-2);gap:16px;flex-wrap:wrap">
-      <span>© 2026 IGLOBALS Technology Inc. · IGLOBALS Educational Services</span>
-      <span>iTEST is a practice platform. It doesn't certify results or award JUPEB or IJMB qualifications.</span>
-    </div>
-    <div class="ghost landing-ghost-desk" style="font-size:clamp(180px, 24vw, 380px);text-align:center;margin:12px auto 0;line-height:0.86;color:rgba(244,242,236,.06)">iTEST</div>
-  </footer>
-</div>
-</div>
-
-<!-- =================== MOBILE & TABLET LANDING (L-m-landing & L-m-landing-fold) =================== -->
-<div class="comp-mobile">
-<div class="Lm">
-  <header class="landing-mob-nav">
-    <div class="row between" style="padding:14px 20px;height:68px">
-      <a href="/">{{ omr_logo(24) }}</a>
-      <div class="row" style="gap:8px">
-        <a class="t-sm" href="{{ login_url }}" style="font-weight:600;padding:8px 10px">Log in</a>
-        <button type="button" class="icon-btn" aria-label="Open menu" onclick="document.getElementById('landingMobileMenu').classList.add('is-open')">{{ omr_icon('menu') }}</button>
+    <div class="l3-mob-drawer" id="l3MobDrawer">
+      <a href="#results">Results</a>
+      <a href="#exam-hall">The exam hall</a>
+      <a href="#how-it-works">How it works</a>
+      <a href="#keypoints">Keypoints eBooks</a>
+      <a href="#pricing">Pricing</a>
+      <a href="#faq">FAQ</a>
+      <div style="margin-top:16px">
+        <a href="/register" class="l3-btn l3-btn-dark lg" style="width:100%">
+          Get started · {{ vm.price_label }} a year
+          <span class="l3-btn-circle">{{ omr_icon('arrow-right', 'width:16px;height:16px') }}</span>
+        </a>
       </div>
     </div>
   </header>
 
-  <section class="wrap" style="padding-top:24px">
-    <span class="pill-eb" style="font-size:12px;height:30px"><span class="d"></span>JUPEB &amp; IJMB · {{ vm.session_name }}</span>
-    <h1 class="d1 hero-mob-title" style="font-size:76px;margin-top:22px;letter-spacing:-.055em">Sit it<br><span class="hl-pill" style="padding:0 .14em .06em">twice.</span><br>First, here.</h1>
-    <p style="font-size:16.5px;line-height:1.5;color:var(--ink-2);margin-top:20px">Timed JUPEB and IJMB papers, marked the moment you submit, with every weak topic named and the practice to fix it.</p>
-    <a class="btn btn-ink btn-lg btn-block" href="{{ start_url }}" style="margin-top:24px">Get started · {{ vm.bundle_price_fmt }} a year <span class="arrow">{{ omr_icon('arrow-right') }}</span></a>
-    <div class="row t-xs muted" style="gap:8px;margin-top:14px;justify-content:center"><span class="sq ink" style="width:22px;height:22px;border-radius:50%;font-family:var(--display);font-weight:800;font-size:8px">IES</span>Bought Keypoints? iTEST is included.</div>
-    <div style="position:relative;height:560px;margin-top:40px">
-      <div style="position:absolute;left:0;right:0;top:70px;bottom:0;border-radius:36px;background:var(--shade);overflow:hidden"><div style="position:absolute;inset:0;background:repeating-linear-gradient(-58deg,rgba(20,21,18,.05) 0 2px,transparent 2px 9px)"></div></div>
-      <div class="phone sm" style="position:absolute;left:50%;transform:translateX(-50%);top:0;width:236px;padding:8px;border-radius:44px"><img src="{{ p_img }}mobile/M-33-exam.png" alt="Mobile exam interface preview" style="border-radius:37px"></div>
-      <div style="position:absolute;left:-6px;top:300px">{{ omr_badge_rot(96, 'bc-m') }}</div>
-      <div class="hero-float-card" style="position:absolute;right:-4px;top:200px;width:150px;background:var(--card);border-radius:18px;padding:12px 14px;box-shadow:var(--e3)">
-        <div class="row between"><span class="t-xs meta">Electrochemistry</span><span class="meter weak" style="--s:12px"></span></div>
-        <div class="kicker-num num" style="font-size:28px;margin-top:4px;color:#C2401C">40%</div>
-        <div class="t-xs muted" style="font-size:11px">practise 15 next</div>
+  {# ===== 2. HERO + INTERACTIVE SAMPLE QUESTION ===== #}
+  <section class="l3-hero">
+    <div class="l3-wrap">
+      <div class="l3-hero-grid">
+        <div>
+          <div class="l3-hero-badge">
+            <span class="l3-year-pill">{{ vm.session_name }}</span>
+            <span>For JUPEB and IJMB candidates</span>
+          </div>
+
+          <h1 class="l3-h1">
+            Sit your exam<br>twice.<br>
+            <span class="l3-h1-accent">First, here.</span>
+          </h1>
+
+          <p class="l3-lead">
+            Timed JUPEB and IJMB mocks, marked the moment you submit. Every weak topic is named, with the practice to fix it.
+          </p>
+
+          <div class="l3-hero-cta">
+            <a href="/register" class="l3-btn l3-btn-dark lg">
+              Get started · {{ vm.price_label }} a year
+              <span class="l3-btn-circle">{{ omr_icon('arrow-right', 'width:16px;height:16px') }}</span>
+            </a>
+            <a href="#results" class="l3-underline-link">See how a mock is marked</a>
+          </div>
+
+          <div class="l3-hero-micro">Runs in your browser. No app to install.</div>
+
+          <a href="/link-ies" class="l3-hero-ies">
+            <span class="l3-ies-dot">IES</span>
+            <span>Bought Keypoints from IES? <b style="color:var(--ink)">iTEST is already yours.</b></span>
+          </a>
+        </div>
+
+        {# Interactive Try One · Chemistry Widget #}
+        <div class="l3-try-frame l3-hatch-lime">
+          <div class="l3-try-card" id="l3TryCard">
+            <div class="l3-try-top">
+              <span class="l3-try-title">Try one · Chemistry</span>
+              <span class="l3-try-timer" id="l3TryTimer">
+                {{ omr_icon('timer') }}
+                <span id="l3TryClock">00:45</span>
+              </span>
+            </div>
+
+            <div class="l3-try-meta">Question 1 of 1 · Organic chemistry</div>
+            <div class="l3-try-bar"></div>
+
+            <h2 class="l3-try-stem">Which of these decolourises bromine water quickly at room temperature?</h2>
+
+            <div class="l3-try-opts" role="radiogroup" aria-label="Sample Chemistry question">
+              <button type="button" class="l3-try-opt" data-opt="A">
+                <span class="l3-bub">A</span><span>Ethane</span>
+              </button>
+              <button type="button" class="l3-try-opt" data-opt="B">
+                <span class="l3-bub">B</span><span>Ethene</span>
+              </button>
+              <button type="button" class="l3-try-opt" data-opt="C">
+                <span class="l3-bub">C</span><span>Benzene</span>
+              </button>
+              <button type="button" class="l3-try-opt" data-opt="D">
+                <span class="l3-bub">D</span><span>Cyclohexane</span>
+              </button>
+            </div>
+
+            <div class="l3-try-hint">
+              <span>Tap an answer to shade it.</span>
+              <span>&#10003; Marked the moment you tap</span>
+            </div>
+
+            <div class="l3-try-result" id="l3TryResult" aria-live="polite">
+              Your result shows here
+            </div>
+
+            <div class="l3-try-foot">
+              {{ omr_icon('info', 'width:13px;height:13px;flex-shrink:0') }}
+              <span>Sample question written for this page, not from a past paper.</span>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   </section>
 
-  <!-- MOBILE MARQUEE (Auto-scrolling with floating Pause/Play button) -->
-  <div class="marq-band" style="margin:56px -24px 0;transform:rotate(-3deg);position:relative">
-    <div class="marq" data-marq style="height:54px;font-size:20px;gap:18px">
-      <div class="marq-track" style="gap:18px">
-        {% for _ in range(4) %}
-          {% for t in ['Timed papers','Marked instantly','Weak-area engine','Full mocks','Keypoints built in','JUPEB','IJMB'] %}
-          <span>{{ t }}</span><span class="st">✦</span>
+  {# ===== 3. 4-ITEM TRUST STRIP ===== #}
+  <section class="l3-trust" aria-label="Key guarantees">
+    <div class="l3-wrap">
+      <div class="l3-trust-grid">
+        <div class="l3-trust-item">
+          <span class="l3-trust-check">{{ omr_icon('check') }}</span>
+          <span>Marked the moment you submit</span>
+        </div>
+        <div class="l3-trust-item">
+          <span class="l3-trust-check">{{ omr_icon('check') }}</span>
+          <span>Checked against verified answer keys</span>
+        </div>
+        <div class="l3-trust-item">
+          <span class="l3-trust-check">{{ omr_icon('check') }}</span>
+          <span>Your answers save if the network drops</span>
+        </div>
+        <div class="l3-trust-item">
+          <span class="l3-trust-check">{{ omr_icon('check') }}</span>
+          <span>Runs in your browser</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  {# ===== 4. RESULTS ("Two numbers. No hiding.") ===== #}
+  <section class="l3-section" id="results">
+    <div class="l3-wrap">
+      <div class="l3-results-grid">
+        <div>
+          <div class="l3-eyebrow">Results</div>
+          <h2 class="l3-h2">Two numbers.<span class="muted">No hiding.</span></h2>
+          <p class="l3-lead">
+            Get 35 right, 10 wrong and skip 5 of 50, and you scored 70% of the paper but 77.8% of what you tried. iTEST shows both, so a good accuracy cannot cover for questions you left blank.
+          </p>
+          <div class="l3-callout">
+            <b style="color:var(--ink)">Score</b> is out of the whole paper. <b style="color:var(--ink)">Accuracy</b> is out of what you attempted.
+          </div>
+          <ul class="l3-checklist">
+            <li>{{ omr_icon('check') }}<span>Every question tagged to its syllabus topic</span></li>
+            <li>{{ omr_icon('check') }}<span>Instant working on every miss</span></li>
+            <li>{{ omr_icon('check') }}<span>Every mock saved in your history</span></li>
+          </ul>
+          <div class="l3-hero-cta" style="margin-top:0">
+            <a href="/register" class="l3-btn l3-btn-dark lg">
+              Get started
+              <span class="l3-btn-circle">{{ omr_icon('arrow-right', 'width:16px;height:16px') }}</span>
+            </a>
+            <a href="#faq" class="l3-underline-link">Read how scores work</a>
+          </div>
+        </div>
+
+        {# Interactive Worked-Example Score vs Accuracy Simulator #}
+        <div class="l3-score-card">
+          <div class="l3-score-top">
+            <span>Worked example · one 50-question paper</span>
+            <span>1h 05m</span>
+          </div>
+          <div class="l3-score-nums">
+            <div>
+              <div class="l3-big-num">70<span class="pct">%</span></div>
+              <div class="l3-big-cap"><b>Score</b> · 35 of all 50</div>
+            </div>
+            <div>
+              <div class="l3-big-num lime"><span id="l3AccVal">77.8</span><span class="pct">%</span></div>
+              <div class="l3-big-cap"><b>Accuracy</b> · 35 of <span id="l3TriedVal">45</span> tried</div>
+            </div>
+          </div>
+
+          <div class="l3-omr-grid50" id="l3Omr50" aria-hidden="true"></div>
+
+          <div class="l3-legend">
+            <span><i style="background:var(--shade)"></i>35 correct</span>
+            <span><i style="background:var(--coral)"></i><b id="l3WrongVal" style="font-weight:500">10</b> wrong</span>
+            <span><i style="border:1.5px solid rgba(255,255,255,.45)"></i><b id="l3SkipLegend" style="font-weight:500">5</b> skipped</span>
+          </div>
+
+          <div class="l3-slider-box">
+            <div class="l3-slider-head">
+              <label for="l3SkipSlider">Questions skipped</label>
+              <span class="mono"><span id="l3SkipCount">5</span> of 50</span>
+            </div>
+            <input type="range" id="l3SkipSlider" class="l3-range" min="0" max="15" value="5" aria-label="Questions skipped out of 50">
+            <div class="l3-slider-note">Still 35 right. Score stays 70%. Only accuracy moves.</div>
+          </div>
+
+          <div class="l3-donext">
+            <div>
+              <div class="l3-donext-eyebrow">DO NEXT</div>
+              <div class="l3-donext-copy"><b>Electrochemistry drill.</b> 6 of your 10 misses were here.</div>
+            </div>
+            <a href="/register" class="l3-donext-btn">Start 15 questions</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  {# ===== 5. THE EXAM HALL (DARK BAND) ===== #}
+  <section class="l3-dark-band" id="exam-hall">
+    <div class="l3-wrap">
+      <div class="l3-eyebrow lime">The exam hall</div>
+      <h2 class="l3-h2 white">The hall, <span class="lime-word">rehearsed.</span></h2>
+      <p class="l3-lead" style="color:rgba(255,255,255,.68);max-width:560px">
+        A countdown you can't pause, an answer sheet you can jump around, and a paper that submits itself at 00:00.
+      </p>
+
+      <div class="l3-hall-stage">
+        <div class="l3-browser-mock">
+          <div class="l3-browser-bar">
+            <span class="l3-browser-dot"></span>
+            <span class="l3-browser-dot"></span>
+            <span class="l3-browser-dot"></span>
+            <span style="margin-left:8px">iTEST · Timed mock</span>
+          </div>
+          <img src="{{ url_for('static', filename='img/screens/D-33-exam.png') }}" alt="iTEST timed mock exam interface on desktop" loading="lazy">
+        </div>
+
+        <div class="l3-mob-exam-phone">
+          <img src="{{ url_for('static', filename='img/screens/M-33-exam.png') }}" alt="iTEST timed mock exam interface on mobile" loading="lazy">
+        </div>
+
+        <div class="l3-ann-grid">
+          <div class="l3-ann-pill"><span class="l3-ann-num">1</span><span>Server kept countdown</span></div>
+          <div class="l3-ann-pill"><span class="l3-ann-num">2</span><span>Every answer autosaves</span></div>
+          <div class="l3-ann-pill"><span class="l3-ann-num">3</span><span>Flag to revisit</span></div>
+          <div class="l3-ann-pill"><span class="l3-ann-num">4</span><span>Jump with the answer sheet</span></div>
+        </div>
+      </div>
+
+      <div class="l3-hall-cards">
+        <div class="l3-hall-card">
+          <span class="l3-hall-ico">{{ omr_icon('wifi-off', 'width:20px;height:20px') }}</span>
+          <div>
+            <h3>Data dropped? Your answers didn't.</h3>
+            <p>They save on your device and sync when you reconnect.</p>
+          </div>
+        </div>
+        <div class="l3-hall-card">
+          <span class="l3-hall-ico">{{ omr_icon('video', 'width:20px;height:20px') }}</span>
+          <div>
+            <h3>Practice never uses your camera.</h3>
+            <p>Some mocks do, like the real hall, and iTEST tells you what it checks before you start. A flag is a note, never a verdict.</p>
+          </div>
+        </div>
+      </div>
+
+      <div style="text-align:center">
+        <a href="/register" class="l3-btn l3-btn-lime">
+          Get started
+          <span class="l3-btn-circle">{{ omr_icon('arrow-right', 'width:16px;height:16px') }}</span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  {# ===== 6. HOW IT WORKS ===== #}
+  <section class="l3-section" id="how-it-works">
+    <div class="l3-wrap">
+      <div class="l3-how-head">
+        <h2 class="l3-h2">From first question<span class="muted">to exam day.</span></h2>
+        <a href="/register" class="l3-btn l3-btn-dark">
+          Get started
+          <span class="l3-btn-circle">{{ omr_icon('arrow-right', 'width:15px;height:15px') }}</span>
+        </a>
+      </div>
+
+      <div class="l3-steps-grid">
+        <div class="l3-step">
+          <div class="l3-step-num">01</div>
+          <h3>Choose your exam</h3>
+          <p>JUPEB or IJMB, your session and the subjects on your registration.</p>
+          <div class="l3-subj-chips" id="l3SubjChips">
+            <button type="button" class="l3-subj-chip on"><span class="dot"></span>Chemistry</button>
+            <button type="button" class="l3-subj-chip on"><span class="dot"></span>Physics</button>
+            <button type="button" class="l3-subj-chip"><span class="dot"></span>Biology</button>
+            <button type="button" class="l3-subj-chip"><span class="dot"></span>Economics</button>
+            <button type="button" class="l3-subj-chip"><span class="dot"></span>Mathematics</button>
+          </div>
+        </div>
+        <div class="l3-step">
+          <div class="l3-step-num">02</div>
+          <h3>Practise by topic</h3>
+          <p>No timer, no camera. After every answer you see the working as well as the letter.</p>
+        </div>
+        <div class="l3-step">
+          <div class="l3-step-num">03</div>
+          <h3>Sit full mocks</h3>
+          <p>Real time pressure on a server kept clock. Flag, jump and change answers until you submit.</p>
+        </div>
+        <div class="l3-step">
+          <div class="l3-step-num">04</div>
+          <h3>Fix what's weak</h3>
+          <p>iTEST groups every answer by topic and tells you exactly what to practise next.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  {# ===== 7. WEAK TOPICS ===== #}
+  <section style="padding:0 0 96px" id="weak-topics">
+    <div class="l3-wrap">
+      <div class="l3-weak-box">
+        <div>
+          <div class="l3-eyebrow">Weak topics</div>
+          <h2 class="l3-h2" style="font-size:clamp(32px,3.8vw,46px)">It names<br>the topic.<span class="muted">Then the fix.</span></h2>
+          <p class="l3-lead" style="font-size:15px">
+            iTEST sorts every answer by topic. Electrochemistry at 40%? It hands you 15 questions on it. Topics show as Strong, Good, Needs work or Weak once you have answered at least 15 in them.
+          </p>
+          <div style="margin-top:24px">
+            <a href="/register" class="l3-btn l3-btn-dark">
+              Get started
+              <span class="l3-btn-circle">{{ omr_icon('arrow-right', 'width:15px;height:15px') }}</span>
+            </a>
+          </div>
+        </div>
+
+        <div class="l3-weak-card">
+          <div class="l3-weak-card-head">
+            <span>EXAMPLE</span>
+            <span>CORRECT</span>
+          </div>
+          <div class="l3-weak-row">
+            <div>
+              <div class="l3-weak-name">Electrochemistry</div>
+              <div class="l3-weak-sub">Chemistry · 8 of 20 correct</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px">
+              <div class="l3-weak-bar"><i style="width:40%;background:var(--coral)"></i></div>
+              <span class="l3-weak-pct" style="color:var(--coral)">40%</span>
+              <a href="/register" class="l3-donext-btn" style="padding:7px 12px;font-size:12px">Practise 15</a>
+            </div>
+          </div>
+          <div class="l3-weak-row">
+            <div>
+              <div class="l3-weak-name">Rotational Motion</div>
+              <div class="l3-weak-sub">Physics · 8 of 18 correct</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px">
+              <div class="l3-weak-bar"><i style="width:44%;background:var(--coral)"></i></div>
+              <span class="l3-weak-pct">44%</span>
+            </div>
+          </div>
+          <div class="l3-weak-row">
+            <div>
+              <div class="l3-weak-name">Chemical Kinetics</div>
+              <div class="l3-weak-sub">Chemistry · 13 of 24 correct</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px">
+              <div class="l3-weak-bar"><i style="width:54%;background:#757670"></i></div>
+              <span class="l3-weak-pct">54%</span>
+            </div>
+          </div>
+          <div class="l3-weak-row">
+            <div>
+              <div class="l3-weak-name">Stoichiometry</div>
+              <div class="l3-weak-sub">Chemistry · 31 of 42 correct</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px">
+              <div class="l3-weak-bar"><i style="width:74%;background:var(--ink)"></i></div>
+              <span class="l3-weak-pct">74%</span>
+            </div>
+          </div>
+          <div class="l3-try-foot" style="border-top:1px solid var(--line);padding-top:12px;margin-top:6px">
+            {{ omr_icon('info', 'width:13px;height:13px;flex-shrink:0') }}
+            <span>No band until there are enough answers to be fair.</span>
+          </div>
+        </div>
+
+        <figure class="l3-weak-phone">
+          <img src="{{ url_for('static', filename='img/screens/M-55-weak-areas.png') }}" alt="Weak areas screen in iTEST mobile app" loading="lazy">
+          <figcaption>From the app</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  {# ===== 8. INSIDE iTEST (KEYPOINTS + AI + 3 MINI CARDS) ===== #}
+  <section class="l3-section" style="padding-top:0" id="keypoints">
+    <div class="l3-wrap">
+      <div class="l3-eyebrow">Inside iTEST</div>
+      <h2 class="l3-h2">Your eBooks<span class="muted">and study help.</span></h2>
+
+      <div class="l3-bento-top">
+        <div class="l3-kp-card l3-hatch-lime">
+          <div class="l3-kp-copy">
+            <div class="l3-eyebrow" style="color:var(--ink);margin-bottom:6px">IES Keypoints eBooks</div>
+            <h3>Your eBooks, inside.</h3>
+            <p>If you bought Keypoints from IES, iTEST is already yours. Log in with the same account.</p>
+            <div class="l3-kp-pills">
+              <span class="l3-kp-pill">IES · JUPEB Chemistry Keypoints</span>
+              <span class="l3-kp-pill">IES · JUPEB Biology Keypoints</span>
+            </div>
+            <a href="/link-ies" class="l3-underline-link">Link my IES account</a>
+          </div>
+          <div class="l3-kp-phone">
+            <img src="{{ url_for('static', filename='img/screens/M-66-keypoints.png') }}" alt="Keypoints eBooks library in iTEST" loading="lazy">
+          </div>
+        </div>
+
+        <div class="l3-ai-card">
+          <div>
+            <div style="display:inline-flex;align-items:center;gap:7px;font-size:13px;color:rgba(255,255,255,.72)">
+              {{ omr_icon('sparkles', 'width:15px;height:15px;color:var(--shade)') }}
+              <span>AI academic assistant</span>
+            </div>
+            <h3>Explains the miss. Says when it isn't sure.</h3>
+          </div>
+          <div style="display:flex;flex-direction:column">
+            <div class="l3-ai-user">Why 0.64 g and not 0.32 g?</div>
+            <div class="l3-ai-bot">Cu 2+ needs two electrons per atom, so halve the moles of electrons, not the mass.</div>
+            <div style="font-size:12px;color:rgba(255,255,255,.5)">Grounded in Keypoints and verified answer keys</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="l3-bento-bottom">
+        <div class="l3-mini-card">
+          <h4>Answer review</h4>
+          <p>Every miss, with the working.</p>
+          <div style="display:flex;gap:10px;margin-top:20px">
+            <span class="l3-omr-row-bub" style="background:var(--coral);border-color:var(--coral);color:#fff;cursor:default">A</span>
+            <span class="l3-omr-row-bub" style="background:var(--ink);border-color:var(--ink);color:var(--shade);cursor:default">B</span>
+            <span class="l3-omr-row-bub" style="cursor:default">C</span>
+            <span class="l3-omr-row-bub" style="cursor:default">D</span>
+          </div>
+        </div>
+        <div class="l3-mini-card">
+          <h4>Three ways to practise</h4>
+          <p>By topic, general subject, or your own custom set.</p>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:18px">
+            <span style="background:var(--ink);color:#fff;padding:7px 14px;border-radius:999px;font-size:12.5px;font-weight:600">By topic</span>
+            <span style="background:var(--paper);color:var(--ink);padding:7px 14px;border-radius:999px;font-size:12.5px;font-weight:500">General subject</span>
+            <span style="background:var(--paper);color:var(--ink);padding:7px 14px;border-radius:999px;font-size:12.5px;font-weight:500">Custom set</span>
+          </div>
+        </div>
+        <div class="l3-mini-card">
+          <h4>Analytics</h4>
+          <p>Every chart comes from your real answers. Nothing estimated, nothing padded.</p>
+          <div style="display:flex;align-items:flex-end;gap:10px;height:48px;margin-top:18px">
+            <span style="width:18px;height:20px;border-radius:6px;background:var(--paper-2)"></span>
+            <span style="width:18px;height:30px;border-radius:6px;background:var(--paper-2)"></span>
+            <span style="width:18px;height:38px;border-radius:6px;background:var(--ink)"></span>
+            <span style="width:18px;height:48px;border-radius:6px;background:var(--shade);border:1.5px solid var(--ink)"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  {# ===== 9. PRICING ("One payment. Both products.") ===== #}
+  <section class="l3-section" style="border-top:1px solid var(--line)" id="pricing">
+    <div class="l3-wrap">
+      <div class="l3-pricing-grid">
+        <div>
+          <div class="l3-eyebrow">Pricing</div>
+          <h2 class="l3-h2">One payment.<span class="muted">Both products.</span></h2>
+          <p class="l3-lead">
+            Keypoints eBooks and iTEST together cover your eBooks and every practice, mock and chart for the whole academic year.
+          </p>
+
+          <a href="/link-ies" class="l3-ies-box">
+            <div style="display:flex;align-items:center;gap:14px">
+              <span class="l3-ies-dot" style="width:36px;height:36px;font-size:11px">IES</span>
+              <div style="font-size:13.5px;line-height:1.45;color:var(--ink-2)">
+                <b style="color:var(--ink)">Already bought Keypoints?</b> You already have iTEST. Log in with your IES account.
+              </div>
+            </div>
+            <span style="width:34px;height:34px;border-radius:999px;border:1px solid var(--line-2);display:inline-flex;align-items:center;justify-content:center;flex-shrink:0">
+              {{ omr_icon('arrow-right', 'width:15px;height:15px') }}
+            </span>
+          </a>
+
+          <div style="font-size:12.5px;color:var(--ink-3)">
+            Built by IGLOBALS Educational Services, the team behind IES Keypoints eBooks.
+          </div>
+        </div>
+
+        <div class="l3-price-card">
+          <div style="font-family:var(--f-mono);font-size:11.5px;color:rgba(255,255,255,.55)">
+            Keypoints + iTEST · JUPEB · {{ vm.session_name }}
+          </div>
+          <div class="l3-price-amount">{{ vm.price_label }}</div>
+          <div style="font-size:13.5px;color:rgba(255,255,255,.65)">per academic year, both products</div>
+
+          <ul class="l3-price-list">
+            <li><span class="chk">{{ omr_icon('check') }}</span><span>Keypoints eBooks for your subjects</span></li>
+            <li><span class="chk">{{ omr_icon('check') }}</span><span>Unlimited topic, general and custom practice</span></li>
+            <li><span class="chk">{{ omr_icon('check') }}</span><span>Timed exams and full mocks</span></li>
+            <li><span class="chk">{{ omr_icon('check') }}</span><span>Results, analytics and weak topics</span></li>
+            <li><span class="chk">{{ omr_icon('check') }}</span><span>AI academic assistant</span></li>
+          </ul>
+
+          <a href="/register" class="l3-btn l3-btn-lime" style="width:100%">
+            Get started · {{ vm.price_label }} a year
+            <span class="l3-btn-circle">{{ omr_icon('arrow-right', 'width:16px;height:16px') }}</span>
+          </a>
+
+          <div style="text-align:center;font-size:12px;color:rgba(255,255,255,.56);margin-top:16px;line-height:1.6">
+            Runs in your browser.<br>
+            Questions about payment or refunds?
+            <a href="mailto:support@iglobalseducationalservices.org" style="color:#fff;text-decoration:underline;text-underline-offset:3px">Email support.</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  {# ===== 10. FAQ ("Before you sign up.") ===== #}
+  <section class="l3-section" style="border-top:1px solid var(--line)" id="faq">
+    <div class="l3-wrap">
+      <div class="l3-faq-grid">
+        <div>
+          <div class="l3-eyebrow">Questions</div>
+          <h2 class="l3-h2">Before you<br>sign up.</h2>
+          <a href="mailto:support@iglobalseducationalservices.org" class="l3-email-pill">
+            {{ omr_icon('mail', 'width:15px;height:15px') }}
+            <span>Still stuck? Email <b>support@iglobalseducationalservices.org</b></span>
+          </a>
+        </div>
+
+        <div class="l3-faq-list" id="l3FaqList">
+          {% set faqs = [
+            ('01', 'I bought Keypoints from IES. Do I pay again?', 'No. iTEST is included in the same ' ~ vm.price_label ~ ' Keypoints + iTEST bundle. Sign in with your IES email and your subjects unlock automatically.'),
+            ('02', 'Does this cover both JUPEB and IJMB?', 'Yes. You choose JUPEB or IJMB and your academic session during setup, and iTEST loads the subjects and question bank for that exam.'),
+            ('03', 'Can I use iTEST on my phone?', 'Yes. iTEST runs right in your phone or laptop browser, and you can install it to your home screen on iPhone or Android for a native app experience.'),
+            ('04', 'What if my internet drops during an exam?', 'Your answers save on your device as you shade them and sync automatically when you reconnect. Your countdown stays tied to the server clock.'),
+            ('05', 'Does every exam use my camera?', 'No. Practice never uses your camera. Only mocks marked as proctored request camera checks, and iTEST explains every rule before you begin.'),
+            ('06', 'What is the difference between Score and Accuracy?', 'Score divides your correct answers by all questions on the paper (including skipped ones). Accuracy divides your correct answers by only the questions you attempted.'),
+            ('07', 'How long does my access last?', 'Access runs for the full academic year (' ~ vm.session_name ~ ') tied to your IES Keypoints + iTEST package. Your past results stay readable even after expiry.'),
+            ('08', 'Who do I talk to if something breaks?', 'Email support@iglobalseducationalservices.org and our support team replies within one working day.')
+          ] %}
+          {% for num, q, a in faqs %}
+          <div class="l3-faq-item{% if loop.first %} open{% endif %}" role="button" tabindex="0" aria-expanded="{{ 'true' if loop.first else 'false' }}">
+            <div class="l3-faq-q">
+              <div><span class="l3-faq-num">{{ num }}</span><span>{{ q }}</span></div>
+              <span class="l3-faq-pm">{{ omr_icon('x' if loop.first else 'plus', 'width:14px;height:14px') }}</span>
+            </div>
+            <div class="l3-faq-a">{{ a }}</div>
+          </div>
           {% endfor %}
-        {% endfor %}
-      </div>
-    </div>
-    <button type="button" class="marq-pause-btn sm" data-marq-toggle aria-label="Pause scrolling strip" aria-pressed="false" title="Pause / Resume">
-      <span data-marq-ico-pause>{{ omr_icon('pause', 'width:13px;height:13px') }}</span>
-      <span data-marq-ico-play style="display:none">{{ omr_icon('play', 'width:13px;height:13px') }}</span>
-    </button>
-  </div>
-
-  <section id="how-it-works-m" class="wrap" style="padding-top:80px">
-    <span class="eyebrow">How it works</span>
-    <h2 class="d2" style="font-size:46px;margin-top:14px">From first<br>question to<br>exam day.</h2>
-    <div class="stack" style="--gap:12px;margin-top:30px">
-      {% for n, t, d in steps %}
-      {% set i = loop.index0 %}
-      <div style="position:relative;border-radius:28px;background:{{ 'var(--ink)' if i==2 else 'var(--card)' }};color:{{ 'var(--paper)' if i==2 else 'var(--ink)' }};box-shadow:{{ 'none' if i==2 else 'var(--e1)' }};padding:22px;overflow:hidden">
-        <div style="position:absolute;right:-4px;top:-22px;font-family:var(--display);font-weight:800;font-size:120px;letter-spacing:-.06em;color:{{ 'rgba(244,242,236,.07)' if i==2 else 'rgba(20,21,18,.05)' }}">{{ n }}</div>
-        <span class="mono" style="font-size:12px;{{ 'color:var(--shade)' if i==2 else 'color:var(--ink-3)' }}">{{ n }}</span>
-        <div class="d3" style="font-size:24px;margin-top:10px">{{ t }}</div>
-        <p class="t-sm" style="margin-top:6px;color:{{ 'var(--on-night-2)' if i==2 else 'var(--ink-2)' }}">{{ d }}</p>
-        <div style="margin-top:16px;padding:14px;border-radius:18px;background:var(--paper);color:var(--ink)">
-          {% if i == 0 %}{{ frag_subjects() }}{% elif i == 1 %}{{ frag_opts() }}{% elif i == 2 %}{{ frag_sheet() }}{% else %}{{ frag_meters() }}{% endif %}
-        </div>
-      </div>
-      {% endfor %}
-    </div>
-  </section>
-
-  <section style="background:var(--ink);color:var(--paper);padding:80px 0 0;margin-top:80px;position:relative;overflow:hidden">
-    <div class="ghost" style="position:absolute;left:-20px;top:30px;font-size:180px">HALL</div>
-    <div class="wrap">
-      <span class="eyebrow on-night">The exam hall</span>
-      <h2 class="d1" style="font-size:64px;margin-top:16px">The hall,<br><span style="color:var(--shade)">rehearsed.</span></h2>
-      <p style="color:var(--on-night-2);margin-top:18px">A countdown you can't pause, an answer sheet you can jump around, and a paper that submits itself at 00:00.</p>
-      <div style="position:relative;height:470px;margin-top:40px">
-        <div class="phone sm" style="position:absolute;left:50%;transform:translateX(-50%);top:0;width:250px;padding:8px;border-radius:44px;box-shadow:0 0 0 1.5px #3A3B36 inset"><img src="{{ p_img }}mobile/M-34-exam-sheet.png" alt="Mobile answer sheet preview" style="border-radius:37px"></div>
-        <div class="annot" style="left:-4px;top:120px"><b>1</b>Server clock</div>
-        <div class="annot" style="right:-4px;top:250px"><b>2</b>Flag to revisit</div>
-        <div class="annot" style="left:4px;top:360px"><b>3</b>Autosaves</div>
-      </div>
-    </div>
-  </section>
-
-  <section class="wrap" style="padding-top:80px">
-    <span class="eyebrow">Results</span>
-    <h2 class="d2" style="font-size:46px;margin-top:14px">Two numbers.<br>No <span class="hl-pill">hiding.</span></h2>
-    <p class="muted" style="margin-top:16px">35 right, 10 wrong, 5 skipped of 50: that's 70% of the paper and 77.8% of what you tried. You see both.</p>
-    <div style="margin-top:26px">{{ result_card(true) }}</div>
-  </section>
-
-  <section style="background:var(--paper-2);padding:72px 0;margin-top:80px">
-    <div class="wrap">
-      <span class="pill-eb"><span class="d"></span>Inside iTEST</span>
-      <h2 class="d2" style="font-size:46px;margin-top:16px">Every mark,<br>accounted <span class="hl-pill">for.</span></h2>
-      <div class="stack" style="--gap:12px;margin-top:28px">
-        <div style="border-radius:30px;background:var(--card);box-shadow:var(--e1);padding:22px"><span class="eyebrow">Weak-area engine</span><div class="d3" style="font-size:26px;margin-top:10px">It names the topic. Then the fix.</div><div style="margin-top:16px;padding:14px;border-radius:18px;background:var(--paper)">{{ frag_meters() }}</div></div>
-        <div style="border-radius:30px;background:var(--ink);color:var(--paper);padding:22px"><span class="eyebrow on-night">AI academic assistant</span><div class="d3" style="font-size:24px;margin-top:10px">Explains the miss. Says when it isn't sure.</div><div style="margin-top:14px;border-radius:16px 16px 16px 4px;background:var(--paper);color:var(--ink);padding:12px 14px;font-size:13px;line-height:1.45">Cu<sup>2+</sup> needs <b class="hl">two</b> electrons per atom, so halve the moles of electrons…</div></div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
-          <div style="border-radius:26px;background:var(--shade);padding:18px;height:170px"><span class="eyebrow" style="color:var(--ink-2)">Keypoints</span><div class="d3" style="font-size:20px;margin-top:8px">Your eBooks, inside.</div></div>
-          <div style="border-radius:26px;background:var(--card);box-shadow:var(--e1);padding:18px;height:170px;display:flex;flex-direction:column"><span class="eyebrow">Bad network</span><div class="d3" style="font-size:20px;margin-top:8px">Your answers stay saved.</div><span class="pill pill-coral" style="margin-top:auto;width:fit-content">{{ omr_icon('wifi-off') }}Offline · saved</span></div>
         </div>
       </div>
     </div>
   </section>
 
-  <section id="pricing-m" class="wrap" style="padding-top:80px">
-    <div style="border-radius:32px;background:var(--ink);color:var(--paper);padding:26px;position:relative;overflow:hidden">
-      <div class="ghost" style="position:absolute;right:-10px;bottom:-14px;font-size:150px">₦</div>
-      <span class="eyebrow on-night">Keypoints + iTEST</span>
-      <div class="kicker-num num" style="font-size:72px;margin-top:16px">{{ vm.bundle_price_fmt }}</div>
-      <div style="color:var(--on-night-2)">per academic year, both products</div>
-      <div class="stack t-sm" style="--gap:10px;margin-top:20px">
-        {% for t in ['Keypoints eBooks for your subjects','Practice, timed exams and mocks','Analytics, weak areas, AI assistant'] %}
-        <div class="row" style="gap:10px"><span class="bub on" style="--s:18px">{{ omr_icon('check', 'width:10px;height:10px;stroke-width:3;position:relative;z-index:1') }}</span>{{ t }}</div>
-        {% endfor %}
-      </div>
-      <a class="btn btn-shade btn-lg btn-block" href="{{ start_url }}" style="margin-top:24px">Get started</a>
-    </div>
-    <a href="/link-ies" style="margin-top:10px;padding:16px;border-radius:22px;background:var(--card);box-shadow:var(--e1);display:flex;gap:12px;align-items:center">
-      <span class="sq ink" style="width:38px;height:38px;border-radius:50%;font-family:var(--display);font-weight:800;font-size:11px">IES</span>
-      <div style="flex:1" class="t-sm"><b>Already bought Keypoints?</b><div class="muted t-xs">iTEST is included. Log in with IES.</div></div>
-      {{ omr_icon('arrow-right') }}
-    </a>
-  </section>
-
-  <section id="faq-m" class="wrap" style="padding:80px 20px 0">
-    <span class="eyebrow">Questions</span>
-    <h2 class="d2" style="font-size:42px;margin-top:14px">Before you sign up.</h2>
-    <div class="stack" style="--gap:8px;margin-top:24px" data-faq-group>
-      {% for q, a in faqs[:4] %}
-      {% set i = loop.index0 %}
-      <div class="faq {{ 'open' if i==2 else '' }}" data-faq-item role="button" tabindex="0" aria-expanded="{{ 'true' if i==2 else 'false' }}" style="padding:18px;gap:14px;border-radius:22px">
-        <span class="n" style="padding-top:3px">0{{ i+1 }}</span>
-        <div style="flex:1">
-          <div class="q" style="font-size:17px">{{ q }}</div>
-          <p data-faq-body class="t-sm" style="margin-top:8px;color:var(--on-night-2);{{ '' if i==2 else 'display:none' }}">{{ a }}</p>
+  {# ===== 11. FINAL CTA BANNER ===== #}
+  <section>
+    <div class="l3-wrap">
+      <div class="l3-cta-banner l3-hatch-lime">
+        <div>
+          <span class="l3-pens-pill">{{ omr_icon('timer') }} 00:00 · Pens down.</span>
+          <h2 class="l3-h2" style="font-size:clamp(36px,4.8vw,56px)">Walk in like you've<br>been there.</h2>
+          <p class="l3-lead" style="color:var(--ink-2);max-width:420px">
+            JUPEB and IJMB mocks, marked at once, with your weak topics named and drilled.
+          </p>
+          <div style="margin-top:28px">
+            <a href="/register" class="l3-btn l3-btn-dark lg">
+              Get started · {{ vm.price_label }} a year
+              <span class="l3-btn-circle">{{ omr_icon('arrow-right', 'width:16px;height:16px') }}</span>
+            </a>
+          </div>
+          <div style="font-size:13px;color:var(--ink-2);margin-top:16px">
+            Runs in your browser. Bought Keypoints?
+            <a href="/link-ies" style="color:var(--ink);font-weight:600;text-decoration:underline;text-underline-offset:3px">Log in with IES instead.</a>
+          </div>
         </div>
-        <span class="pm" style="width:30px;height:30px">{{ omr_icon('minus' if i==2 else 'plus', 'width:14px;height:14px') }}</span>
+
+        <div class="l3-omr-sheet-card" id="l3FooterOmr" aria-label="Interactive mini answer sheet">
+          {% for rnum, chosen in [(1,'B'),(2,'A'),(3,'D'),(4,'C'),(5,'B'),(6,'C')] %}
+          <div class="l3-omr-row" data-omr-row="{{ rnum }}">
+            <span class="l3-omr-row-num">{{ rnum }}</span>
+            {% for opt in ['A','B','C','D'] %}
+            <button type="button" class="l3-omr-row-bub{% if opt == chosen %} on{% endif %}" data-opt="{{ opt }}">{{ opt }}</button>
+            {% endfor %}
+          </div>
+          {% endfor %}
+        </div>
       </div>
-      {% endfor %}
     </div>
   </section>
 
-  <div class="wrap" style="margin-top:80px;position:relative;z-index:2">
-    <div style="border-radius:32px;background:var(--shade);padding:30px 24px;margin-bottom:-70px;position:relative;overflow:hidden">
-      <h2 class="d1" style="font-size:48px">Walk in like you've <span class="hl-pill" style="background:var(--ink);color:var(--shade);padding:0 .14em .06em">been</span> there.</h2>
-      <a class="btn btn-ink btn-lg btn-block" href="{{ reg_url }}" style="margin-top:22px">Create your account</a>
-    </div>
-  </div>
+  {# ===== 12. FOOTER ===== #}
+  <footer class="l3-footer">
+    <div class="l3-wrap">
+      <div class="l3-footer-grid">
+        <div class="l3-footer-brand">
+          <a href="/?landing=1" style="text-decoration:none;display:inline-flex" aria-label="iTEST">
+            {{ omr_logo(22, night=True) }}
+          </a>
+          <p style="font-size:13.5px;line-height:1.6;color:rgba(255,255,255,.62);max-width:290px;margin:16px 0 18px">
+            A-Level exam preparation for JUPEB and IJMB, from IGLOBALS Educational Services.
+          </p>
+          <a href="mailto:support@iglobalseducationalservices.org" style="display:inline-flex;align-items:center;gap:8px;font-size:13px;color:#fff;text-decoration:none">
+            {{ omr_icon('mail', 'width:15px;height:15px;color:var(--shade)') }}
+            <span>support@iglobalseducationalservices.org · replies within one working day</span>
+          </a>
+        </div>
 
-  <footer style="background:var(--ink);color:var(--paper);padding:110px 20px 44px;overflow:hidden">
-    {{ omr_logo(28, true) }}
-    <p class="t-sm" style="color:var(--on-night-2);margin-top:14px">A-Level exam preparation for JUPEB and IJMB, from IGLOBALS Educational Services.</p>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px 20px;margin-top:30px" class="t-sm">
-      <a href="#how-it-works-m" style="color:var(--paper)">How it works</a>
-      <a href="/privacy" style="color:var(--paper)">Privacy notice</a>
-      <a href="#pricing-m" style="color:var(--paper)">Pricing</a>
-      <a href="/terms" style="color:var(--paper)">Terms of use</a>
-      <a href="{{ login_url }}" style="color:var(--paper)">Log in</a>
-      <a href="/proctoring-policy" style="color:var(--paper)">Proctoring policy</a>
+        <div class="l3-footer-col">
+          <h4>Product</h4>
+          <a href="#how-it-works">How it works</a>
+          <a href="#exam-hall">Mock exams</a>
+          <a href="#keypoints">Keypoints eBooks</a>
+          <a href="#pricing">Pricing</a>
+        </div>
+
+        <div class="l3-footer-col">
+          <h4>Account</h4>
+          <a href="/login">Log in</a>
+          <a href="/register">Create account</a>
+          <a href="/link-ies">Link IES account</a>
+          <a href="/help">Help</a>
+        </div>
+
+        <div class="l3-footer-col">
+          <h4>Legal</h4>
+          <a href="/privacy">Privacy notice</a>
+          <a href="/terms">Terms of use</a>
+          <a href="/proctoring-policy">Proctoring policy</a>
+          <a href="/privacy#data-requests">Data requests</a>
+        </div>
+      </div>
+
+      <div class="l3-footer-bottom">
+        <span>&copy; 2026 IGLOBALS Technology Inc. · IGLOBALS Educational Services</span>
+        <span>iTEST is a practice platform. It doesn't certify results or award JUPEB or IJMB qualifications.</span>
+      </div>
+
+      <div class="l3-footer-wordmark" aria-hidden="true">iTEST</div>
     </div>
-    <p class="t-xs" style="color:var(--on-night-2);margin-top:30px;padding-top:18px;border-top:1px solid var(--night-line)">© 2026 IGLOBALS Technology Inc. iTEST is a practice platform and doesn't award JUPEB or IJMB qualifications.</p>
-    <div class="ghost" style="font-size:clamp(96px, 32vw, 150px);text-align:center;margin:24px auto 0;line-height:0.86;color:rgba(244,242,236,.07)">iTEST</div>
   </footer>
-
-  <!-- Sticky mobile CTA (L-m-landing-fold) -->
-  <div id="landingMobileStickyCta" class="omr-sticky-cta {{ 'is-visible' if vm.fold_open else '' }}" data-force="{{ '1' if vm.fold_open else '0' }}">
-    <a class="btn btn-ink btn-lg btn-block" href="{{ start_url }}" style="box-shadow:var(--e3)">Get started <span class="arrow">{{ omr_icon('arrow-right') }}</span></a>
-  </div>
-
-  <!-- Mobile menu sheet -->
-  <div id="landingMobileMenu" class="omr-sheet-wrap" role="dialog" aria-modal="true" aria-label="Menu">
-    <div class="scrim" onclick="document.getElementById('landingMobileMenu').classList.remove('is-open')"></div>
-    <div class="sheet">
-      <div class="handle"></div>
-      <div class="row between" style="margin-bottom:14px">{{ omr_logo(24) }}<button type="button" class="icon-btn" aria-label="Close" onclick="document.getElementById('landingMobileMenu').classList.remove('is-open')">{{ omr_icon('x') }}</button></div>
-      <div class="stack" style="--gap:10px">
-        <a class="btn btn-ghost btn-block" href="#how-it-works-m" onclick="document.getElementById('landingMobileMenu').classList.remove('is-open')">How it works</a>
-        <a class="btn btn-ghost btn-block" href="#pricing-m" onclick="document.getElementById('landingMobileMenu').classList.remove('is-open')">Pricing · {{ vm.bundle_price_fmt }}</a>
-        <a class="btn btn-ghost btn-block" href="/link-ies">Link IES account</a>
-        <a class="btn btn-ink btn-block" href="{{ start_url }}">Get started</a>
-      </div>
-    </div>
-  </div>
 </div>
-</div>
+
+<script>
+(function () {
+  // 1. Mobile Header Drawer
+  const menuBtn = document.getElementById('l3MobMenuBtn');
+  const drawer = document.getElementById('l3MobDrawer');
+  if (menuBtn && drawer) {
+    menuBtn.addEventListener('click', () => {
+      const open = drawer.classList.toggle('is-open');
+      menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+    drawer.querySelectorAll('a').forEach(a => a.addEventListener('click', () => {
+      drawer.classList.remove('is-open');
+      menuBtn.setAttribute('aria-expanded', 'false');
+    }));
+  }
+
+  // 2. Interactive Hero Sample Question ("Try one · Chemistry")
+  const tryCard = document.getElementById('l3TryCard');
+  const tryClock = document.getElementById('l3TryClock');
+  const tryResult = document.getElementById('l3TryResult');
+  if (tryCard && tryResult) {
+    let secs = 45;
+    let timerId = null;
+    const startTimer = () => {
+      if (timerId) return;
+      timerId = setInterval(() => {
+        if (secs > 0) {
+          secs -= 1;
+          if (tryClock) tryClock.textContent = '00:' + String(secs).padStart(2, '0');
+        } else {
+          clearInterval(timerId);
+        }
+      }, 1000);
+    };
+    const opts = tryCard.querySelectorAll('.l3-try-opt');
+    opts.forEach(btn => {
+      btn.addEventListener('click', () => {
+        startTimer();
+        const choice = btn.dataset.opt;
+        opts.forEach(b => b.classList.remove('is-correct', 'is-wrong'));
+        const correctBtn = tryCard.querySelector('.l3-try-opt[data-opt="B"]');
+        if (choice === 'B') {
+          btn.classList.add('is-correct');
+          tryResult.className = 'l3-try-result is-correct';
+          tryResult.innerHTML = '<b style="color:var(--shade)">Correct · B (Ethene).</b> Alkenes contain a C=C double bond and undergo rapid electrophilic addition with bromine water, turning it from orange-brown to colourless at room temperature.';
+        } else {
+          btn.classList.add('is-wrong');
+          if (correctBtn) correctBtn.classList.add('is-correct');
+          tryResult.className = 'l3-try-result is-wrong';
+          tryResult.innerHTML = '<b style="color:var(--coral)">Not quite · Answer is B (Ethene).</b> Ethane and cyclohexane are saturated alkanes, and benzene needs a catalyst. Only ethene reacts quickly at room temperature.';
+        }
+        if (timerId) { clearInterval(timerId); timerId = null; }
+      });
+    });
+  }
+
+  // 3. Interactive Results Score vs Accuracy Simulator (50 OMR bubbles + slider)
+  const grid50 = document.getElementById('l3Omr50');
+  const slider = document.getElementById('l3SkipSlider');
+  const accVal = document.getElementById('l3AccVal');
+  const triedVal = document.getElementById('l3TriedVal');
+  const wrongVal = document.getElementById('l3WrongVal');
+  const skipLegend = document.getElementById('l3SkipLegend');
+  const skipCount = document.getElementById('l3SkipCount');
+  if (grid50 && slider) {
+    const render50 = (skipped) => {
+      const correct = 35;
+      const tried = 50 - skipped;
+      const wrong = tried - correct;
+      const acc = ((correct / tried) * 100).toFixed(1);
+      if (accVal) accVal.textContent = acc;
+      if (triedVal) triedVal.textContent = String(tried);
+      if (wrongVal) wrongVal.textContent = String(wrong);
+      if (skipLegend) skipLegend.textContent = String(skipped);
+      if (skipCount) skipCount.textContent = String(skipped);
+      let html = '';
+      for (let i = 0; i < 50; i++) {
+        const cls = i < correct ? 'ok' : (i < correct + wrong ? 'bad' : 'skip');
+        html += '<span class="l3-omr-dot ' + cls + '"></span>';
+      }
+      grid50.innerHTML = html;
+    };
+    slider.addEventListener('input', () => render50(parseInt(slider.value, 10) || 0));
+    render50(parseInt(slider.value, 10) || 5);
+  }
+
+  // 4. Interactive Subject Chips in Step 01
+  document.querySelectorAll('#l3SubjChips .l3-subj-chip').forEach(chip => {
+    chip.addEventListener('click', () => chip.classList.toggle('on'));
+  });
+
+  // 5. Interactive Mini OMR Sheet in Final CTA Banner
+  document.querySelectorAll('#l3FooterOmr .l3-omr-row').forEach(row => {
+    row.querySelectorAll('.l3-omr-row-bub').forEach(bub => {
+      bub.addEventListener('click', () => {
+        row.querySelectorAll('.l3-omr-row-bub').forEach(b => b.classList.remove('on'));
+        bub.classList.add('on');
+      });
+    });
+  });
+
+  // 6. FAQ Accordion (8 items)
+  const plusIco = '<svg class="ico" style="width:14px;height:14px" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>';
+  const closeIco = '<svg class="ico" style="width:14px;height:14px" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>';
+  document.querySelectorAll('#l3FaqList .l3-faq-item').forEach(item => {
+    const toggle = () => {
+      const willOpen = !item.classList.contains('open');
+      document.querySelectorAll('#l3FaqList .l3-faq-item').forEach(other => {
+        other.classList.remove('open');
+        other.setAttribute('aria-expanded', 'false');
+        const pm = other.querySelector('.l3-faq-pm');
+        if (pm) pm.innerHTML = plusIco;
+      });
+      if (willOpen) {
+        item.classList.add('open');
+        item.setAttribute('aria-expanded', 'true');
+        const pm = item.querySelector('.l3-faq-pm');
+        if (pm) pm.innerHTML = closeIco;
+      }
+    };
+    item.addEventListener('click', toggle);
+    item.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); }
+    });
+  });
+})();
+</script>
 {% endblock %}

@@ -9,11 +9,8 @@
 <div class="app-layout">
     <aside class="app-rail" id="appRail">
         <div class="rail-brand">
-            <a href="{{ url_for('landing.index') }}" style="display:inline-flex;align-items:center;gap:0.55rem;text-decoration:none;color:var(--ink-primary);font-family:var(--font-display);font-weight:800;font-size:1.12rem;">
-                <span style="width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,#2A1058,#6320EE);display:inline-flex;align-items:center;justify-content:center;padding:3px;box-shadow:0 4px 10px rgba(99,32,238,0.22);">
-                    <img src="https://res.cloudinary.com/dicut7e2y/image/upload/v1792506375/itest-logo_qhmrzc.png" alt="iTEST" style="width:22px;height:22px;object-fit:contain;">
-                </span>
-                <span>iTEST</span>
+            <a href="{{ url_for('landing.index') }}" style="display:inline-flex;align-items:center;gap:0.55rem;text-decoration:none;color:var(--ink-primary);">
+                <img src="{{ url_for('static', filename='brand/itest-2-tick-color.svg') }}" alt="iTEST" style="height:26px;width:auto;display:block;">
             </a>
             <button type="button" class="btn btn-ghost btn-sm mobile-more-btn" onclick="toggleMobileRail(false)" aria-label="Close menu">
                 <i data-lucide="x" style="width:16px;height:16px;"></i>

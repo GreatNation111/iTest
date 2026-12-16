@@ -24,9 +24,12 @@ def omr_icon(name: str, cls: str = '', style: str = '') -> Markup:
 
 def omr_logo(size: int = 24, night: bool = False) -> Markup:
     n_cls = ' night' if night else ''
+    filename = 'itest-2-tick-reverse.svg' if night else 'itest-2-tick-color.svg'
+    height_px = max(18, round(size * 1.18))
     return Markup(
-        f'<span class="logo{n_cls}" style="font-size:{size}px">'
-        f'<span class="li"><b class="dt"></b><b class="st"></b></span>TEST</span>'
+        f'<span class="logo{n_cls}" style="display:inline-flex;align-items:center;line-height:1">'
+        f'<img src="/static/brand/{filename}" alt="iTEST" style="height:{height_px}px;width:auto;display:block" />'
+        f'</span>'
     )
 
 

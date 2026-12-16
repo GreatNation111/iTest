@@ -2,10 +2,16 @@
 <html lang="en-NG">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="theme-color" content="#141512">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="iTEST">
     <title>{% block title %}iTEST — A-Level Examination Preparation{% endblock %}</title>
-    <link rel="icon" type="image/png" href="https://res.cloudinary.com/dicut7e2y/image/upload/v1792506375/itest-logo_qhmrzc.png">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='brand/itest-2-tick-favicon-32.png') }}">
+    <link rel="icon" type="image/png" sizes="16x16" href="{{ url_for('static', filename='brand/itest-2-tick-favicon-16.png') }}">
+    <link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('static', filename='brand/itest-2-tick-favicon-180.png') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/tokens.css', v='3.0') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system.css', v='3.0') }}">
     <script src="https://unpkg.com/lucide@latest"></script>

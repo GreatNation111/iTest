@@ -1232,6 +1232,10 @@ def build_account_vm(user, qa_screen: str = '') -> dict:
             'sessions': sessions,
             'all_subjects': subjects,
             'reg_ids': [],
+            'has_ies_package': True,
+            'selected_category_id': categories[0].id if categories else None,
+            'selected_session_id': sessions[0].id if sessions else None,
+            'push_enabled': True,
             'ica_account_url': current_app.config.get('ICA_BASE_URL', 'https://auth.iglobals.com'),
         }
 
@@ -1243,6 +1247,9 @@ def build_account_vm(user, qa_screen: str = '') -> dict:
     short_sess = f"{sess[:5]}{sess[-2:]}" if len(sess) == 9 and '/' in sess else sess
     ph = shell['phone']
     masked = (ph[:8] + ' ••• ' + ph[-4:]) if len(ph) >= 11 else (ph or 'Add phone')
+    ent = shell.get('_entitlement') or {}
+    has_ies_pkg = bool(ent.get('has_paid_access'))
+    prof = user.profile if user else None
 
     return {
         'shell': shell,
@@ -1255,6 +1262,10 @@ def build_account_vm(user, qa_screen: str = '') -> dict:
         'sessions': sessions,
         'all_subjects': subjects,
         'reg_ids': reg_ids,
+        'has_ies_package': has_ies_pkg,
+        'selected_category_id': prof.exam_category_id if prof else None,
+        'selected_session_id': prof.academic_session_id if prof else None,
+        'push_enabled': bool(getattr(prof, 'push_notifications_enabled', True)) if prof else True,
         'ica_account_url': current_app.config.get('ICA_BASE_URL', 'https://auth.iglobals.com'),
     }
 

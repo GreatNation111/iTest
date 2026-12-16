@@ -197,5 +197,103 @@
                 requestAnimationFrame(step);
             });
         }
+
+        // 10. PWA Service Worker Registration + Web Push Manager (iOS 16.4+ PWA & Android)
+        if ('serviceWorker' in navigator && !document.documentElement.dataset.qaMode) {
+            navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
+        }
     });
+
+    function urlBase64ToUint8Array(base64String) {
+        const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+        const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+        const rawData = window.atob(base64);
+        const outputArray = new Uint8Array(rawData.length);
+        for (let i = 0; i < rawData.length; ++i) outputArray[i] = rawData.charCodeAt(i);
+        return outputArray;
+    }
+
+    window.itestPush = {
+        isSupported() {
+            return ('serviceWorker' in navigator) && ('Notification' in window);
+        },
+        isStandalone() {
+            return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+        },
+        async getConfig() {
+            const res = await fetch('/api/push/config', { headers: { 'Accept': 'application/json' } });
+            if (!res.ok) return { push_enabled: false, vapid_public_key: '', subscribed_count: 0 };
+            return res.json();
+        },
+        async enable() {
+            if (!this.isSupported()) {
+                return { ok: false, reason: 'unsupported' };
+            }
+            const perm = await Notification.requestPermission();
+            if (perm !== 'granted') {
+                return { ok: false, reason: 'denied' };
+            }
+            const cfg = await this.getConfig();
+            let subJson = {};
+            try {
+                const reg = await navigator.serviceWorker.ready;
+                if (reg.pushManager && cfg.vapid_public_key) {
+                    let sub = await reg.pushManager.getSubscription();
+                    if (!sub) {
+                        sub = await reg.pushManager.subscribe({
+                            userVisibleOnly: true,
+                            applicationServerKey: urlBase64ToUint8Array(cfg.vapid_public_key)
+                        });
+                    }
+                    subJson = sub.toJSON();
+                }
+            } catch (_) {}
+            const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
+            const res = await fetch('/api/push/subscribe', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },
+                body: JSON.stringify({ subscription: subJson })
+            });
+            return { ok: res.ok, permission: perm, hasVapid: Boolean(cfg.vapid_public_key) };
+        },
+        async disable() {
+            let endpoint = '';
+            try {
+                const reg = await navigator.serviceWorker.ready;
+                if (reg.pushManager) {
+                    const sub = await reg.pushManager.getSubscription();
+                    if (sub) {
+                        endpoint = sub.endpoint;
+                        await sub.unsubscribe();
+                    }
+                }
+            } catch (_) {}
+            const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
+            const res = await fetch('/api/push/unsubscribe', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },
+                body: JSON.stringify({ endpoint, disable_all: true })
+            });
+            return { ok: res.ok };
+        },
+        async sendTest() {
+            const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
+            const res = await fetch('/api/push/test', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf }
+            });
+            if (this.isSupported() && Notification.permission === 'granted') {
+                try {
+                    const reg = await navigator.serviceWorker.ready;
+                    await reg.showNotification('iTEST · Notifications active', {
+                        body: 'Mock exam reminders and result alerts are turned on for this device.',
+                        icon: '/static/brand/itest-pwa-192.png',
+                        badge: '/static/brand/itest-2-tick-favicon-32.png',
+                        data: { url: '/notifications' }
+                    });
+                } catch (_) {}
+            }
+            return res.ok;
+        }
+    };
 })();

@@ -4,6 +4,29 @@
 {% block body %}
 {% set sh = vm.shell %}
 
+{% macro push_card(scope) %}
+<div class="card" style="padding:16px 18px;margin-bottom:22px" data-push-card>
+  <div class="row between" style="gap:14px">
+    <div style="flex:1;min-width:0">
+      <div class="row" style="gap:8px">
+        {{ omr_icon('bell', 'width:17px;height:17px') }}
+        <b style="font-size:15px">Push notifications</b>
+      </div>
+      <div class="t-xs muted" data-push-status style="margin-top:4px;line-height:1.45">
+        Receive mock exam reminders and instant result alerts on this device.
+      </div>
+    </div>
+    <button type="button" class="toggle" data-push-toggle aria-pressed="false" aria-label="Toggle push notifications" onclick="togglePushNotifications(this)">
+      <span class="kn"></span>
+    </button>
+  </div>
+  <div class="row between" data-push-actions style="margin-top:12px;padding-top:12px;border-top:1px solid var(--line);display:none">
+    <span class="t-xs meta">Enabled on this device</span>
+    <button type="button" class="btn btn-ghost btn-sm" onclick="sendTestPush()">Send test alert</button>
+  </div>
+</div>
+{% endmacro %}
+
 {% macro notif_list() %}
 <div class="eyebrow" style="margin-bottom:4px">Today</div>
 {% for ic, t, m, tm, unread, acc, url in vm.today %}
@@ -44,6 +67,7 @@
             <h1 class="d2" style="font-size:44px">Notifications</h1>
             <button type="button" class="t-sm" onclick="markAllNotifsRead()"><b>Mark all read</b></button>
           </div>
+          {{ push_card('desk') }}
           {{ notif_list() }}
         </div>
       </main>
@@ -58,7 +82,10 @@
       <button type="button" class="t-sm" onclick="markAllNotifsRead()"><b>Mark all read</b></button>
     </div>
     <h1 class="m-title" style="font-size:36px">Notifications</h1>
-    <div class="m-body" style="margin-top:14px;padding-bottom:48px">{{ notif_list() }}</div>
+    <div class="m-body" style="margin-top:14px;padding-bottom:48px">
+      {{ push_card('mob') }}
+      {{ notif_list() }}
+    </div>
   </div>
 </div>
 
@@ -70,5 +97,66 @@ async function markAllNotifsRead() {
     location.reload();
   } catch (_) {}
 }
+
+function updatePushCards(on, statusMsg) {
+  document.querySelectorAll('[data-push-card]').forEach(card => {
+    const tgl = card.querySelector('[data-push-toggle]');
+    const st = card.querySelector('[data-push-status]');
+    const act = card.querySelector('[data-push-actions]');
+    if (tgl) {
+      tgl.classList.toggle('on', on);
+      tgl.setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+    if (st && statusMsg) st.textContent = statusMsg;
+    if (act) act.style.display = on ? 'flex' : 'none';
+  });
+}
+
+async function togglePushNotifications(btn) {
+  if (!window.itestPush) return;
+  const currentlyOn = btn.classList.contains('on');
+  if (currentlyOn) {
+    const res = await window.itestPush.disable();
+    if (res.ok) {
+      updatePushCards(false, 'Push notifications are turned off. Toggle back on anytime.');
+      if (window.omrToast) omrToast('Notifications turned off');
+    }
+  } else {
+    const res = await window.itestPush.enable();
+    if (res.ok) {
+      updatePushCards(true, 'Push notifications are active on this device.');
+      if (window.omrToast) omrToast('Notifications enabled');
+    } else if (res.reason === 'denied') {
+      updatePushCards(false, 'Notifications are blocked in your browser or device settings.');
+      if (window.omrToast) omrToast('Permission blocked by browser', 'error');
+    } else {
+      updatePushCards(false, 'On iPhone, tap Share → Add to Home Screen first to enable native push alerts.');
+      if (window.omrToast) omrToast('Install iTEST to Home Screen for iOS push', 'error');
+    }
+  }
+}
+
+async function sendTestPush() {
+  if (!window.itestPush) return;
+  const ok = await window.itestPush.sendTest();
+  if (ok && window.omrToast) omrToast('Test alert sent');
+}
+
+document.addEventListener('DOMContentLoaded', async () => {
+  if (!window.itestPush || document.documentElement.dataset.qaMode) return;
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+  if (isIOS && !window.itestPush.isStandalone()) {
+    updatePushCards(false, 'On iPhone, tap Share → Add to Home Screen, then open iTEST to enable push alerts.');
+    return;
+  }
+  try {
+    const cfg = await window.itestPush.getConfig();
+    const granted = ('Notification' in window) && Notification.permission === 'granted';
+    const isOn = Boolean(cfg.push_enabled && granted);
+    updatePushCards(isOn, isOn
+      ? 'Push notifications are active on this device.'
+      : 'Tap the switch to allow mock reminders and instant result alerts.');
+  } catch (_) {}
+});
 </script>
 {% endblock %}

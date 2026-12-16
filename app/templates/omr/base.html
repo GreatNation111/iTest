@@ -2,24 +2,32 @@
 <html lang="en-NG"{% if qa_mode %} data-qa-mode="1"{% endif %}>
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="theme-color" content="#141512">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="iTEST">
     <title>{% block title %}iTEST{% endblock %}</title>
-    <link rel="icon" type="image/png" href="https://res.cloudinary.com/dicut7e2y/image/upload/v1792506375/itest-logo_qhmrzc.png">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/tokens.css', v='3.1') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css', v='3.1') }}">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='brand/itest-2-tick-favicon-32.png') }}">
+    <link rel="icon" type="image/png" sizes="16x16" href="{{ url_for('static', filename='brand/itest-2-tick-favicon-16.png') }}">
+    <link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('static', filename='brand/itest-2-tick-favicon-180.png') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tokens.css', v='3.3') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css', v='3.3') }}">
     {% if include_landing_css %}
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/landing.css', v='3.1') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/landing.css', v='3.3') }}">
     {% endif %}
     {% block extra_css %}{% endblock %}
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/omr-runtime.css', v='3.2') }}">
-    <script src="{{ url_for('static', filename='js/auth-fetch.js', v='3.1') }}"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/omr-runtime.css', v='3.4') }}">
+    <script src="{{ url_for('static', filename='js/auth-fetch.js', v='3.3') }}"></script>
     {% block head %}{% endblock %}
 </head>
 <body>
     <div id="omrPoliteLive" class="sr-only" aria-live="polite" aria-atomic="true"></div>
     {% block body %}{% endblock %}
-    <script src="{{ url_for('static', filename='js/omr-ui.js', v='3.1') }}"></script>
+    <script src="{{ url_for('static', filename='js/omr-ui.js', v='3.4') }}"></script>
     {% block scripts %}{% endblock %}
 </body>
 </html>
