@@ -1,10 +1,10 @@
 /* iTEST Progressive Web App Service Worker (Caching + Web Push Notifications) */
-const CACHE_NAME = 'itest-pwa-v4';
+const CACHE_NAME = 'itest-pwa-v5';
 const SHELL_ASSETS = [
   '/static/css/tokens.css?v=3.3',
   '/static/css/app.css?v=3.3',
   '/static/css/landing.css?v=3.3',
-  '/static/css/landing-v3.css?v=3.4',
+  '/static/css/landing-v3.css?v=3.5',
   '/static/css/omr-runtime.css?v=3.5',
   '/static/brand/itest-2-tick-color.svg',
   '/static/brand/itest-2-tick-reverse.svg',

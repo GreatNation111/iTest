@@ -1,14 +1,15 @@
 {% extends "omr/base.html" %}
 {% set include_landing_css = True %}
+{% set price = vm.price_label or vm.bundle_price_fmt or '₦1,999' %}
 {% block title %}iTEST — Sit your exam twice. First, here.{% endblock %}
 {% block extra_css %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/landing-v3.css', v='3.4') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/landing-v3.css', v='3.5') }}">
 {% endblock %}
 
 {% block body %}
 <div class="l3-page">
-  {# ===== 1. STICKY HEADER ===== #}
-  <header class="l3-header landing-nav-sticky">
+  {# ===== 1. STICKY HEADER (flush at top: 0) ===== #}
+  <header class="l3-header" id="l3Header">
     <div class="l3-header-inner">
       <a href="/?landing=1" style="text-decoration:none;display:inline-flex;align-items:center" aria-label="iTEST Home">
         {{ omr_logo(22) }}
@@ -16,6 +17,7 @@
 
       <nav class="l3-nav-links" aria-label="Primary">
         <a href="#results">Results</a>
+        <a href="#weak-topics">Weak topics</a>
         <a href="#exam-hall">The exam hall</a>
         <a href="#how-it-works">How it works</a>
         <a href="#keypoints">Keypoints eBooks</a>
@@ -36,14 +38,15 @@
 
     <div class="l3-mob-drawer" id="l3MobDrawer">
       <a href="#results">Results</a>
+      <a href="#weak-topics">Weak topics</a>
       <a href="#exam-hall">The exam hall</a>
       <a href="#how-it-works">How it works</a>
       <a href="#keypoints">Keypoints eBooks</a>
       <a href="#pricing">Pricing</a>
       <a href="#faq">FAQ</a>
       <div style="margin-top:16px">
-        <a href="/register" class="l3-btn l3-btn-dark lg" style="width:100%">
-          Get started · {{ vm.price_label }} a year
+        <a href="/register" class="l3-btn l3-btn-dark lg" style="width:100%;color:#FFFFFF">
+          <span>Get started · {{ price }} a year</span>
           <span class="l3-btn-circle">{{ omr_icon('arrow-right', 'width:16px;height:16px') }}</span>
         </a>
       </div>
@@ -71,10 +74,9 @@
 
           <div class="l3-hero-cta">
             <a href="/register" class="l3-btn l3-btn-dark lg">
-              Get started · {{ vm.price_label }} a year
+              <span>Get started · {{ price }} a year</span>
               <span class="l3-btn-circle">{{ omr_icon('arrow-right', 'width:16px;height:16px') }}</span>
             </a>
-            <a href="#results" class="l3-underline-link">See how a mock is marked</a>
           </div>
 
           <div class="l3-hero-micro">Runs in your browser. No app to install.</div>
@@ -179,7 +181,7 @@
           </ul>
           <div class="l3-hero-cta" style="margin-top:0">
             <a href="/register" class="l3-btn l3-btn-dark lg">
-              Get started
+              <span>Get started</span>
               <span class="l3-btn-circle">{{ omr_icon('arrow-right', 'width:16px;height:16px') }}</span>
             </a>
             <a href="#faq" class="l3-underline-link">Read how scores work</a>
@@ -232,7 +234,87 @@
     </div>
   </section>
 
-  {# ===== 5. THE EXAM HALL (DARK BAND) ===== #}
+  {# ===== 5. WEAK TOPICS (BEFORE EXAM HALL) ===== #}
+  <section style="padding:0 0 96px" id="weak-topics">
+    <div class="l3-wrap">
+      <div class="l3-weak-box">
+        <div>
+          <div class="l3-eyebrow">Weak topics</div>
+          <h2 class="l3-h2" style="font-size:clamp(32px,3.8vw,46px)">It names<br>the topic.<span class="muted">Then the fix.</span></h2>
+          <p class="l3-lead" style="font-size:15px">
+            iTEST sorts every answer by topic. Electrochemistry at 40%? It hands you 15 questions on it. Topics show as Strong, Good, Needs work or Weak once you have answered at least 15 in them.
+          </p>
+          <div style="margin-top:24px">
+            <a href="/register" class="l3-btn l3-btn-dark">
+              <span>Get started</span>
+              <span class="l3-btn-circle">{{ omr_icon('arrow-right', 'width:15px;height:15px') }}</span>
+            </a>
+          </div>
+        </div>
+
+        <div class="l3-weak-card">
+          <div class="l3-weak-card-head">
+            <span>EXAMPLE</span>
+            <span>CORRECT</span>
+          </div>
+          <div class="l3-weak-row">
+            <div>
+              <div class="l3-weak-name">Electrochemistry</div>
+              <div class="l3-weak-sub">Chemistry · 8 of 20 correct</div>
+            </div>
+            <div class="l3-weak-row-right" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+              <div style="display:flex;align-items:center;gap:10px">
+                <div class="l3-weak-bar"><i style="width:40%;background:var(--coral)"></i></div>
+                <span class="l3-weak-pct" style="color:var(--coral)">40%</span>
+              </div>
+              <a href="/register" class="l3-donext-btn" style="padding:7px 12px;font-size:12px">Practise 15</a>
+            </div>
+          </div>
+          <div class="l3-weak-row">
+            <div>
+              <div class="l3-weak-name">Rotational Motion</div>
+              <div class="l3-weak-sub">Physics · 8 of 18 correct</div>
+            </div>
+            <div class="l3-weak-row-right" style="display:flex;align-items:center;gap:10px">
+              <div class="l3-weak-bar"><i style="width:44%;background:var(--coral)"></i></div>
+              <span class="l3-weak-pct">44%</span>
+            </div>
+          </div>
+          <div class="l3-weak-row">
+            <div>
+              <div class="l3-weak-name">Chemical Kinetics</div>
+              <div class="l3-weak-sub">Chemistry · 13 of 24 correct</div>
+            </div>
+            <div class="l3-weak-row-right" style="display:flex;align-items:center;gap:10px">
+              <div class="l3-weak-bar"><i style="width:54%;background:#757670"></i></div>
+              <span class="l3-weak-pct">54%</span>
+            </div>
+          </div>
+          <div class="l3-weak-row">
+            <div>
+              <div class="l3-weak-name">Stoichiometry</div>
+              <div class="l3-weak-sub">Chemistry · 31 of 42 correct</div>
+            </div>
+            <div class="l3-weak-row-right" style="display:flex;align-items:center;gap:10px">
+              <div class="l3-weak-bar"><i style="width:74%;background:var(--ink)"></i></div>
+              <span class="l3-weak-pct">74%</span>
+            </div>
+          </div>
+          <div class="l3-try-foot" style="border-top:1px solid var(--line);padding-top:12px;margin-top:6px">
+            {{ omr_icon('info', 'width:13px;height:13px;flex-shrink:0') }}
+            <span>No band until there are enough answers to be fair.</span>
+          </div>
+        </div>
+
+        <figure class="l3-weak-phone">
+          <img src="{{ url_for('static', filename='img/screens/M-55-weak-areas.png') }}" alt="Weak areas screen in iTEST mobile app" loading="lazy">
+          <figcaption>From the app</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  {# ===== 6. THE EXAM HALL (DARK BAND) ===== #}
   <section class="l3-dark-band" id="exam-hall">
     <div class="l3-wrap">
       <div class="l3-eyebrow lime">The exam hall</div>
@@ -283,20 +365,20 @@
 
       <div style="text-align:center">
         <a href="/register" class="l3-btn l3-btn-lime">
-          Get started
+          <span>Get started</span>
           <span class="l3-btn-circle">{{ omr_icon('arrow-right', 'width:16px;height:16px') }}</span>
         </a>
       </div>
     </div>
   </section>
 
-  {# ===== 6. HOW IT WORKS ===== #}
+  {# ===== 7. HOW IT WORKS (AFTER EXAM HALL) ===== #}
   <section class="l3-section" id="how-it-works">
     <div class="l3-wrap">
       <div class="l3-how-head">
         <h2 class="l3-h2">From first question<span class="muted">to exam day.</span></h2>
         <a href="/register" class="l3-btn l3-btn-dark">
-          Get started
+          <span>Get started</span>
           <span class="l3-btn-circle">{{ omr_icon('arrow-right', 'width:15px;height:15px') }}</span>
         </a>
       </div>
@@ -329,84 +411,6 @@
           <h3>Fix what's weak</h3>
           <p>iTEST groups every answer by topic and tells you exactly what to practise next.</p>
         </div>
-      </div>
-    </div>
-  </section>
-
-  {# ===== 7. WEAK TOPICS ===== #}
-  <section style="padding:0 0 96px" id="weak-topics">
-    <div class="l3-wrap">
-      <div class="l3-weak-box">
-        <div>
-          <div class="l3-eyebrow">Weak topics</div>
-          <h2 class="l3-h2" style="font-size:clamp(32px,3.8vw,46px)">It names<br>the topic.<span class="muted">Then the fix.</span></h2>
-          <p class="l3-lead" style="font-size:15px">
-            iTEST sorts every answer by topic. Electrochemistry at 40%? It hands you 15 questions on it. Topics show as Strong, Good, Needs work or Weak once you have answered at least 15 in them.
-          </p>
-          <div style="margin-top:24px">
-            <a href="/register" class="l3-btn l3-btn-dark">
-              Get started
-              <span class="l3-btn-circle">{{ omr_icon('arrow-right', 'width:15px;height:15px') }}</span>
-            </a>
-          </div>
-        </div>
-
-        <div class="l3-weak-card">
-          <div class="l3-weak-card-head">
-            <span>EXAMPLE</span>
-            <span>CORRECT</span>
-          </div>
-          <div class="l3-weak-row">
-            <div>
-              <div class="l3-weak-name">Electrochemistry</div>
-              <div class="l3-weak-sub">Chemistry · 8 of 20 correct</div>
-            </div>
-            <div style="display:flex;align-items:center;gap:10px">
-              <div class="l3-weak-bar"><i style="width:40%;background:var(--coral)"></i></div>
-              <span class="l3-weak-pct" style="color:var(--coral)">40%</span>
-              <a href="/register" class="l3-donext-btn" style="padding:7px 12px;font-size:12px">Practise 15</a>
-            </div>
-          </div>
-          <div class="l3-weak-row">
-            <div>
-              <div class="l3-weak-name">Rotational Motion</div>
-              <div class="l3-weak-sub">Physics · 8 of 18 correct</div>
-            </div>
-            <div style="display:flex;align-items:center;gap:10px">
-              <div class="l3-weak-bar"><i style="width:44%;background:var(--coral)"></i></div>
-              <span class="l3-weak-pct">44%</span>
-            </div>
-          </div>
-          <div class="l3-weak-row">
-            <div>
-              <div class="l3-weak-name">Chemical Kinetics</div>
-              <div class="l3-weak-sub">Chemistry · 13 of 24 correct</div>
-            </div>
-            <div style="display:flex;align-items:center;gap:10px">
-              <div class="l3-weak-bar"><i style="width:54%;background:#757670"></i></div>
-              <span class="l3-weak-pct">54%</span>
-            </div>
-          </div>
-          <div class="l3-weak-row">
-            <div>
-              <div class="l3-weak-name">Stoichiometry</div>
-              <div class="l3-weak-sub">Chemistry · 31 of 42 correct</div>
-            </div>
-            <div style="display:flex;align-items:center;gap:10px">
-              <div class="l3-weak-bar"><i style="width:74%;background:var(--ink)"></i></div>
-              <span class="l3-weak-pct">74%</span>
-            </div>
-          </div>
-          <div class="l3-try-foot" style="border-top:1px solid var(--line);padding-top:12px;margin-top:6px">
-            {{ omr_icon('info', 'width:13px;height:13px;flex-shrink:0') }}
-            <span>No band until there are enough answers to be fair.</span>
-          </div>
-        </div>
-
-        <figure class="l3-weak-phone">
-          <img src="{{ url_for('static', filename='img/screens/M-55-weak-areas.png') }}" alt="Weak areas screen in iTEST mobile app" loading="lazy">
-          <figcaption>From the app</figcaption>
-        </figure>
       </div>
     </div>
   </section>
@@ -516,7 +520,7 @@
           <div style="font-family:var(--f-mono);font-size:11.5px;color:rgba(255,255,255,.55)">
             Keypoints + iTEST · JUPEB · {{ vm.session_name }}
           </div>
-          <div class="l3-price-amount">{{ vm.price_label }}</div>
+          <div class="l3-price-amount">{{ price }}</div>
           <div style="font-size:13.5px;color:rgba(255,255,255,.65)">per academic year, both products</div>
 
           <ul class="l3-price-list">
@@ -528,7 +532,7 @@
           </ul>
 
           <a href="/register" class="l3-btn l3-btn-lime" style="width:100%">
-            Get started · {{ vm.price_label }} a year
+            <span>Get started · {{ price }} a year</span>
             <span class="l3-btn-circle">{{ omr_icon('arrow-right', 'width:16px;height:16px') }}</span>
           </a>
 
@@ -557,7 +561,7 @@
 
         <div class="l3-faq-list" id="l3FaqList">
           {% set faqs = [
-            ('01', 'I bought Keypoints from IES. Do I pay again?', 'No. iTEST is included in the same ' ~ vm.price_label ~ ' Keypoints + iTEST bundle. Sign in with your IES email and your subjects unlock automatically.'),
+            ('01', 'I bought Keypoints from IES. Do I pay again?', 'No. iTEST is included in the same ' ~ price ~ ' Keypoints + iTEST bundle. Sign in with your IES email and your subjects unlock automatically.'),
             ('02', 'Does this cover both JUPEB and IJMB?', 'Yes. You choose JUPEB or IJMB and your academic session during setup, and iTEST loads the subjects and question bank for that exam.'),
             ('03', 'Can I use iTEST on my phone?', 'Yes. iTEST runs right in your phone or laptop browser, and you can install it to your home screen on iPhone or Android for a native app experience.'),
             ('04', 'What if my internet drops during an exam?', 'Your answers save on your device as you shade them and sync automatically when you reconnect. Your countdown stays tied to the server clock.'),
@@ -592,7 +596,7 @@
           </p>
           <div style="margin-top:28px">
             <a href="/register" class="l3-btn l3-btn-dark lg">
-              Get started · {{ vm.price_label }} a year
+              <span>Get started · {{ price }} a year</span>
               <span class="l3-btn-circle">{{ omr_icon('arrow-right', 'width:16px;height:16px') }}</span>
             </a>
           </div>
@@ -670,6 +674,14 @@
 
 <script>
 (function () {
+  // 0. Sticky header elevation on scroll
+  const hdr = document.getElementById('l3Header');
+  if (hdr) {
+    const onScroll = () => hdr.classList.toggle('is-scrolled', window.scrollY > 12);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+  }
+
   // 1. Mobile Header Drawer
   const menuBtn = document.getElementById('l3MobMenuBtn');
   const drawer = document.getElementById('l3MobDrawer');

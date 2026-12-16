@@ -303,6 +303,7 @@ def build_landing_vm(user=None, qa_screen: str = '') -> dict:
         'shell': {'is_authenticated': bool(user) and not qa_screen},
         'qa_mode': bool(qa_screen),
         'session_name': '2026/2027' if qa_screen else (cur_sess.name if cur_sess else '2026/2027'),
+        'price_label': '₦1,999' if qa_screen else price_fmt,
         'bundle_price_fmt': '₦1,999' if qa_screen else price_fmt,
         'has_direct_packages': False if qa_screen else bool(direct_pkgs),
         'keypoints_url': get_setting('ies_keypoints_base_url', 'https://iglobal-edu.vercel.app'),
