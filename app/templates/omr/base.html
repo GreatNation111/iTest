@@ -4,10 +4,10 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <meta name="theme-color" content="#141512">
+    <meta name="theme-color" content="#F4F2EC">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="iTEST">
     <title>{% block title %}iTEST{% endblock %}</title>
     <link rel="manifest" href="/manifest.webmanifest">
@@ -20,7 +20,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/landing.css', v='3.3') }}">
     {% endif %}
     {% block extra_css %}{% endblock %}
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/omr-runtime.css', v='3.4') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/omr-runtime.css', v='3.5') }}">
     <script src="{{ url_for('static', filename='js/auth-fetch.js', v='3.3') }}"></script>
     {% block head %}{% endblock %}
 </head>

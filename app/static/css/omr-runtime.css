@@ -981,3 +981,36 @@ body {
         transform: translate(6px, 52px) rotate(32deg);
     }
 }
+
+/* ==========================================================================
+   iOS Notched Device / Standalone PWA Safe-Area Insets (iPhone 13/14/15/16)
+   Prevents headers, bell icon, and bottom tabbar from sliding under notch/home bar
+   ========================================================================== */
+@supports (padding-top: env(safe-area-inset-top)) {
+    .omr-mobile-shell {
+        padding-top: env(safe-area-inset-top, 0px);
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    .omr-mobile-shell .m-top {
+        padding-top: calc(10px + env(safe-area-inset-top, 0px));
+        height: auto;
+        min-height: calc(56px + env(safe-area-inset-top, 0px));
+    }
+    /* Avoid double top inset when .m-top is the first child inside .omr-mobile-shell */
+    .omr-mobile-shell:has(> .m-top) {
+        padding-top: 0;
+    }
+    .omr-drawer-panel {
+        padding-top: calc(20px + env(safe-area-inset-top, 0px));
+        padding-bottom: calc(32px + env(safe-area-inset-bottom, 0px));
+    }
+    .comp-mobile .tabbar {
+        bottom: calc(16px + env(safe-area-inset-bottom, 0px)) !important;
+    }
+    .sheet {
+        padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+    }
+    .info-head {
+        padding-top: env(safe-area-inset-top, 0px);
+    }
+}
