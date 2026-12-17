@@ -1,13 +1,14 @@
 {% extends "dashboard/base.html" %}
 
-{% block page_title %}Categories, Sessions &amp; Syllabus{% endblock %}
-{% block page_subtitle %}Manage JUPEB, IJMB, future categories, subjects, topics, and IES Keypoints links.{% endblock %}
+{% block page_title %}Subjects &amp; Syllabus{% endblock %}
+{% block page_subtitle %}Manage JUPEB and IJMB exams, active academic years, subjects, topics, and IES Keypoints eBook links.{% endblock %}
 
 {% block dashboard_content %}
 <div class="two-col-grid" style="margin-bottom:1.25rem;">
-    <!-- Categories -->
+    <!-- Exam Types -->
     <div class="surface-card">
-        <div class="card-title-row"><h3>Examination Categories</h3></div>
+        <div class="card-title-row"><h3>Exam Types</h3></div>
+        <div class="admin-helper-note">Students pick one of these during sign-up (e.g. JUPEB or IJMB).</div>
         <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-bottom:1rem;">
             {% for c in categories %}
             <span class="badge badge-indigo">{{ c.code }} — {{ c.name }}</span>
@@ -16,17 +17,18 @@
         <form method="POST" action="{{ url_for('admin_bp.save_category') }}" style="display:grid;gap:0.65rem;">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <div style="display:grid;grid-template-columns:1fr 2fr;gap:0.5rem;">
-                <input type="text" name="code" class="form-control" placeholder="Code (e.g. IJMB)" required>
-                <input type="text" name="name" class="form-control" placeholder="Display Name" required>
+                <input type="text" name="code" class="form-control" placeholder="Short code (e.g. IJMB)" required>
+                <input type="text" name="name" class="form-control" placeholder="Full Exam Name" required>
             </div>
-            <input type="text" name="description" class="form-control" placeholder="Description">
-            <button type="submit" class="btn btn-obsidian btn-sm">Save Category</button>
+            <input type="text" name="description" class="form-control" placeholder="Short description">
+            <button type="submit" class="btn btn-obsidian btn-sm">Add / Update Exam Type</button>
         </form>
     </div>
 
-    <!-- Academic Sessions -->
+    <!-- Academic Year -->
     <div class="surface-card">
-        <div class="card-title-row"><h3>Academic Sessions</h3></div>
+        <div class="card-title-row"><h3>Academic Year</h3></div>
+        <div class="admin-helper-note">The session marked "Current" is shown on the landing page, onboarding, and student dashboards.</div>
         <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-bottom:1rem;">
             {% for s in sessions %}
             <span class="badge {% if s.is_current %}badge-strong{% else %}badge-muted{% endif %} mono">
@@ -36,15 +38,15 @@
         </div>
         <form method="POST" action="{{ url_for('admin_bp.save_session') }}" style="display:grid;gap:0.65rem;">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <input type="text" name="name" class="form-control" placeholder="Session (e.g. 2026/2027)" required>
+            <input type="text" name="name" class="form-control" placeholder="Academic year (e.g. 2026/2027)" required>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.5rem;">
                 <input type="date" name="start_date" class="form-control">
                 <input type="date" name="end_date" class="form-control">
             </div>
             <label style="font-size:0.84rem;display:flex;align-items:center;gap:0.45rem;">
-                <input type="checkbox" name="is_current" value="1" checked> Set as Current Academic Session
+                <input type="checkbox" name="is_current" value="1" checked> Set as Current Academic Year
             </label>
-            <button type="submit" class="btn btn-obsidian btn-sm">Save Session</button>
+            <button type="submit" class="btn btn-obsidian btn-sm">Save Academic Year</button>
         </form>
     </div>
 </div>
@@ -52,28 +54,30 @@
 <div class="two-col-grid" style="margin-bottom:1.25rem;">
     <!-- Add Subject -->
     <div class="surface-card">
-        <div class="card-title-row"><h3>Add / Update Subject</h3></div>
+        <div class="card-title-row"><h3>Add or Edit a Subject</h3></div>
+        <div class="admin-helper-note">Active subjects appear in student registration, Practice, and Mock Exams.</div>
         <form method="POST" action="{{ url_for('admin_bp.save_subject') }}" style="display:grid;gap:0.65rem;">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.5rem;">
                 <select name="category_id" class="form-control" required>
                     {% for c in categories %}<option value="{{ c.id }}">{{ c.code }}</option>{% endfor %}
                 </select>
-                <input type="text" name="code" class="form-control" placeholder="Code (e.g. CHM)" required>
+                <input type="text" name="code" class="form-control" placeholder="Short code (e.g. CHM)" required>
             </div>
             <div style="display:grid;grid-template-columns:2fr 1fr;gap:0.5rem;">
                 <input type="text" name="name" class="form-control" placeholder="Subject Name" required>
-                <input type="color" name="accent_color" class="form-control" value="#5521B5" style="height:40px;padding:4px;">
+                <input type="color" name="accent_color" class="form-control" value="#141512" style="height:40px;padding:4px;">
             </div>
-            <input type="text" name="catalog_key" class="form-control mono" placeholder="IES catalog_key (optional, e.g. ijmb-chemistry)">
+            <input type="text" name="catalog_key" class="form-control mono" placeholder="IES package key (optional, e.g. jupeb-chemistry)">
             <input type="text" name="description" class="form-control" placeholder="Short syllabus overview">
             <button type="submit" class="btn btn-obsidian btn-sm">Save Subject</button>
         </form>
     </div>
 
-    <!-- Add Topic & Subtopic + Keypoints -->
+    <!-- Add Topic & Link Keypoints -->
     <div class="surface-card">
-        <div class="card-title-row"><h3>Add Topic / Link Keypoints Material</h3></div>
+        <div class="card-title-row"><h3>Topics &amp; Keypoints eBook Links</h3></div>
+        <div class="admin-helper-note">Add syllabus topics for practice, or link a Keypoints eBook page from iglobalseducationalservices.org.</div>
         <form method="POST" action="{{ url_for('admin_bp.save_topic') }}" style="display:grid;gap:0.55rem;margin-bottom:1.1rem;padding-bottom:1rem;border-bottom:1px solid var(--border-hairline);">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <select name="subject_id" class="form-control" required>
@@ -93,41 +97,43 @@
                     {% for s in subjects %}<option value="{{ s.id }}">{{ s.category.code }} · {{ s.name }}</option>{% endfor %}
                 </select>
                 <select name="topic_id" class="form-control">
-                    <option value="">All Subject Topics</option>
+                    <option value="">Entire Subject</option>
                     {% for t in topics %}<option value="{{ t.id }}">{{ t.subject.name }}: {{ t.name }}</option>{% endfor %}
                 </select>
             </div>
-            <input type="text" name="title" class="form-control" placeholder="Keypoints Material Title" required>
+            <input type="text" name="title" class="form-control" placeholder="Keypoints Book / Chapter Title" required>
             <div style="display:grid;grid-template-columns:2fr 1fr;gap:0.5rem;">
-                <input type="url" name="external_url" class="form-control" placeholder="https://iglobal-edu.vercel.app/...">
+                <input type="url" name="external_url" class="form-control" placeholder="https://iglobalseducationalservices.org/...">
                 <input type="text" name="book_code" class="form-control mono" placeholder="Book Code">
             </div>
-            <button type="submit" class="btn btn-indigo btn-sm">Link Keypoints Resource</button>
+            <button type="submit" class="btn btn-obsidian btn-sm">Link Keypoints eBook</button>
         </form>
     </div>
 </div>
 
 <div class="surface-card">
     <div class="card-title-row"><h3>All Subjects ({{ subjects|length }})</h3></div>
-    <table class="clean-table">
-        <thead><tr><th>Category</th><th>Code</th><th>Subject</th><th>Catalog Key</th><th>Status</th><th></th></tr></thead>
-        <tbody>
-            {% for s in subjects %}
-            <tr>
-                <td><span class="badge badge-indigo">{{ s.category.code }}</span></td>
-                <td class="mono">{{ s.code }}</td>
-                <td><strong>{{ s.name }}</strong></td>
-                <td class="mono" style="font-size:0.78rem;">{{ s.catalog_key or '—' }}</td>
-                <td><span class="badge {% if s.is_active %}badge-strong{% else %}badge-muted{% endif %}">{{ 'Active' if s.is_active else 'Inactive' }}</span></td>
-                <td>
-                    <form method="POST" action="{{ url_for('admin_bp.toggle_subject', subject_id=s.id) }}" style="margin:0;">
-                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                        <button type="submit" class="btn btn-surface btn-sm">{{ 'Deactivate' if s.is_active else 'Activate' }}</button>
-                    </form>
-                </td>
-            </tr>
-            {% endfor %}
-        </tbody>
-    </table>
+    <div class="table-scroll">
+        <table class="clean-table">
+            <thead><tr><th>Exam</th><th>Code</th><th>Subject</th><th>IES Key</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody>
+                {% for s in subjects %}
+                <tr>
+                    <td><span class="badge badge-indigo">{{ s.category.code }}</span></td>
+                    <td class="mono">{{ s.code }}</td>
+                    <td><strong>{{ s.name }}</strong></td>
+                    <td class="mono" style="font-size:0.78rem;">{{ s.catalog_key or '—' }}</td>
+                    <td><span class="badge {% if s.is_active %}badge-strong{% else %}badge-muted{% endif %}">{{ 'Visible' if s.is_active else 'Hidden' }}</span></td>
+                    <td>
+                        <form method="POST" action="{{ url_for('admin_bp.toggle_subject', subject_id=s.id) }}" style="margin:0;">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-surface btn-sm">{{ 'Hide' if s.is_active else 'Show' }}</button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
 </div>
 {% endblock %}

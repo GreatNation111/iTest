@@ -1,11 +1,12 @@
 {% extends "raw_base.html" %}
 
 {% block head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/app-shell.css', v='2.2') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/app-shell.css', v='2.4') }}">
 {% block dashboard_head %}{% endblock %}
 {% endblock %}
 
 {% block content %}
+<div class="admin-rail-backdrop" id="adminRailBackdrop" onclick="toggleMobileRail(false)"></div>
 <div class="app-layout">
     <aside class="app-rail" id="appRail">
         <div class="rail-brand">
@@ -64,7 +65,7 @@
                 <i data-lucide="layout-dashboard"></i> Overview
             </a>
             <a href="{{ url_for('admin_bp.taxonomy') }}" class="rail-link {% if request.endpoint == 'admin_bp.taxonomy' %}active{% endif %}">
-                <i data-lucide="folder-tree"></i> Categories &amp; Topics
+                <i data-lucide="folder-tree"></i> Subjects &amp; Syllabus
             </a>
             <a href="{{ url_for('admin_bp.questions') }}" class="rail-link {% if request.endpoint == 'admin_bp.questions' %}active{% endif %}">
                 <i data-lucide="database"></i> Question Bank
@@ -73,26 +74,26 @@
                 <i data-lucide="clipboard-list"></i> Mock Exams
             </a>
             {% if g.current_user.role == 'platform_admin' %}
-            <div class="rail-group-label">Operations</div>
+            <div class="rail-group-label">Site Controls</div>
             <a href="{{ url_for('admin_bp.students') }}" class="rail-link {% if request.endpoint == 'admin_bp.students' %}active{% endif %}">
-                <i data-lucide="users"></i> Students &amp; Grants
+                <i data-lucide="users"></i> Students &amp; Access
             </a>
             <a href="{{ url_for('admin_bp.commerce') }}" class="rail-link {% if request.endpoint == 'admin_bp.commerce' %}active{% endif %}">
-                <i data-lucide="sliders-horizontal"></i> Commerce &amp; Config
+                <i data-lucide="sliders-horizontal"></i> Pricing &amp; Settings
             </a>
             <a href="{{ url_for('admin_bp.proctoring') }}" class="rail-link {% if request.endpoint == 'admin_bp.proctoring' %}active{% endif %}">
-                <i data-lucide="shield-check"></i> Proctoring
+                <i data-lucide="shield-check"></i> Camera Proctoring
             </a>
             <a href="{{ url_for('admin_bp.audit_logs') }}" class="rail-link {% if request.endpoint == 'admin_bp.audit_logs' %}active{% endif %}">
-                <i data-lucide="history"></i> Audit Logs
+                <i data-lucide="history"></i> Activity History
             </a>
             {% endif %}
-            <div class="rail-group-label">Account</div>
+            <div class="rail-group-label">Student App</div>
             <a href="{{ url_for('student_ui.dashboard_home') }}" class="rail-link">
-                <i data-lucide="graduation-cap"></i> Student View
+                <i data-lucide="graduation-cap"></i> Switch to Student App
             </a>
             <a href="{{ url_for('dashboard.settings') }}" class="rail-link {% if request.endpoint == 'dashboard.settings' %}active{% endif %}">
-                <i data-lucide="settings"></i> Settings
+                <i data-lucide="settings"></i> My Account
             </a>
         </nav>
         {% endif %}
@@ -186,6 +187,7 @@
 <script>
 function toggleMobileRail(open) {
     document.getElementById('appRail')?.classList.toggle('mobile-open', !!open);
+    document.getElementById('adminRailBackdrop')?.classList.toggle('open', !!open);
 }
 
 const bellBtn = document.getElementById('notifBellBtn');

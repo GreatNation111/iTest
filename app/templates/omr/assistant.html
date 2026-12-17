@@ -151,7 +151,7 @@
         {% endfor %}
       </div>
     </div>
-    <div style="position:fixed;left:0;right:0;bottom:0;padding:16px 16px 102px;z-index:9">{{ composer('mob', false) }}</div>
+    <div style="position:fixed;left:0;right:0;bottom:calc(94px + env(safe-area-inset-bottom, 0px));padding:10px 16px 12px;background:linear-gradient(to top,var(--paper) 78%,rgba(244,242,236,0));z-index:25">{{ composer('mob', false) }}</div>
     {{ mobile_tabbar(active='ai') }}
     {% else %}
     <div class="m-top">
@@ -170,14 +170,15 @@
         {% endfor %}
       {% endif %}
     </div>
-    <div style="position:fixed;left:0;right:0;bottom:0;padding:28px 16px 28px;background:linear-gradient(to top,var(--paper) 78%,rgba(244,242,236,0));z-index:9">
-      <div class="row" style="gap:8px;overflow:hidden;margin-bottom:10px">
+    <div style="position:fixed;left:0;right:0;bottom:calc(94px + env(safe-area-inset-bottom, 0px));padding:14px 16px 12px;background:linear-gradient(to top,var(--paper) 78%,rgba(244,242,236,0));z-index:25">
+      <div class="row" style="gap:8px;overflow-x:auto;margin-bottom:10px">
         {% for c in ['Give me 5 like this','Explain it simpler','What else do I keep missing?'] %}
-        <button type="button" onclick="quickAsk('{{ c }}')" class="pill pill-white" style="height:36px;padding:0 14px;font-size:13px">{{ c }}</button>
+        <button type="button" onclick="quickAsk('{{ c }}')" class="pill pill-white" style="height:36px;padding:0 14px;font-size:13px;white-space:nowrap">{{ c }}</button>
         {% endfor %}
       </div>
       {{ composer('mob', false) }}
     </div>
+    {{ mobile_tabbar(active='ai') }}
     {% endif %}
 
     <!-- Mobile Assistant Slide-out Context & Threads Drawer -->

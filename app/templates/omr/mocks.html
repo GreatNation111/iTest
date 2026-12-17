@@ -11,90 +11,130 @@
     <div class="omr-desk-main">
       {{ desktop_topbar(sh) }}
       <main class="main">
-        <div class="row between" style="align-items:flex-end;margin-top:6px">
+        <div class="row between" style="align-items:flex-end;margin-top:6px;gap:16px;flex-wrap:wrap">
           <div>
             <div class="eyebrow">{{ sh.cat_code }} · {{ sh.session_name }}</div>
             <h1 class="d2" style="font-size:52px;margin-top:10px">Mock exams</h1>
           </div>
-          <div class="seg" style="width:420px">
-            <button type="button" class="on">Available · {{ vm.avail_cnt }}</button>
-            <button type="button">Upcoming · {{ vm.upcoming_cnt }}</button>
-            <button type="button">Done · {{ vm.done_cnt }}</button>
+          <div class="seg" style="width:420px" data-mock-tabs="desk">
+            <button type="button" class="on" data-tab="avail">Available · {{ vm.avail_cnt }}</button>
+            <button type="button" data-tab="upcoming">Upcoming · {{ vm.upcoming_cnt }}</button>
+            <button type="button" data-tab="done">Done · {{ vm.done_cnt }}</button>
           </div>
         </div>
 
-        <div style="display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:16px;margin-top:26px">
-          {% if vm.featured %}
-          {% set f = vm.featured %}
-          <div style="border-radius:30px;background:var(--ink);color:var(--paper);padding:26px;position:relative;overflow:hidden;grid-row:span 2">
-            <div style="position:absolute;right:-20px;bottom:-60px;font-family:var(--display);font-weight:800;font-size:240px;letter-spacing:-.06em;color:rgba(244,242,236,.05);line-height:1">03</div>
-            <div class="row" style="gap:6px">
-              <span class="pill pill-mono pill-shade" style="height:22px;font-size:10px;padding:0 8px">{{ f.subject }}</span>
-              {% if f.proctored %}<span class="pill pill-mono" style="height:22px;font-size:10px;padding:0 8px;background:transparent;color:var(--paper);box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)">Proctored</span>{% endif %}
-            </div>
-            <div class="d2" style="font-size:44px;margin-top:20px">{{ f.title_html|safe }}</div>
-            <div class="row" style="gap:28px;margin-top:26px">
-              <div><div class="kicker-num num" style="font-size:40px">{{ f.questions }}</div><div class="t-xs" style="color:var(--on-night-2);margin-top:4px">questions</div></div>
-              <div><div class="kicker-num num" style="font-size:40px">{{ f.hours_label }}</div><div class="t-xs" style="color:var(--on-night-2);margin-top:4px">hours</div></div>
-              <div><div class="kicker-num num" style="font-size:40px">{{ f.pass_pct }}</div><div class="t-xs" style="color:var(--on-night-2);margin-top:4px">pass mark</div></div>
-            </div>
-            <p class="t-sm" style="color:var(--on-night-2);margin-top:26px;max-width:380px">{{ f.desc }}</p>
-            <div class="row" style="gap:10px;margin-top:26px;position:relative">
-              <a href="{{ '/mocks/' ~ f.id ~ '/proctoring' if f.proctored else '/mocks/' ~ f.id ~ '/instructions' }}" class="btn btn-shade btn-lg">View instructions {{ omr_icon('arrow-right') }}</a>
-              <span class="t-xs" style="color:var(--on-night-2)">{{ f.open_note }}</span>
-            </div>
-          </div>
-          {% endif %}
-
-          {% for c in vm.cards %}
-          <div style="border-radius:26px;padding:18px;background:var(--card);color:var(--ink);box-shadow:var(--e1)">
-            <div class="row" style="gap:6px;flex-wrap:wrap">
-              <span class="pill pill-mono" style="height:22px;font-size:10px;padding:0 8px">{{ c.subject }}</span>
-              {% if c.in_progress %}<span class="pill pill-mono pill-coral" style="height:22px;font-size:10px;padding:0 8px">In progress</span>{% endif %}
-            </div>
-            <div class="d3" style="font-size:22px;margin-top:12px">{{ c.title }}</div>
-            <div class="row t-sm" style="gap:14px;margin-top:8px;color:var(--ink-2)">
-              <span class="row" style="gap:5px">{{ omr_icon('list-checks', 'width:15px;height:15px') }}{{ c.qs }}</span>
-              <span class="row" style="gap:5px">{{ omr_icon('timer', 'width:15px;height:15px') }}{{ c.dur }}</span>
-              {% if c.pass_pct %}<span class="row" style="gap:5px">{{ omr_icon('target', 'width:15px;height:15px') }}{{ c.pass_pct }}</span>{% endif %}
-            </div>
-            <div style="margin-top:16px">
-              {% if c.in_progress %}
-              <div class="track"><i style="width:{{ c.pct }}%"></i></div>
-              <div class="row between" style="margin-top:10px">
-                <span class="t-xs meta">{{ c.prog_desk }}</span>
-                <a href="/exam/{{ c.attempt_id }}" class="btn btn-ink btn-sm">Resume</a>
+        {# Desktop Available Panel #}
+        <div data-mock-panel="desk-avail">
+          <div style="display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:16px;margin-top:26px">
+            {% if vm.featured %}
+            {% set f = vm.featured %}
+            <div style="border-radius:30px;background:var(--ink);color:var(--paper);padding:26px;position:relative;overflow:hidden;grid-row:span 2">
+              <div style="position:absolute;right:-20px;bottom:-60px;font-family:var(--display);font-weight:800;font-size:240px;letter-spacing:-.06em;color:rgba(244,242,236,.05);line-height:1">03</div>
+              <div class="row" style="gap:6px">
+                <span class="pill pill-mono pill-shade" style="height:22px;font-size:10px;padding:0 8px">{{ f.subject }}</span>
+                {% if f.proctored %}<span class="pill pill-mono" style="height:22px;font-size:10px;padding:0 8px;background:transparent;color:var(--paper);box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)">Proctored</span>{% endif %}
               </div>
-              {% else %}
-              <a href="/mocks/{{ c.id }}/instructions" class="btn {{ 'btn-ghost' if c.cta_style=='ghost' else 'btn-ink' }} btn-sm">View instructions</a>
-              {% endif %}
+              <div class="d2" style="font-size:44px;margin-top:20px">{{ f.title_html|safe }}</div>
+              <div class="row" style="gap:28px;margin-top:26px">
+                <div><div class="kicker-num num" style="font-size:40px">{{ f.questions }}</div><div class="t-xs" style="color:var(--on-night-2);margin-top:4px">questions</div></div>
+                <div><div class="kicker-num num" style="font-size:40px">{{ f.hours_label }}</div><div class="t-xs" style="color:var(--on-night-2);margin-top:4px">hours</div></div>
+                <div><div class="kicker-num num" style="font-size:40px">{{ f.pass_pct }}</div><div class="t-xs" style="color:var(--on-night-2);margin-top:4px">pass mark</div></div>
+              </div>
+              <p class="t-sm" style="color:var(--on-night-2);margin-top:26px;max-width:380px">{{ f.desc }}</p>
+              <div class="row" style="gap:10px;margin-top:26px;position:relative">
+                <a href="{{ '/mocks/' ~ f.id ~ '/proctoring' if f.proctored else '/mocks/' ~ f.id ~ '/instructions' }}" class="btn btn-shade btn-lg">View instructions {{ omr_icon('arrow-right') }}</a>
+                <span class="t-xs" style="color:var(--on-night-2)">{{ f.open_note }}</span>
+              </div>
             </div>
-          </div>
-          {% endfor %}
+            {% endif %}
 
+            {% for c in vm.cards %}
+            <div style="border-radius:26px;padding:18px;background:var(--card);color:var(--ink);box-shadow:var(--e1)">
+              <div class="row" style="gap:6px;flex-wrap:wrap">
+                <span class="pill pill-mono" style="height:22px;font-size:10px;padding:0 8px">{{ c.subject }}</span>
+                {% if c.proctored %}<span class="pill pill-mono pill-line" style="height:22px;font-size:10px;padding:0 8px">Proctored</span>{% endif %}
+                {% if c.in_progress %}<span class="pill pill-mono pill-coral" style="height:22px;font-size:10px;padding:0 8px">In progress</span>{% endif %}
+              </div>
+              <div class="d3" style="font-size:22px;margin-top:12px">{{ c.title }}</div>
+              <div class="row t-sm" style="gap:14px;margin-top:8px;color:var(--ink-2)">
+                <span class="row" style="gap:5px">{{ omr_icon('list-checks', 'width:15px;height:15px') }}{{ c.qs }}</span>
+                <span class="row" style="gap:5px">{{ omr_icon('timer', 'width:15px;height:15px') }}{{ c.dur }}</span>
+                {% if c.pass_pct %}<span class="row" style="gap:5px">{{ omr_icon('target', 'width:15px;height:15px') }}{{ c.pass_pct }}</span>{% endif %}
+              </div>
+              <div style="margin-top:16px">
+                {% if c.in_progress %}
+                <div class="track"><i style="width:{{ c.pct }}%"></i></div>
+                <div class="row between" style="margin-top:10px">
+                  <span class="t-xs meta">{{ c.prog_desk }}</span>
+                  <a href="/exam/{{ c.attempt_id }}" class="btn btn-ink btn-sm">Resume</a>
+                </div>
+                {% else %}
+                <a href="{{ '/mocks/' ~ c.id ~ '/proctoring' if c.proctored else '/mocks/' ~ c.id ~ '/instructions' }}" class="btn {{ 'btn-ghost' if c.cta_style=='ghost' else 'btn-ink' }} btn-sm">View instructions</a>
+                {% endif %}
+              </div>
+            </div>
+            {% endfor %}
+
+            {% if not vm.featured and not vm.cards %}
+            <div class="card" style="grid-column:1 / -1;padding:36px;text-align:center">
+              <div class="d3" style="font-size:22px">No mock exams published yet</div>
+              <p class="t-sm muted" style="margin-top:8px">Published full mock exams for {{ sh.cat_code }} will appear here.</p>
+            </div>
+            {% endif %}
+          </div>
+
+          <div class="row between" style="margin-top:30px"><h2 class="d3" style="font-size:22px">Recent results</h2><a href="/history" class="t-sm muted">All {{ vm.done_cnt }}</a></div>
+          <div class="card" style="margin-top:12px;padding:4px 20px">
+            {% for r in vm.recent_results %}
+            <a href="/results/{{ r.id }}" class="lrow">
+              <div class="sq ink">{{ omr_icon('timer') }}</div>
+              <div style="flex:1"><b style="font-weight:600">{{ r.title }}</b><div class="t-xs meta">{{ r.meta }}</div></div>
+              <span class="band muted" style="margin-right:20px"><span class="meter {{ r.band }}"></span>{{ r.band_label }}</span>
+              <div class="d3 num" style="font-size:22px;width:60px;text-align:right">{{ r.score }}</div>
+              {{ omr_icon('chevron-right', 'color:var(--ink-3);margin-left:12px') }}
+            </a>
+            {% else %}
+            <div class="t-sm muted" style="padding:16px 0">No completed mock exams yet.</div>
+            {% endfor %}
+          </div>
+        </div>
+
+        {# Desktop Upcoming Panel #}
+        <div data-mock-panel="desk-upcoming" class="hidden" style="margin-top:26px">
           {% if vm.upcoming %}
-          <div style="border-radius:26px;padding:18px;box-shadow:inset 0 0 0 1.5px var(--line-2);border:0;background:repeating-linear-gradient(-45deg,transparent 0 10px,rgba(20,21,18,.025) 10px 20px)">
+          <div style="max-width:440px;border-radius:26px;padding:22px;box-shadow:inset 0 0 0 1.5px var(--line-2);background:repeating-linear-gradient(-45deg,transparent 0 10px,rgba(20,21,18,.025) 10px 20px)">
             <div class="row" style="gap:6px"><span class="pill pill-mono pill-line" style="height:22px;font-size:10px;padding:0 8px">Upcoming</span></div>
-            <div class="d3" style="font-size:22px;margin-top:12px">{{ vm.upcoming.title }}</div>
+            <div class="d3" style="font-size:24px;margin-top:12px">{{ vm.upcoming.title }}</div>
             <div class="t-sm muted" style="margin-top:8px">{{ vm.upcoming.note }}</div>
             <button type="button" class="btn btn-soft btn-sm" style="margin-top:16px" onclick="window.omrToast && omrToast('Reminder set')">{{ omr_icon('bell') }}Remind me</button>
           </div>
+          {% else %}
+          <div class="card" style="padding:36px;text-align:center;max-width:520px">
+            <div class="sq" style="margin:0 auto 14px">{{ omr_icon('calendar') }}</div>
+            <div class="d3" style="font-size:22px">No upcoming mocks scheduled</div>
+            <p class="t-sm muted" style="margin-top:8px">All published {{ sh.cat_code }} mock papers are currently open under Available.</p>
+          </div>
           {% endif %}
         </div>
 
-        <div class="row between" style="margin-top:30px"><h2 class="d3" style="font-size:22px">Recent results</h2><a href="/history" class="t-sm muted">All {{ vm.done_cnt }}</a></div>
-        <div class="card" style="margin-top:12px;padding:4px 20px">
-          {% for r in vm.recent_results %}
-          <a href="/results/{{ r.id }}" class="lrow">
-            <div class="sq ink">{{ omr_icon('timer') }}</div>
-            <div style="flex:1"><b style="font-weight:600">{{ r.title }}</b><div class="t-xs meta">{{ r.meta }}</div></div>
-            <span class="band muted" style="margin-right:20px"><span class="meter {{ r.band }}"></span>{{ r.band_label }}</span>
-            <div class="d3 num" style="font-size:22px;width:60px;text-align:right">{{ r.score }}</div>
-            {{ omr_icon('chevron-right', 'color:var(--ink-3);margin-left:12px') }}
-          </a>
-          {% else %}
-          <div class="t-sm muted" style="padding:16px 0">No completed mock exams yet.</div>
-          {% endfor %}
+        {# Desktop Done Panel #}
+        <div data-mock-panel="desk-done" class="hidden" style="margin-top:26px">
+          <div class="card" style="padding:4px 20px">
+            {% for r in vm.recent_results %}
+            <a href="/results/{{ r.id }}" class="lrow">
+              <div class="sq ink">{{ omr_icon('timer') }}</div>
+              <div style="flex:1"><b style="font-weight:600">{{ r.title }}</b><div class="t-xs meta">{{ r.meta }}</div></div>
+              <span class="band muted" style="margin-right:20px"><span class="meter {{ r.band }}"></span>{{ r.band_label }}</span>
+              <div class="d3 num" style="font-size:22px;width:60px;text-align:right">{{ r.score }}</div>
+              {{ omr_icon('chevron-right', 'color:var(--ink-3);margin-left:12px') }}
+            </a>
+            {% else %}
+            <div style="padding:36px;text-align:center">
+              <div class="d3" style="font-size:22px">No completed mocks yet</div>
+              <p class="t-sm muted" style="margin-top:8px">Once you submit a timed mock exam, your score and review will show here.</p>
+            </div>
+            {% endfor %}
+          </div>
         </div>
       </main>
     </div>
@@ -115,12 +155,14 @@
     <p class="muted" style="padding:8px 20px 0">Full papers under real time pressure. Marked when you submit.</p>
 
     <div class="m-body" style="margin-top:18px">
-      <div class="seg">
-        <button type="button" class="on">Available · {{ vm.avail_cnt }}</button>
-        <button type="button">Upcoming · {{ vm.upcoming_cnt }}</button>
-        <button type="button">Done · {{ vm.done_cnt }}</button>
+      <div class="seg" data-mock-tabs="mob">
+        <button type="button" class="on" data-tab="avail">Available · {{ vm.avail_cnt }}</button>
+        <button type="button" data-tab="upcoming">Upcoming · {{ vm.upcoming_cnt }}</button>
+        <button type="button" data-tab="done">Done · {{ vm.done_cnt }}</button>
       </div>
-      <div class="stack" style="--gap:10px;margin-top:16px">
+
+      {# Mobile Available Panel #}
+      <div class="stack" style="--gap:10px;margin-top:16px" data-mock-panel="mob-avail">
         {% if vm.featured %}
         {% set f = vm.featured %}
         <div style="border-radius:26px;padding:18px;background:var(--ink);color:var(--paper)">
@@ -143,6 +185,7 @@
         <div style="border-radius:26px;padding:18px;background:var(--card);color:var(--ink);box-shadow:var(--e1)">
           <div class="row" style="gap:6px;flex-wrap:wrap">
             <span class="pill pill-mono" style="height:22px;font-size:10px;padding:0 8px">{{ c.subject }}</span>
+            {% if c.proctored %}<span class="pill pill-mono pill-line" style="height:22px;font-size:10px;padding:0 8px">Proctored</span>{% endif %}
             {% if c.in_progress %}<span class="pill pill-mono pill-coral" style="height:22px;font-size:10px;padding:0 8px">In progress</span>{% endif %}
           </div>
           <div class="d3" style="font-size:22px;margin-top:12px">{{ c.title }}</div>
@@ -157,15 +200,81 @@
               <a href="/exam/{{ c.attempt_id }}" class="btn btn-ink btn-sm">Resume</a>
             </div>
             {% else %}
-            <a href="/mocks/{{ c.id }}/instructions" class="btn btn-ink btn-block">View instructions</a>
+            <a href="{{ '/mocks/' ~ c.id ~ '/proctoring' if c.proctored else '/mocks/' ~ c.id ~ '/instructions' }}" class="btn btn-ink btn-block">View instructions</a>
             {% endif %}
           </div>
         </div>
         {% endfor %}
+
+        {% if not vm.featured and not vm.cards %}
+        <div class="card" style="padding:26px;text-align:center">
+          <div class="d3" style="font-size:20px">No mock exams published yet</div>
+          <p class="t-sm muted" style="margin-top:8px">Published full mock exams for {{ sh.cat_code }} will appear here.</p>
+        </div>
+        {% endif %}
       </div>
+
+      {# Mobile Upcoming Panel #}
+      <div class="stack hidden" style="--gap:10px;margin-top:16px" data-mock-panel="mob-upcoming">
+        {% if vm.upcoming %}
+        <div class="card" style="padding:20px">
+          <span class="pill pill-mono pill-line" style="height:22px;font-size:10px;padding:0 8px">Upcoming</span>
+          <div class="d3" style="font-size:22px;margin-top:10px">{{ vm.upcoming.title }}</div>
+          <div class="t-sm muted" style="margin-top:6px">{{ vm.upcoming.note }}</div>
+          <button type="button" class="btn btn-soft btn-sm" style="margin-top:14px" onclick="window.omrToast && omrToast('Reminder set')">{{ omr_icon('bell') }}Remind me</button>
+        </div>
+        {% else %}
+        <div class="card" style="padding:28px 20px;text-align:center">
+          <div class="sq" style="margin:0 auto 12px">{{ omr_icon('calendar') }}</div>
+          <div class="d3" style="font-size:20px">No upcoming mocks yet</div>
+          <p class="t-sm muted" style="margin-top:6px">All published mock exams are already open in Available.</p>
+        </div>
+        {% endif %}
+      </div>
+
+      {# Mobile Done Panel #}
+      <div class="stack hidden" style="--gap:10px;margin-top:16px" data-mock-panel="mob-done">
+        {% for r in vm.recent_results %}
+        <a href="/results/{{ r.id }}" class="card" style="padding:16px;display:flex;align-items:center;gap:12px">
+          <div class="sq ink">{{ omr_icon('timer') }}</div>
+          <div style="flex:1;min-width:0">
+            <div style="font-weight:600;font-size:15px">{{ r.title }}</div>
+            <div class="t-xs meta" style="margin-top:2px">{{ r.meta }}</div>
+          </div>
+          <div style="text-align:right">
+            <div class="d3 num" style="font-size:20px">{{ r.score }}</div>
+            <div class="t-xs muted">{{ r.band_label }}</div>
+          </div>
+        </a>
+        {% else %}
+        <div class="card" style="padding:28px 20px;text-align:center">
+          <div class="sq" style="margin:0 auto 12px">{{ omr_icon('clipboard-check') }}</div>
+          <div class="d3" style="font-size:20px">No completed mocks yet</div>
+          <p class="t-sm muted" style="margin-top:6px">Sit any mock exam from Available and your marked results will appear here.</p>
+        </div>
+        {% endfor %}
+      </div>
+
       <div style="height:130px"></div>
     </div>
     {{ mobile_tabbar(active='mocks') }}
   </div>
 </div>
+
+<script>
+document.querySelectorAll('[data-mock-tabs]').forEach(seg => {
+  const scope = seg.getAttribute('data-mock-tabs');
+  seg.querySelectorAll('button[data-tab]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const tab = btn.getAttribute('data-tab');
+      seg.querySelectorAll('button').forEach(b => b.classList.remove('on'));
+      btn.classList.add('on');
+      ['avail', 'upcoming', 'done'].forEach(t => {
+        const panel = document.querySelector(`[data-mock-panel="${scope}-${t}"]`);
+        if (panel) panel.classList.toggle('hidden', t !== tab);
+      });
+    });
+  });
+});
+</script>
 {% endblock %}

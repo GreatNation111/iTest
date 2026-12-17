@@ -1004,8 +1004,15 @@ body {
         padding-top: calc(20px + env(safe-area-inset-top, 0px));
         padding-bottom: calc(32px + env(safe-area-inset-bottom, 0px));
     }
-    .comp-mobile .tabbar {
-        bottom: calc(16px + env(safe-area-inset-bottom, 0px)) !important;
+    .comp-mobile .tabbar,
+    .omr-mobile-shell .tabbar {
+        position: fixed !important;
+        left: 50% !important;
+        right: auto !important;
+        transform: translateX(-50%) !important;
+        bottom: calc(14px + env(safe-area-inset-bottom, 0px)) !important;
+        height: 66px !important;
+        z-index: 35 !important;
     }
     .sheet {
         padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));

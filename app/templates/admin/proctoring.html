@@ -1,60 +1,69 @@
 {% extends "dashboard/base.html" %}
 
-{% block page_title %}Proctoring Review{% endblock %}
-{% block page_subtitle %}Human-in-the-loop inspection of flagged mock examinations (PRD 4.13).{% endblock %}
+{% block page_title %}Camera Proctoring{% endblock %}
+{% block page_subtitle %}Review mock exams where a student left the exam tab or triggered a camera alert.{% endblock %}
 
 {% block dashboard_content %}
+<div class="admin-helper-note" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+    <span>Want to turn camera proctoring <b>ON</b> or <b>OFF</b> for all student Mock Exams? Toggle <b>"Turn on Camera Proctoring for Mock Exams"</b> in Pricing &amp; Settings.</span>
+    <a href="{{ url_for('admin_bp.commerce') }}" class="btn btn-obsidian btn-sm">Open Pricing &amp; Settings</a>
+</div>
+
 <div class="surface-card" style="margin-bottom:1.25rem;">
-    <div class="card-title-row"><h2>Flagged Examinations</h2></div>
+    <div class="card-title-row"><h2>Flagged Mock Exams</h2></div>
     {% if flagged_attempts %}
-    <table class="clean-table">
-        <thead><tr><th>Candidate</th><th>Exam</th><th>Summary</th><th>Outcome</th><th>Action</th></tr></thead>
-        <tbody>
-            {% for att in flagged_attempts %}
-            <tr>
-                <td>{{ att.user.email if att.user else att.user_id }}</td>
-                <td>{{ att.title }}</td>
-                <td class="mono" style="font-size:0.78rem;">{{ att.proctoring_summary }}</td>
-                <td><span class="badge badge-amber">{{ att.review_outcome }}</span></td>
-                <td>
-                    <form method="POST" action="{{ url_for('admin_bp.review_proctoring', attempt_id=att.id) }}" style="display:flex;gap:0.35rem;margin:0;">
-                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                        <select name="review_outcome" class="form-control" style="padding:0.25rem 0.45rem;font-size:0.78rem;width:auto;">
-                            <option value="cleared">Clear</option>
-                            <option value="invalidated">Invalidate</option>
-                        </select>
-                        <input type="text" name="review_notes" class="form-control" placeholder="Notes" style="padding:0.25rem 0.45rem;font-size:0.78rem;width:140px;">
-                        <button type="submit" class="btn btn-surface btn-sm">Save</button>
-                    </form>
-                </td>
-            </tr>
-            {% endfor %}
-        </tbody>
-    </table>
+    <div class="table-scroll">
+        <table class="clean-table">
+            <thead><tr><th>Student</th><th>Mock Exam</th><th>What Happened</th><th>Status</th><th>Decision</th></tr></thead>
+            <tbody>
+                {% for att in flagged_attempts %}
+                <tr>
+                    <td>{{ att.user.email if att.user else att.user_id }}</td>
+                    <td>{{ att.title }}</td>
+                    <td class="mono" style="font-size:0.78rem;">{{ att.proctoring_summary }}</td>
+                    <td><span class="badge badge-amber">{{ att.review_outcome }}</span></td>
+                    <td>
+                        <form method="POST" action="{{ url_for('admin_bp.review_proctoring', attempt_id=att.id) }}" style="display:flex;gap:0.35rem;margin:0;">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <select name="review_outcome" class="form-control" style="padding:0.25rem 0.45rem;font-size:0.78rem;width:auto;">
+                                <option value="cleared">Approve Result</option>
+                                <option value="invalidated">Cancel Result</option>
+                            </select>
+                            <input type="text" name="review_notes" class="form-control" placeholder="Note for student" style="padding:0.25rem 0.45rem;font-size:0.78rem;width:140px;">
+                            <button type="submit" class="btn btn-surface btn-sm">Save</button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
     {% else %}
-    <p style="margin:0;color:var(--ink-secondary);font-size:0.88rem;">No flagged examination sessions awaiting review.</p>
+    <p style="margin:0;color:var(--ink-secondary);font-size:0.88rem;">No flagged mock exams waiting for review right now.</p>
     {% endif %}
 </div>
 
 <div class="surface-card">
-    <div class="card-title-row"><h3>Recent Incident Events</h3></div>
+    <div class="card-title-row"><h3>Recent Camera &amp; Tab Alerts</h3></div>
     {% if events %}
-    <table class="clean-table">
-        <thead><tr><th>Time</th><th>Attempt ID</th><th>Event Type</th><th>Severity</th><th>Reviewed</th></tr></thead>
-        <tbody>
-            {% for ev in events %}
-            <tr>
-                <td class="mono" style="font-size:0.78rem;">{{ ev.occurred_at.strftime('%d %b %Y, %H:%M') if ev.occurred_at else '' }}</td>
-                <td class="mono" style="font-size:0.78rem;">{{ ev.attempt_id[:12] }}...</td>
-                <td>{{ ev.event_type }}</td>
-                <td><span class="badge badge-amber">{{ ev.severity }}</span></td>
-                <td>{{ ev.reviewed_at.strftime('%d %b') if ev.reviewed_at else 'Pending' }}</td>
-            </tr>
-            {% endfor %}
-        </tbody>
-    </table>
+    <div class="table-scroll">
+        <table class="clean-table">
+            <thead><tr><th>Time</th><th>Exam Session</th><th>Alert Type</th><th>Severity</th><th>Reviewed</th></tr></thead>
+            <tbody>
+                {% for ev in events %}
+                <tr>
+                    <td class="mono" style="font-size:0.78rem;">{{ ev.occurred_at.strftime('%d %b %Y, %H:%M') if ev.occurred_at else '' }}</td>
+                    <td class="mono" style="font-size:0.78rem;">{{ ev.attempt_id[:12] }}...</td>
+                    <td>{{ ev.event_type }}</td>
+                    <td><span class="badge badge-amber">{{ ev.severity }}</span></td>
+                    <td>{{ ev.reviewed_at.strftime('%d %b') if ev.reviewed_at else 'Pending' }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
     {% else %}
-    <p style="margin:0;color:var(--ink-secondary);font-size:0.88rem;">No proctoring events recorded.</p>
+    <p style="margin:0;color:var(--ink-secondary);font-size:0.88rem;">No camera or tab-switch alerts recorded yet.</p>
     {% endif %}
 </div>
 {% endblock %}

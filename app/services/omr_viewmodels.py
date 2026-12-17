@@ -200,7 +200,7 @@ def build_shell_vm(user=None, qa_screen: str = '') -> dict:
             'pkg_pct': 14,
             'has_active_pkg': True,
             'bundle_price_fmt': '₦1,999',
-            'keypoints_url': get_setting('ies_keypoints_base_url', 'https://iglobal-edu.vercel.app'),
+            'keypoints_url': get_setting('ies_keypoints_base_url', 'https://iglobalseducationalservices.org'),
         }
 
     if not user:
@@ -233,7 +233,7 @@ def build_shell_vm(user=None, qa_screen: str = '') -> dict:
             'pkg_pct': 0,
             'has_active_pkg': False,
             'bundle_price_fmt': price_fmt,
-            'keypoints_url': get_setting('ies_keypoints_base_url', 'https://iglobal-edu.vercel.app'),
+            'keypoints_url': get_setting('ies_keypoints_base_url', 'https://iglobalseducationalservices.org'),
         }
 
     parts = (user.full_name or 'Student').strip().split()
@@ -289,7 +289,7 @@ def build_shell_vm(user=None, qa_screen: str = '') -> dict:
         'pkg_pct': pkg_pct,
         'has_active_pkg': has_active,
         'bundle_price_fmt': price_fmt,
-        'keypoints_url': ent.get('keypoints_base_url') or get_setting('ies_keypoints_base_url', 'https://iglobal-edu.vercel.app'),
+        'keypoints_url': ent.get('keypoints_base_url') or get_setting('ies_keypoints_base_url', 'https://iglobalseducationalservices.org'),
         '_analytics': analytics,
         '_entitlement': ent,
     }
@@ -306,7 +306,7 @@ def build_landing_vm(user=None, qa_screen: str = '') -> dict:
         'price_label': '₦1,999' if qa_screen else price_fmt,
         'bundle_price_fmt': '₦1,999' if qa_screen else price_fmt,
         'has_direct_packages': False if qa_screen else bool(direct_pkgs),
-        'keypoints_url': get_setting('ies_keypoints_base_url', 'https://iglobal-edu.vercel.app'),
+        'keypoints_url': get_setting('ies_keypoints_base_url', 'https://iglobalseducationalservices.org'),
         'fold_open': qa_screen == 'L-m-landing-fold' or request.args.get('state') == 'fold',
     }
 
@@ -650,7 +650,8 @@ def build_history_vm(user, qa_screen: str = '') -> dict:
             'meta': f"{dt_str} · {r.total_questions} Qs",
             'score': f"{int(round(float(r.score_pct or 0)))}%",
         }
-        if r.submitted_at and (now - r.submitted_at).days <= 7:
+        sub_naive = r.submitted_at.replace(tzinfo=None) if (r.submitted_at and getattr(r.submitted_at, 'tzinfo', None)) else r.submitted_at
+        if sub_naive and (now - sub_naive).days <= 7:
             this_w.append(item)
         else:
             earlier.append(item)
@@ -712,7 +713,7 @@ def build_mocks_vm(user, qa_screen: str = '') -> dict:
         dur_label = f'{hrs}h {mins:02d}m' if hrs and mins else (f'{hrs}h' if hrs else f'{mins}m')
         hrs_short = f'{hrs}:{mins:02d}' if hrs else f'0:{mins:02d}'
         q_cnt = len(ex.items) or int(ex.total_questions or 20)
-        is_proc = bool(ex.proctoring_enabled and proctor_global)
+        is_proc = bool(proctor_global or ex.proctoring_enabled)
         subj_name = ex.subject.name if ex.subject else 'General'
         ip = ip_map.get(ex.id)
 

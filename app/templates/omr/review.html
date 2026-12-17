@@ -36,7 +36,7 @@
     <div class="t-sm" style="margin-top:4px"><span class="meta">Correct:</span> <b>Is independent of concentration</b></div>
   </div>
   {% else %}
-    {% for it in vm.items %}
+    {% for it in vm['items'] %}
     <div class="card" style="padding:18px" data-rstate="{{ it.state }}" data-rflagged="{{ '1' if it.flagged else '0' }}">
       <div class="row between">
         <span class="mono t-xs"><b>Q {{ it.num }}</b> <span class="meta">· {{ it.topic }}</span></span>

@@ -48,7 +48,7 @@ def get_student_entitlement_summary(user) -> dict:
     configured free-tier limits dynamically from PostgreSQL."""
     free_practice_limit = get_int_setting('free_practice_questions_per_subject', 10)
     free_timed_limit = get_int_setting('free_timed_attempts_limit', 1)
-    keypoints_base_url = get_setting('ies_keypoints_base_url', 'https://iglobal-edu.vercel.app')
+    keypoints_base_url = get_setting('ies_keypoints_base_url', 'https://iglobalseducationalservices.org')
 
     if not user:
         return {

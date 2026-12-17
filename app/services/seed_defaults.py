@@ -226,7 +226,7 @@ DEFAULT_PLATFORM_SETTINGS = [
     ('ai_daily_message_limit_free', 5, 'ai', 'AI Daily Questions (Free Tier)', 'Maximum AI tutor messages per day for free students.'),
     ('ai_daily_message_limit_paid', 50, 'ai', 'AI Daily Questions (Paid/IES Tier)', 'Maximum AI tutor messages per day for active subscribers.'),
     ('proctoring_phase_enabled', False, 'security', 'Enable Phase 3 AI Exam Proctoring', 'When false, mock exams run without webcam/AI proctoring requirements (PRD Phase 1/2 mode).'),
-    ('ies_keypoints_base_url', 'https://iglobal-edu.vercel.app', 'commercial', 'IES Keypoints Portal URL', 'Base URL for linking unlocked students to IES JUPEB Keypoints materials.'),
+    ('ies_keypoints_base_url', 'https://iglobalseducationalservices.org', 'commercial', 'IES Keypoints Portal URL', 'Base URL for linking unlocked students to IES JUPEB Keypoints materials.'),
 ]
 
 
