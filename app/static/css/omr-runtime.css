@@ -1021,3 +1021,73 @@ body {
         padding-top: env(safe-area-inset-top, 0px);
     }
 }
+
+/* Student screens: shared inset for the bar, composer and scroll clearance. */
+.comp-mobile {
+    --omr-safe-bottom: env(safe-area-inset-bottom, 0px);
+    --omr-tab-bottom: calc(10px + var(--omr-safe-bottom));
+    --omr-tab-height: 66px;
+    --omr-tab-top: calc(var(--omr-tab-bottom) + var(--omr-tab-height));
+}
+.comp-mobile .tabbar {
+    bottom: var(--omr-tab-bottom) !important;
+    height: var(--omr-tab-height) !important;
+    z-index: 36 !important;
+}
+.comp-mobile .tabbar .t {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 44px;
+    justify-content: center;
+    line-height: 1.15;
+}
+.comp-mobile .omr-mobile-shell .fade-bottom { z-index: 24; }
+.comp-mobile .omr-mobile-shell:has(> .tabbar) {
+    padding-bottom: var(--omr-tab-top);
+}
+.comp-mobile .omr-assistant-shell:has(> .tabbar) {
+    min-height: 100dvh;
+    padding-bottom: calc(var(--omr-tab-top) + var(--omr-composer-height, 126px));
+}
+.omr-ai-dock {
+    position: fixed;
+    inset: auto 0 var(--omr-tab-top);
+    padding: 8px 16px 10px;
+    z-index: 28;
+    background: var(--paper);
+}
+.omr-ai-dock input { min-width: 0; font-size: 16px !important; }
+.omr-ai-dock button { flex-shrink: 0; }
+.omr-ai-shortcuts { overflow-x: auto; }
+.omr-ai-copy { overflow-wrap: anywhere; min-width: 0; }
+.omr-ai-copy p + p, .omr-ai-copy ul, .omr-ai-copy ol { margin-top: .5em; }
+.omr-ai-copy :is(ul, ol) { padding-inline-start: 1.4em; }
+.omr-ai-msg { overflow-wrap: anywhere; min-width: 0; }
+.omr-question-copy {
+    font-size: 24px;
+    line-height: 1.42;
+    font-weight: 550;
+    letter-spacing: -.014em;
+    margin-top: 28px;
+    overflow-wrap: anywhere;
+}
+.omr-question-copy :is(ul, ol), .omr-option-copy :is(ul, ol) { padding-inline-start: 1.4em; }
+.omr-exam-actions, .omr-exam-secondary {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+}
+.omr-exam-actions { margin-top: 26px; flex-wrap: wrap; }
+.omr-exam-actions .btn { min-height: 44px; }
+.omr-action-status:not(:empty) { margin-top: 8px; }
+.omr-manual-share { width: 100%; margin-top: 8px; padding: 8px; font: inherit; }
+@media (max-width: 899px) {
+    .omr-exam-actions { display: grid; grid-template-columns: minmax(0, 1fr); }
+    .omr-exam-secondary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .omr-exam-actions .btn { justify-content: center; padding-inline: 8px; }
+    .omr-option-copy { min-width: 0; overflow-wrap: anywhere; }
+    [data-epick] { width: 100%; text-align: left; }
+    .comp-mobile:has(.omr-exam-bottom) .m-body { padding-bottom: calc(100px + env(safe-area-inset-bottom, 0px)); }
+    .omr-exam-bottom .icon-btn, .omr-exam-bottom .btn-ink { flex: 0 0 44px; }
+    .omr-exam-bottom .btn-white { font-size: 12px; }
+}
