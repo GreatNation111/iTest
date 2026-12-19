@@ -1035,7 +1035,7 @@ def build_assistant_vm(user, qa_screen: str = '') -> dict:
         'title': recent_msgs[-1].prompt[:42] if recent_msgs else f"{top_t} study help",
         'ctx_pills': [(shell['cat_code'], False), (top_s, False), (top_t, True)],
         'demo_conversation': False,
-        'messages': [{'prompt': m.prompt, 'response': m.response} for m in recent_msgs],
+        'messages': [{'prompt': m.prompt, 'response': m.response, 'provider': m.provider} for m in recent_msgs],
         'start_cards': start_cards,
         'what_using': [
             ('graduation-cap', 'Exam', f"{shell['cat_code']} · {shell['session_name']}"),
