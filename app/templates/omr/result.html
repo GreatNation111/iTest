@@ -111,9 +111,11 @@
     <div class="m-top">
       <a href="/mocks" class="icon-btn flat" aria-label="Close">{{ omr_icon('x') }}</a>
       <a href="/results/{{ vm.attempt_id }}/proctoring" class="pill pill-shade">{{ omr_icon('shield-check') }}{{ vm.proctor_pill }}</a>
-      <button type="button" class="icon-btn flat" aria-label="Share" onclick="window.print()">{{ omr_icon('share') }}</button>
+      <button type="button" class="icon-btn flat" id="omrShareResult" aria-label="Share result">{{ omr_icon('share') }}</button>
     </div>
     <div class="m-body" style="padding-top:12px">
+      <p id="omrShareStatus" class="t-sm omr-action-status" role="status"></p>
+      <textarea id="omrShareManual" class="omr-manual-share" aria-label="Result summary to copy" rows="2" hidden readonly></textarea>
       {{ hero_card(false) }}
       <div class="row" style="gap:12px;margin-top:12px;padding:14px 16px;border-radius:20px;background:var(--card);box-shadow:var(--e1);align-items:flex-start">
         {{ omr_icon('info', 'flex:none;width:18px;height:18px;margin-top:1px') }}
@@ -145,4 +147,38 @@
     </div>
   </div>
 </div>
+{% endblock %}
+{% block scripts %}
+<script>
+(() => {
+  const button = document.getElementById('omrShareResult');
+  const status = document.getElementById('omrShareStatus');
+  const manual = document.getElementById('omrShareManual');
+  // Share the summary, not a private attempt or proctoring link.
+  const text = "My iTEST result: " + {{ vm.score_pct|tojson }} +
+    "% score · " + {{ vm.acc_pct|tojson }} + "% accuracy.";
+  button.addEventListener('click', async () => {
+    button.disabled = true;
+    status.textContent = '';
+    manual.hidden = true;
+    try {
+      if (typeof navigator.share === 'function') {
+        try { await navigator.share({ title: 'My iTEST result', text }); return; }
+        catch (error) { if (error.name === 'AbortError') return; }
+      }
+      try {
+        if (!navigator.clipboard?.writeText) throw new Error('clipboard unavailable');
+        await navigator.clipboard.writeText(text);
+        status.textContent = 'Result summary copied.';
+      } catch (_) {
+        manual.hidden = false;
+        manual.value = text;
+        manual.focus();
+        manual.select();
+        status.textContent = 'Copy this result summary to share it.';
+      }
+    } finally { button.disabled = false; }
+  });
+})();
+</script>
 {% endblock %}

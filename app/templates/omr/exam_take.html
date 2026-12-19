@@ -184,13 +184,14 @@
         {% endif %}
       {% else %}
       <div id="liveMobExamRoot"></div>
+      <p class="t-xs meta omr-action-status" data-save-status role="status"></p>
       {% endif %}
     </div>
 
-    <div style="position:fixed;left:0;right:0;bottom:0;padding:12px 16px 28px;background:var(--paper);border-top:1px solid var(--line);z-index:9">
+    <div class="omr-exam-bottom" style="position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom, 0px));background:var(--paper);border-top:1px solid var(--line);z-index:9">
       <div class="row" style="gap:8px">
         <button type="button" class="icon-btn" style="width:52px;height:52px" aria-label="Previous" onclick="examNav(-1)">{{ omr_icon('chevron-left') }}</button>
-        <button type="button" class="btn btn-white" style="flex:1;height:52px;justify-content:space-between;padding:0 14px" onclick="openExamSheet()">
+        <button type="button" class="btn btn-white" style="flex:1;height:52px;justify-content:space-between;padding:0 10px;min-width:0;gap:4px" onclick="openExamSheet()">
           <span class="row" style="gap:8px">{{ omr_icon('grid-3x3', 'width:17px;height:17px') }}Answer sheet</span>
           <span class="mono t-xs muted" id="mobSheetSummary">{{ '22/50' if (vm.qa_mode and is_off) else (vm.answered_count ~ '/' ~ vm.total_questions ~ ' · ' ~ vm.flagged_count) }}{% if not (vm.qa_mode and is_off) %}{{ omr_icon('flag', 'width:11px;height:11px;display:inline;color:var(--coral);vertical-align:-1px;margin-left:2px') }}{% endif %}</span>
         </button>
@@ -260,14 +261,15 @@
       <div class="card" style="padding:12px;border-radius:18px"><div class="kicker-num num" style="font-size:30px;color:#C2401C" id="subUnansNum">{{ 6 if vm.qa_mode else vm.unanswered_count }}</div><div class="t-xs meta" style="margin-top:2px">not answered</div></div>
       <div class="card" style="padding:12px;border-radius:18px"><div class="kicker-num num" style="font-size:30px;color:#C2401C" id="subFlgNum">{{ 3 if vm.qa_mode else vm.flagged_count }}</div><div class="t-xs meta" style="margin-top:2px">flagged</div></div>
     </div>
-    <div class="row" style="gap:6px;margin-top:14px;flex-wrap:wrap" id="subMissingList">
+    <div class="row" style="gap:6px;margin-top:14px;flex-wrap:wrap" id="subMissingList" {% if not vm.qa_mode %}hidden{% endif %}>
       <span class="t-xs meta" style="margin-right:4px">Not answered:</span>
       {% for n in [5,9,27,33,41,48] %}<span class="bub" style="--s:28px;font-size:11px">{{ n }}</span>{% endfor %}
     </div>
     <div class="row" style="gap:8px;margin-top:22px">
       <button type="button" class="btn btn-ghost btn-lg" style="flex:1" onclick="closeExamSubmitModal()">Go back</button>
-      <button type="button" class="btn btn-ink btn-lg" style="flex:1" onclick="confirmExamSubmit()">Submit now</button>
+      <button id="examConfirmSubmit" type="button" class="btn btn-ink btn-lg" style="flex:1" onclick="confirmExamSubmit()">Submit now</button>
     </div>
+    <p id="examSubmitStatus" class="t-xs omr-action-status" role="status"></p>
   </div>
 </div>
 
@@ -288,9 +290,10 @@ function confirmExamSubmit() { window.location.href = '/results/{{ vm.attempt_id
   const QUESTIONS = {{ vm.questions | tojson }};
   const CSRF = document.querySelector('meta[name="csrf-token"]')?.content || '';
   const LS_KEY = 'itest_exam_' + ATTEMPT_ID;
-  const savedLocal = JSON.parse(localStorage.getItem(LS_KEY) || '{}');
+  let savedLocal = {};
+  try { savedLocal = JSON.parse(localStorage.getItem(LS_KEY) || '{}') || {}; } catch (_) {}
   const state = {
-    idx: savedLocal.idx || 0,
+    idx: Number.isInteger(savedLocal.idx) && QUESTIONS[savedLocal.idx] ? savedLocal.idx : 0,
     answers: Object.assign({}, {{ vm.draft_answers | tojson }}, savedLocal.answers || {}),
     flagged: new Set(savedLocal.flagged || {{ vm.flagged | tojson }}),
     remaining: {{ vm.duration_seconds | tojson }},
@@ -298,27 +301,44 @@ function confirmExamSubmit() { window.location.href = '/results/{{ vm.attempt_id
   };
 
   function persistLocal() {
-    localStorage.setItem(LS_KEY, JSON.stringify({ idx: state.idx, answers: state.answers, flagged: Array.from(state.flagged) }));
+    try {
+      localStorage.setItem(LS_KEY, JSON.stringify({ idx: state.idx, answers: state.answers, flagged: Array.from(state.flagged) }));
+      return true;
+    } catch (_) { return false; }
   }
   function esc(s) { return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
-  async function saveToServer() {
-    persistLocal();
+  let saveInFlight = null, saveAgain = false, submitting = false;
+  function setSaveStatus(message) {
+    document.querySelectorAll('[data-save-status]').forEach(el => el.textContent = message);
+  }
+  function saveToServer() {
+    const localSaved = persistLocal();
     if (!navigator.onLine) {
-      document.getElementById('deskOfflinePill')?.style.setProperty('display', '');
-      document.getElementById('deskSavedPill')?.style.setProperty('display', 'none');
+      document.getElementById('deskOfflinePill')?.style.setProperty('display', 'none');
+      document.getElementById('deskSavedPill')?.style.setProperty('display', '');
+      setSaveStatus(localSaved ? 'Offline · saved on this device' : 'Offline · answers are only in this tab');
       return;
     }
-    try {
-      const res = await fetch('/api/sessions/' + ATTEMPT_ID + '/save-answer', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
-        body: JSON.stringify({ draft_answers: state.answers, flagged_questions: Array.from(state.flagged) })
-      });
-      if (res.ok) {
-        document.querySelectorAll('[data-save-status]').forEach(el => el.textContent = 'All answers saved');
+    saveAgain = true;
+    if (saveInFlight || submitting) return;
+    const notSynced = localSaved ? 'Saved on this device, not synced' : 'Not synced · keep this tab open';
+    saveInFlight = (async () => {
+      while (saveAgain && !submitting) {
+        saveAgain = false;
+        setSaveStatus('Saving…');
+        try {
+          const res = await fetch('/api/sessions/' + ATTEMPT_ID + '/sync', {
+            method: 'PUT',
+            signal: AbortSignal.timeout?.(8000),
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
+            body: JSON.stringify({ answers: state.answers, flagged_questions: Array.from(state.flagged) })
+          });
+          const data = await res.json();
+          if (!saveAgain) setSaveStatus(res.ok && data.success ? 'All answers saved' : notSynced);
+        } catch (_) { if (!saveAgain) setSaveStatus(notSynced); }
       }
-    } catch (_) {}
+    })().finally(() => { saveInFlight = null; });
   }
 
   function renderNav() {
@@ -364,23 +384,24 @@ function confirmExamSubmit() { window.location.href = '/results/{{ vm.attempt_id
     const q = QUESTIONS[state.idx];
     if (!q) return;
     const qid = String(q.id);
-    const chosen = state.answers[qid] || '';
+    const rawChoice = state.answers[qid];
+    const chosen = String((typeof rawChoice === 'object' ? rawChoice?.value : rawChoice) || '');
     const isFlg = state.flagged.has(qid);
     const pct = Math.round(((state.idx + 1) / Math.max(1, QUESTIONS.length)) * 100);
     const optsHtml = (q.options || []).map((o, i) => {
       const letter = o.key || ['A','B','C','D','E'][i] || String(i+1);
       const val = String(o.id || o.key || letter);
       const sel = chosen && (chosen.toLowerCase() === val.toLowerCase() || chosen.toLowerCase() === letter.toLowerCase());
-      return `<button type="button" class="opt ${sel ? 'sel' : ''}" data-epick="${esc(val)}" style="font-size:17px"><span class="bub ${sel ? 'on' : ''}">${esc(letter)}</span><span>${esc(o.text || o.label || '')}</span></button>`;
+      return `<button type="button" class="opt ${sel ? 'sel' : ''}" data-epick="${esc(val)}" style="font-size:17px"><span class="bub ${sel ? 'on' : ''}">${esc(letter)}</span><span class="omr-option-copy">${omrQuestionHtml(o.text || o.label || '')}</span></button>`;
     }).join('');
 
     const html = `
       <div class="row between"><span class="mono" style="font-size:13px"><b>Question ${state.idx + 1}</b> <span class="meta">of ${QUESTIONS.length}</span></span><span class="t-xs meta">${esc(q.topic_name || '')}</span></div>
       <div class="track" style="margin-top:12px;height:4px"><i style="width:${pct}%"></i></div>
-      <p style="font-size:24px;line-height:1.42;font-weight:550;letter-spacing:-.014em;margin-top:28px">${esc(q.question_text || q.text || '')}</p>
+      <div class="omr-question-copy">${omrQuestionHtml(q.question_text || q.text || '')}</div>
       <div class="stack" style="--gap:10px;margin-top:24px">${optsHtml}</div>
-      <div class="row between" style="margin-top:26px">
-        <div class="row" style="gap:8px">
+      <div class="omr-exam-actions">
+        <div class="omr-exam-secondary">
           <button type="button" class="btn btn-ghost" onclick="examNav(-1)" ${state.idx === 0 ? 'disabled' : ''}>Previous</button>
           <button type="button" class="btn btn-ghost" onclick="toggleExamFlag()">${isFlg ? 'Flagged' : 'Flag for review'}</button>
         </div>
@@ -392,6 +413,7 @@ function confirmExamSubmit() { window.location.href = '/results/{{ vm.attempt_id
       if (el) el.innerHTML = html;
     });
     document.querySelectorAll('[data-epick]').forEach(b => b.addEventListener('click', () => {
+      if (submitting) return;
       state.answers[qid] = b.getAttribute('data-epick');
       render();
       saveToServer();
@@ -406,29 +428,47 @@ function confirmExamSubmit() { window.location.href = '/results/{{ vm.attempt_id
   };
   window.toggleExamFlag = function() {
     const q = QUESTIONS[state.idx];
-    if (!q) return;
+    if (submitting || !q) return;
     const qid = String(q.id);
     if (state.flagged.has(qid)) state.flagged.delete(qid); else state.flagged.add(qid);
     render();
     saveToServer();
   };
   window.toggleFlaggedFilter = function() { state.flaggedOnly = !state.flaggedOnly; renderNav(); };
-  window.confirmExamSubmit = async function() {
+  window.confirmExamSubmit = async function(reason) {
+    if (submitting) return;
+    submitting = true;
+    openExamSubmitModal();
+    const button = document.getElementById('examConfirmSubmit');
+    const status = document.getElementById('examSubmitStatus');
+    button.disabled = true;
+    button.textContent = 'Submitting…';
+    status.textContent = '';
+    persistLocal();
     try {
+      if (!navigator.onLine) throw new Error('offline');
+      await saveInFlight;
       const res = await fetch('/api/sessions/' + ATTEMPT_ID + '/submit', {
         method: 'POST',
+        signal: AbortSignal.timeout?.(12000),
         headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
-        body: JSON.stringify({ answers: state.answers, flagged_questions: Array.from(state.flagged) })
+        body: JSON.stringify({ answers: state.answers, flagged_questions: Array.from(state.flagged), reason })
       });
-      localStorage.removeItem(LS_KEY);
-      if (res.ok) { window.location.href = '/results/' + ATTEMPT_ID; return; }
-    } catch (_) {}
-    window.location.href = '/results/' + ATTEMPT_ID;
+      const data = await res.json();
+      if (!res.ok || !data.success) throw new Error('submit failed');
+      try { localStorage.removeItem(LS_KEY); } catch (_) {}
+      window.location.href = '/results/' + ATTEMPT_ID;
+    } catch (_) {
+      submitting = false;
+      button.disabled = false;
+      button.textContent = 'Retry submission';
+      status.textContent = 'Submission was not confirmed. Check your connection and retry.';
+    }
   };
 
   // Keyboard shortcuts: A-D, F, Left/Right arrows (handoff section 7)
   document.addEventListener('keydown', e => {
-    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+    if (submitting || e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
     const k = e.key.toLowerCase();
     if (['a','b','c','d'].includes(k)) {
       const q = QUESTIONS[state.idx];
@@ -459,12 +499,11 @@ function confirmExamSubmit() { window.location.href = '/results/{{ vm.attempt_id
     if (state.remaining <= 300) {
       document.querySelectorAll('[data-exam-timer-pill]').forEach(p => { p.style.background = 'var(--coral)'; p.style.color = '#fff'; });
     }
-    if (state.remaining === 0) confirmExamSubmit();
+    if (state.remaining === 0) confirmExamSubmit('timeout');
   }, 1000);
 
   window.addEventListener('offline', () => {
-    document.getElementById('deskOfflinePill')?.style.setProperty('display', '');
-    document.getElementById('deskSavedPill')?.style.setProperty('display', 'none');
+    saveToServer();
     document.getElementById('deskOfflineCard')?.style.setProperty('display', '');
     document.getElementById('deskOnlineCard')?.style.setProperty('display', 'none');
   });
