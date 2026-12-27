@@ -73,4 +73,5 @@ class TestStudentUXRegressions(unittest.TestCase):
         ai = client.post('/api/ai/ask', json={'prompt': 'Hello'}, headers=headers)
         self.assertEqual(ai.status_code, 200)
         self.assertTrue(ai.get_json()['reply'])
-        self.assertEqual(ai.get_json()['provider'], 'grounded-study-engine')
+        self.assertEqual(ai.get_json()['provider'], 'platform-knowledge')
+        self.assertIn('Hello', ai.get_json()['reply'])

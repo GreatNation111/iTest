@@ -13,7 +13,8 @@ ai_bp = Blueprint('ai_assistant', __name__, url_prefix='/api/ai')
 @limiter.limit('20 per minute')
 def ask():
     data = request.get_json(silent=True) or {}
-    prompt = (data.get('prompt') or '').strip()
+    prompt = data.get('prompt') if isinstance(data, dict) else None
+    prompt = prompt.strip() if isinstance(prompt, str) else ''
     if not prompt:
         return jsonify({'error': 'Please enter a question or topic to explore.'}), 400
 
@@ -67,32 +68,32 @@ def status():
     gemini_key = (current_app.config.get('GEMINI_API_KEY') or os.environ.get('GEMINI_API_KEY') or '').strip()
     openai_key = (current_app.config.get('OPENAI_API_KEY') or os.environ.get('OPENAI_API_KEY') or '').strip()
     ai_enabled = get_bool_setting('ai_assistant_enabled', True)
-    masked = (gemini_key[:6] + '...' + gemini_key[-4:]) if len(gemini_key) > 12 else ('set' if gemini_key else '')
 
     from app.ai_assistant.service import _discover_gemini_models
     probe = {'ok': False, 'detail': 'No GEMINI_API_KEY found in Vercel environment variables.'}
     available_models = []
     if gemini_key:
         available_models = _discover_gemini_models(gemini_key)
-        test_models = list(dict.fromkeys(['gemini-3.8-flash', 'gemini-2.5-flash'] + available_models))[:5]
+        configured = (current_app.config.get('AI_MODEL') or os.environ.get('AI_MODEL') or '').strip().removeprefix('models/')
+        test_models = list(dict.fromkeys([m for m in (configured, 'gemini-2.5-flash', 'gemini-2.5-flash-lite', *available_models) if m.startswith('gemini')]))[:3]
         for model in test_models:
             try:
                 r = requests.post(
-                    f'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={gemini_key}',
+                    f'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',
+                    headers={'x-goog-api-key': gemini_key},
                     json={'contents': [{'role': 'user', 'parts': [{'text': 'Reply with OK'}]}]},
-                    timeout=12,
+                    timeout=6,
                 )
                 if r.ok:
                     probe = {'ok': True, 'model': model, 'status': r.status_code, 'detail': 'Connected and responding live!'}
                     break
-                probe = {'ok': False, 'model': model, 'status': r.status_code, 'detail': r.text[:300]}
-            except Exception as exc:
-                probe = {'ok': False, 'model': model, 'detail': str(exc)}
+                probe = {'ok': False, 'model': model, 'status': r.status_code, 'detail': 'Provider rejected the request.'}
+            except requests.RequestException:
+                probe = {'ok': False, 'model': model, 'detail': 'Provider connection failed.'}
 
     return jsonify({
         'ai_enabled_in_admin': ai_enabled,
         'gemini_key_present': bool(gemini_key),
-        'gemini_key_preview': masked,
         'openai_key_present': bool(openai_key),
         'available_gemini_models': available_models,
         'gemini_live_probe': probe,
