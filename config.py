@@ -98,6 +98,11 @@ class Config:
     OPENAI_API_KEY = os.environ.get('OPENAI_API_KEY', '')
     AI_MODEL = os.environ.get('AI_MODEL', '')
 
+    # Private IES chapter excerpt retrieval (disabled until both services are configured).
+    IES_KEYPOINTS_AI_ENABLED = os.environ.get('IES_KEYPOINTS_AI_ENABLED', '').strip().lower() == 'true'
+    IES_KEYPOINTS_AI_SECRET = os.environ.get('IES_KEYPOINTS_AI_SECRET', '')
+    IES_KEYPOINTS_AI_BASE_URL = os.environ.get('IES_KEYPOINTS_AI_BASE_URL', 'https://iglobalseducationalservices.org')
+
 
 class DevelopmentConfig(Config):
     DEBUG = True
