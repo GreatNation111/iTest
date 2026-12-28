@@ -3,7 +3,7 @@
 {% set price = vm.price_label or vm.bundle_price_fmt or '₦1,999' %}
 {% block title %}iTEST — Sit your exam twice. First, here.{% endblock %}
 {% block extra_css %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/landing-v3.css', v='3.5') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/landing-v3.css', v='3.6') }}">
 {% endblock %}
 
 {% block body %}
@@ -69,7 +69,7 @@
           </h1>
 
           <p class="l3-lead">
-            Timed JUPEB and IJMB mocks, marked the moment you submit. Every weak topic is named, with the practice to fix it.
+            JUPEB and IJMB exam preparation with timed CBT mock exams, marked the moment you submit. Every weak topic is named, with the practice to fix it.
           </p>
 
           <div class="l3-hero-cta">
@@ -465,7 +465,7 @@
 
       <div class="l3-bento-bottom">
         <div class="l3-mini-card">
-          <h4>Answer review</h4>
+          <h3>Answer review</h3>
           <p>Every miss, with the working.</p>
           <div style="display:flex;gap:10px;margin-top:20px">
             <span class="l3-omr-row-bub" style="background:var(--coral);border-color:var(--coral);color:#fff;cursor:default">A</span>
@@ -475,7 +475,7 @@
           </div>
         </div>
         <div class="l3-mini-card">
-          <h4>Three ways to practise</h4>
+          <h3>Three ways to practise</h3>
           <p>By topic, general subject, or your own custom set.</p>
           <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:18px">
             <span style="background:var(--ink);color:#fff;padding:7px 14px;border-radius:999px;font-size:12.5px;font-weight:600">By topic</span>
@@ -484,7 +484,7 @@
           </div>
         </div>
         <div class="l3-mini-card">
-          <h4>Analytics</h4>
+          <h3>Analytics</h3>
           <p>Every chart comes from your real answers. Nothing estimated, nothing padded.</p>
           <div style="display:flex;align-items:flex-end;gap:10px;height:48px;margin-top:18px">
             <span style="width:18px;height:20px;border-radius:6px;background:var(--paper-2)"></span>
@@ -648,23 +648,27 @@
         </div>
 
         <div class="l3-footer-col">
-          <h4>Product</h4>
+          <p class="l3-footer-label">Product</p>
           <a href="#how-it-works">How it works</a>
           <a href="#exam-hall">Mock exams</a>
           <a href="#keypoints">Keypoints eBooks</a>
           <a href="#pricing">Pricing</a>
+          <a href="/about">About iTEST</a>
+          <a href="/api-docs">API docs</a>
+          <a href="https://github.com/Iglobals" target="_blank" rel="noopener noreferrer">GitHub</a>
         </div>
 
         <div class="l3-footer-col">
-          <h4>Account</h4>
+          <p class="l3-footer-label">Account</p>
           <a href="/login">Log in</a>
           <a href="/register">Create account</a>
           <a href="/link-ies">Link IES account</a>
           <a href="/help">Help</a>
+          <a href="/contact">Contact</a>
         </div>
 
         <div class="l3-footer-col">
-          <h4>Legal</h4>
+          <p class="l3-footer-label">Legal</p>
           <a href="/privacy">Privacy notice</a>
           <a href="/terms">Terms of use</a>
           <a href="/proctoring-policy">Proctoring policy</a>

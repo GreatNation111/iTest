@@ -50,3 +50,55 @@ def pricing():
     qa = get_qa_screen()
     vm = build_landing_vm(getattr(g, 'current_user', None), qa_screen=qa)
     return render_template('omr/landing.html', vm=vm)
+
+
+# Public discovery endpoints. Existing account / exam API routes are untouched.
+from flask import Response
+from app.landing.agent_readiness import LLMS, ORIGIN, sitemap_xml
+from app.landing.public_info import render_public_info
+
+@landing_bp.route('/about')
+def about():
+    return render_public_info('about')
+
+@landing_bp.route('/contact')
+def contact():
+    return render_public_info('contact')
+
+@landing_bp.route('/api-docs')
+def api_docs():
+    return render_public_info('api-docs')
+
+@landing_bp.route('/sitemap.xml')
+def sitemap():
+    return sitemap_xml()
+
+@landing_bp.route('/robots.txt')
+def robots():
+    rules = 'User-agent: *\nDisallow: /admin/\nDisallow: /dashboard\nDisallow: /auth/\nDisallow: /account\nDisallow: /onboarding/\nDisallow: /exam/\nDisallow: /results/\nDisallow: /r/\nDisallow: /_design\nDisallow: /api/\nAllow: /api/taxonomy/overview\nSitemap: ' + ORIGIN + '/sitemap.xml\n'
+    return Response(rules, content_type='text/plain; charset=utf-8')
+
+@landing_bp.route('/llms.txt')
+def llms():
+    return Response(LLMS, content_type='text/plain; charset=utf-8')
+
+@landing_bp.route('/index.md')
+def homepage_markdown():
+    # Direct Markdown always exposes public marketing only, even with a signed-in cookie.
+    return render_template('omr/landing.html', vm=build_landing_vm(None))
+
+@landing_bp.route('/<slug>.md')
+def public_markdown(slug):
+    from flask import abort
+    from app.student_ui import routes as student_routes
+    if slug in ('about', 'contact', 'api-docs', 'link-ies'):
+        return render_public_info(slug)
+    views = {
+        'privacy': student_routes.privacy_notice,
+        'terms': student_routes.terms_of_use,
+        'proctoring-policy': student_routes.proctoring_policy,
+        'help': student_routes.help_centre,
+    }
+    if slug not in views:
+        abort(404)
+    return views[slug]()

@@ -128,8 +128,20 @@ def verify_email():
 
 
 @student_ui_bp.route('/link-ies', methods=['GET', 'POST'])
-@require_auth_or_qa()
 def link_ies():
+    # An anonymous GET can explain the link flow without triggering OAuth or
+    # exposing entitlement data. All authenticated and POST paths keep the
+    # original guard and exact account-linking behavior.
+    if request.method in ('GET', 'HEAD') and not get_qa_screen() and not session.get('access_token'):
+        from app.auth.decorators import _is_api_request
+        if not _is_api_request():
+            from app.landing.public_info import render_public_info
+            return render_public_info('link-ies')
+    return _linked_ies_account()
+
+
+@require_auth_or_qa()
+def _linked_ies_account():
     qa = get_qa_screen()
     if request.method == 'POST' and not qa:
         return redirect(url_for('auth.login', next='/link-ies'))

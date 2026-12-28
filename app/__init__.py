@@ -1,4 +1,4 @@
-from flask import Flask, g, render_template
+from flask import Flask, g, render_template, request
 from flask_sqlalchemy import SQLAlchemy
 from config import config
 from app.extensions import csrf, db, limiter
@@ -133,8 +133,18 @@ def create_app(config_name='default'):
             ctx['unread_notifications_count'] = 0
         return ctx
 
+    from app.landing.agent_readiness import negotiate_response, public_context, public_404, representation
+    app.after_request(negotiate_response)
+    app.context_processor(public_context)
+
     @app.errorhandler(404)
     def not_found(_e):
-        return render_template('errors/auth_error.html', title='Page Not Found', message='The requested page could not be found.'), 404
+        if (request.method in ('GET', 'HEAD')
+                and not request.path.startswith(('/api/', '/auth/', '/exam/', '/dashboard/', '/admin/'))
+                and (representation(request.headers.get('Accept')) == 'markdown' or request.path.endswith('.md'))):
+            return public_404()
+        response = app.make_response((render_template('errors/auth_error.html', title='Page Not Found', message='The requested page could not be found.'), 404))
+        response.vary.add('Accept')
+        return response
 
     return app
