@@ -137,8 +137,23 @@ def create_app(config_name='default'):
     app.after_request(negotiate_response)
     app.context_processor(public_context)
 
+    from app.landing.public_api import TAXONOMY_PATH, api_problem
+    from werkzeug.exceptions import NotFound
+
+    @app.errorhandler(405)
+    def method_not_allowed(error):
+        # Preserve existing response semantics for every non-taxonomy route.
+        if request.path == TAXONOMY_PATH:
+            return api_problem(405, Allow=', '.join(sorted(error.valid_methods or ['GET', 'HEAD', 'OPTIONS'])))
+        return error
+
     @app.errorhandler(404)
     def not_found(_e):
+        # Only router-level misses in the API namespace. Do not replace errors
+        # raised by matched private student, exam, account or billing handlers.
+        if ((request.path == '/api' or request.path.startswith('/api/'))
+                and isinstance(request.routing_exception, NotFound)):
+            return api_problem(404)
         if (request.method in ('GET', 'HEAD')
                 and not request.path.startswith(('/api/', '/auth/', '/exam/', '/dashboard/', '/admin/'))
                 and (representation(request.headers.get('Accept')) == 'markdown' or request.path.endswith('.md'))):

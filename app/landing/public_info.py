@@ -36,7 +36,9 @@ PAGES = {
         [
             ('01', 'Get the current exam taxonomy', 'Send GET https://itest.ng/api/taxonomy/overview with Accept: application/json. This existing public read-only endpoint returns JSON with categories, sessions, subjects and nested topics. Authentication is not required for this one reference endpoint; no writes are supported.', []),
             ('02', 'Response fields', 'categories: active entries with id, code, name and description. sessions: active academic session id, name and is_current flag. subjects: active id, category_id, code, name, catalog_key, description, accent_color and topics. Each topic includes id, name, slug and published_questions (count only). The catalog changes, so use current values rather than assuming an ID or count is permanent.', []),
-            ('03', 'Boundaries', 'Practice, exam sessions, results, student analytics, protected IES books and account actions are authenticated application features, not public developer APIs. Use the student interface for those tasks. There is no public SDK, MCP server or CLI advertised. Contact student support about integration questions rather than attempting to bypass authorization.', []),
+            ('03', 'Authentication and methods', 'The GET operation is public: no bearer token, cookie, client credential or API key is needed. No request body or query parameter is required. The response carries application/json; successful reads return HTTP 200. A request to an unknown API route returns HTTP 404, and an unsupported request method on the taxonomy operation returns HTTP 405 with an Allow header.', []),
+            ('04', 'Errors and retry behavior', 'API route misses, unsupported taxonomy methods and temporary catalog database failures return RFC 9457 application/problem+json with stable code, title, HTTP status, detail and resolution. The taxonomy may return HTTP 503 with Retry-After; avoid retry loops and wait at least the stated seconds before trying again.', []),
+            ('05', 'Boundaries', 'Practice, exam sessions, results, student analytics, protected IES books and account actions are authenticated application features, not public developer APIs. Use the student interface for those tasks. The public contract is limited to the documented read-only operation. Contact student support about integration questions rather than attempting to bypass authorization.', []),
         ],
     ),
 }
@@ -44,5 +46,14 @@ PAGES = {
 
 def render_public_info(slug):
     title, eyebrow, subtitle, sections = PAGES[slug]
+    context = {}
+    if slug == 'api-docs':
+        import json
+        from app.landing.public_api import CURL_EXAMPLE, EXAMPLE, ERRORS, problem_payload
+        context = {
+            'curl_example': CURL_EXAMPLE,
+            'json_example': json.dumps(EXAMPLE, indent=2, ensure_ascii=False),
+            'error_example': json.dumps(problem_payload(404, *ERRORS[404]), indent=2),
+        }
     return render_template('omr/info_page.html', slug=slug, page_title=title, eyebrow=eyebrow,
-                           subtitle=subtitle, updated='December 2026', sections=sections)
+                           subtitle=subtitle, updated='December 2026', sections=sections, **context)

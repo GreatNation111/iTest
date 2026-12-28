@@ -126,7 +126,23 @@
       {% endfor %}
     </div>
 
-    {% if slug == 'api-docs' %}<p style="margin-top:24px"><a href="/api/taxonomy/overview" class="btn btn-ink">Open public taxonomy JSON {{ omr_icon('arrow-right') }}</a></p>{% endif %}
+    {% if slug == 'api-docs' %}
+    <section class="card" style="padding:24px 26px;margin-top:24px">
+      <h2 class="d3" style="font-size:22px">Real request and response examples</h2>
+      <h3 style="margin-top:18px">Example curl request</h3>
+      <pre style="overflow-x:auto;padding:12px;background:var(--paper-2);border-radius:8px"><code class="language-bash">{{ curl_example }}</code></pre>
+      <h3 style="margin-top:18px">Example 200 response (reduced excerpt)</h3>
+      <p class="t-sm muted">Captured from the public response on 28 December 2026. Only one category, subject and topic are shown; retrieve current values rather than hard-coding these IDs or counts.</p>
+      <pre style="overflow-x:auto;padding:12px;background:var(--paper-2);border-radius:8px"><code class="language-json">{{ json_example }}</code></pre>
+      <h3 style="margin-top:18px">Example 404 problem response</h3>
+      <pre style="overflow-x:auto;padding:12px;background:var(--paper-2);border-radius:8px"><code class="language-json">{{ error_example }}</code></pre>
+      <div class="row" style="gap:12px;flex-wrap:wrap;margin-top:24px">
+        <a href="/api/taxonomy/overview" class="btn btn-ink">Public taxonomy JSON {{ omr_icon('arrow-right') }}</a>
+        <a href="/openapi.json" class="btn btn-ghost">OpenAPI 3.1 JSON</a>
+        <a href="/.well-known/api-catalog" class="btn btn-ghost">API catalog</a>
+      </div>
+    </section>
+    {% endif %}
     {% if slug == 'contact' %}<p style="margin-top:24px"><a href="mailto:support@iglobalseducationalservices.org" class="btn btn-ink">Email student support {{ omr_icon('mail') }}</a></p>{% endif %}
     <div class="panel-ink" style="margin-top:36px;padding:24px 26px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap">
       <div>
