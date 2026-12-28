@@ -29,18 +29,20 @@ TITLES = {
 # /pricing renders precisely the same landing page and is canonicalized to /.
 INDEXABLE = tuple(path for path in TITLES if path != '/pricing')
 LAST_MODIFIED = '2026-12-28'
-SCHEMA = {
-    '@context': 'https://schema.org',
-    '@graph': [
+SCHEMA = [
         {
+            '@context': 'https://schema.org',
             '@type': 'SoftwareApplication', '@id': ORIGIN + '/#application',
             'name': 'iTEST', 'url': ORIGIN + '/', 'description': DESCRIPTION,
             'applicationCategory': 'EducationalApplication',
             'operatingSystem': 'Web browser', 'keywords': KEYWORDS,
             'publisher': {'@id': ORIGIN + '/#organization'},
+            'brand': {'@type': 'Brand', 'name': 'iTEST'},
+            'mainEntityOfPage': {'@id': ORIGIN + '/#homepage'},
             'image': ORIGIN + '/static/brand/itest-pwa-512.png',
         },
         {
+            '@context': 'https://schema.org',
             '@type': 'Organization', '@id': ORIGIN + '/#organization',
             'name': 'IGLOBALS Educational Services',
             'description': 'Nigerian A-Level education services, Keypoints eBooks and iTEST examination preparation.',
@@ -52,8 +54,20 @@ SCHEMA = {
             'parentOrganization': {'@type': 'Organization', 'name': 'IGLOBALS Technology Inc',
                                    'url': 'https://www.iglobalstech.com.ng/'},
         },
-    ],
-}
+        {
+            '@context': 'https://schema.org', '@type': 'WebSite',
+            '@id': ORIGIN + '/#website', 'name': 'iTEST', 'url': ORIGIN + '/',
+            'publisher': {'@id': ORIGIN + '/#organization'},
+            'about': {'@id': ORIGIN + '/#application'},
+        },
+        {
+            '@context': 'https://schema.org', '@type': 'WebPage',
+            '@id': ORIGIN + '/#homepage', 'name': TITLES['/'], 'url': ORIGIN + '/',
+            'description': DESCRIPTION,
+            'isPartOf': {'@id': ORIGIN + '/#website'},
+            'mainEntity': {'@id': ORIGIN + '/#application'},
+        },
+]
 
 
 def markdown_path(path):
@@ -94,7 +108,12 @@ class PublicMarkdown(HTMLParser):
             self.stack.append((tag, hidden))
         if hidden:
             return
-        if tag in self.block:
+        if tag == 'pre':
+            self.parts.append('\n\n' + '```')
+        elif tag == 'code' and any(t == 'pre' for t, _ in self.stack):
+            lang = attrs.get('class', '').removeprefix('language-')
+            self.parts.append((lang if lang in ('json', 'bash') else '') + '\n')
+        elif tag in self.block:
             self.parts.append('\n\n')
         elif tag in ('h1', 'h2', 'h3', 'h4', 'h5', 'h6'):
             self.parts.append('\n\n' + '#' * int(tag[1]) + ' ')
@@ -131,11 +150,16 @@ class PublicMarkdown(HTMLParser):
             if label:
                 self.parts[start:] = ['[' + label + '](' + href + ')']
             self.link = None
+        if tag == 'pre':
+            self.parts.append('\n' + '```' + '\n\n')
         if tag in self.block or tag in ('li', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6'):
             self.parts.append('\n')
 
     def handle_data(self, text):
         if not self.stack or not self.stack[-1][1]:
+            if any(t == 'pre' for t, _ in self.stack):
+                self.parts.append(text)
+                return
             text = re.sub(r'\s+', ' ', text)
             # Escape markdown metacharacters in literal rendered text.
             text = re.sub(r'([\\\[\]])', r'\\\1', text)
@@ -143,7 +167,14 @@ class PublicMarkdown(HTMLParser):
 
     def markdown(self):
         body = ''.join(self.parts)
-        body = '\n'.join(re.sub(r'[ \t]+', ' ', x).strip() for x in body.splitlines())
+        lines, fenced = [], False
+        for line in body.splitlines():
+            if line.lstrip().startswith('```'):
+                fenced = not fenced
+                lines.append(line.strip())
+            else:
+                lines.append(line if fenced else re.sub(r'[ \t]+', ' ', line).strip())
+        body = '\n'.join(lines)
         body = re.sub(r'\n{3,}', '\n\n', body).strip()
         heading = '# ' + TITLES.get(request.path.removesuffix('.md'), TITLES['/'])
         first_h1 = re.search(r'^# .+$', body, re.M)
@@ -160,7 +191,10 @@ def public_context():
     if path not in TITLES or request.args.get('qa') or (path == '/link-ies' and session.get('access_token')):
         return {}
     canonical = '/' if path == '/pricing' else path
-    return {'public_seo': {'title': TITLES[path], 'description': DESCRIPTION,
+    description = ('Official read-only iTEST public exam taxonomy API documentation for JUPEB and IJMB '
+                   'categories, sessions, subjects and topic counts; includes OpenAPI 3.1, authentication, '
+                   'curl examples and structured errors.') if path == '/api-docs' else DESCRIPTION
+    return {'public_seo': {'title': TITLES[path], 'description': description,
                            'keywords': KEYWORDS, 'canonical': ORIGIN + canonical,
                            'markdown': markdown_path(path), 'schema': SCHEMA if path == '/' else None}}
 
@@ -192,7 +226,10 @@ def negotiate_response(response):
     if response.status_code != 200 or response.mimetype != 'text/html':
         return response
     canonical = direct_paths[path] if direct else ('/' if path == '/pricing' else path)
-    response.headers.add('Link', f'<{markdown_path(canonical)}>; rel="alternate"; type="text/markdown", </llms.txt>; rel="describedby"')
+    discovery = f'<{markdown_path(canonical)}>; rel="alternate"; type="text/markdown", </llms.txt>; rel="describedby"'
+    if canonical in ('/', '/api-docs'):
+        discovery += ', </.well-known/api-catalog>; rel="api-catalog", </openapi.json>; rel="service-desc"; type="application/json"'
+    response.headers.add('Link', discovery)
     selected = 'markdown' if direct else representation(request.headers.get('Accept'))
     if selected == 'html':
         return response
@@ -229,6 +266,8 @@ iTEST is not an official JUPEB or IJMB examination body and does not issue quali
 - [Link IES Keypoints](https://itest.ng/link-ies.md): Help existing Keypoints buyers understand how to connect their IGLOBALS account and check their eligible package; sign-in is required for actual account access.
 - [Help and support](https://itest.ng/help.md): Find information about scores, interrupted connectivity, and package access.
 - [Public exam taxonomy API](https://itest.ng/api-docs.md): For the active categories, sessions, subjects and published question counts, call GET https://itest.ng/api/taxonomy/overview. It returns JSON, not exam questions or answers.
+- [OpenAPI 3.1 public contract](https://itest.ng/openapi.json): Typed description of the sole public read-only taxonomy operation, no credentials required.
+- [API catalog](https://itest.ng/.well-known/api-catalog): RFC 9727 machine-readable discovery links to the public contract and docs.
 
 ## Trust and support
 

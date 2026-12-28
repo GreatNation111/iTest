@@ -2,7 +2,8 @@
 import random
 import uuid
 from datetime import datetime
-from flask import Blueprint, g, jsonify, request
+from flask import Blueprint, current_app, g, jsonify, request
+from sqlalchemy.exc import SQLAlchemyError
 
 from app.auth.decorators import require_auth
 from app.extensions import db
@@ -46,6 +47,21 @@ def build_question_snapshot(question: Question, randomize_options: bool = True) 
 
 @assessments_bp.route('/taxonomy/overview', methods=['GET'])
 def taxonomy_overview():
+    # The one public read-only catalog operation. Keep its database failure
+    # responses structured, without exposing exception internals or other APIs.
+    try:
+        return _taxonomy_overview()
+    except SQLAlchemyError:
+        from app.landing.public_api import api_problem
+        current_app.logger.warning('Public exam taxonomy could not be loaded')
+        try:
+            db.session.rollback()
+        except SQLAlchemyError:
+            pass
+        return api_problem(503, **{'Retry-After': '30'})
+
+
+def _taxonomy_overview():
     categories = ExamCategory.query.filter_by(is_active=True).order_by(ExamCategory.display_order.asc()).all()
     sessions = AcademicSession.query.filter_by(is_active=True).order_by(AcademicSession.is_current.desc(), AcademicSession.id.desc()).all()
     subjects = Subject.query.filter_by(is_active=True).order_by(Subject.display_order.asc(), Subject.name.asc()).all()

@@ -74,8 +74,12 @@ class AgentReadiness(unittest.TestCase):
         self.assertIn('href="/index.md"', html)
         self.assertIn('rel="describedby" href="/llms.txt"', html)
         self.assertIn('id="l3TryCard"', html)
-        graph = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', html, re.S)[1])['@graph']
-        app, org = graph
+        graph = [json.loads(block) for block in re.findall(r'<script type="application/ld\+json">(.*?)</script>', html, re.S)]
+        app, org, website, webpage = graph
+        self.assertEqual(website['name'], 'iTEST')
+        self.assertEqual(webpage['mainEntity']['@id'], app['@id'])
+        self.assertEqual(app['brand']['name'], 'iTEST')
+        self.assertEqual(app['publisher']['@id'], org['@id'])
         self.assertEqual(app['@type'], 'SoftwareApplication')
         self.assertIn('JUPEB exam preparation', app['keywords'])
         self.assertEqual(org['@type'], 'Organization')

@@ -53,7 +53,7 @@ def pricing():
 
 
 # Public discovery endpoints. Existing account / exam API routes are untouched.
-from flask import Response
+from flask import Response, jsonify
 from app.landing.agent_readiness import LLMS, ORIGIN, sitemap_xml
 from app.landing.public_info import render_public_info
 
@@ -102,3 +102,22 @@ def public_markdown(slug):
     if slug not in views:
         abort(404)
     return views[slug]()
+
+
+@landing_bp.route('/docs')
+def docs_alias():
+    return redirect(url_for('landing.api_docs'), code=308)
+
+
+@landing_bp.route('/openapi.json')
+def openapi():
+    from app.landing.public_api import openapi_document
+    return jsonify(openapi_document())
+
+
+@landing_bp.route('/.well-known/api-catalog')
+def public_api_catalog():
+    from app.landing.public_api import api_catalog
+    response = jsonify(api_catalog())
+    response.content_type = 'application/linkset+json; profile="https://www.rfc-editor.org/info/rfc9727"'
+    return response

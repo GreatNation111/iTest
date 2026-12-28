@@ -21,7 +21,10 @@
     <meta property="og:image" content="https://itest.ng/static/brand/itest-pwa-512.png">
     <link rel="alternate" type="text/markdown" href="{{ public_seo.markdown }}">
     <link rel="describedby" href="/llms.txt">
-    {% if public_seo.schema %}<script type="application/ld+json">{{ public_seo.schema | tojson }}</script>{% endif %}
+    <meta name="is-agentic-site-type" content="app">
+    {% if public_seo.schema %}
+    {% for entity in public_seo.schema %}<script type="application/ld+json">{{ entity | tojson }}</script>{% endfor %}
+    {% endif %}
     {% elif request.path == '/link-ies' %}
     <meta name="robots" content="noindex, nofollow">
     {% endif %}
