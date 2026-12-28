@@ -91,6 +91,19 @@ class AgentReadiness(unittest.TestCase):
         self.assertEqual(parser.headings.count(1), 1)
         self.assertTrue(all(b <= a + 1 for a, b in zip(parser.headings, parser.headings[1:])))
 
+    def test_company_search_console_tag_is_on_canonical_public_homepage(self):
+        origin = 'https://itest.ng'
+        tag = b'<meta name="google-site-verification" content="TfkTyn1neo_GqUptS_x1fb15HANVvji-HlsWQrUnaEk" />'
+        homepage = self.client.get('/', base_url=origin, headers={'Accept': 'text/html'})
+        self.assertEqual(homepage.status_code, 200)
+        self.assertIn(tag, homepage.data.split(b'</head>', 1)[0])
+        self.assertIn(b'<link rel="canonical" href="https://itest.ng/">', homepage.data)
+        self.assertNotIn(tag, self.client.get('/', base_url=origin, headers={'Accept': 'text/markdown'}).data)
+        self.assertNotIn(tag, self.client.get('/login', base_url=origin).data)
+        self.assertNotIn(tag, self.client.get('/pricing', base_url=origin).data)
+        self.assertEqual(self.client.get('/dashboard', base_url=origin).status_code, 302)
+        self.assertEqual(self.client.get('/api/users/me', base_url=origin).status_code, 401)
+
     def test_public_endpoints_and_direct_markdown(self):
         for path in INDEXABLE:
             with self.subTest(path=path):

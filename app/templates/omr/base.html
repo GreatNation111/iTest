@@ -22,6 +22,7 @@
     <link rel="alternate" type="text/markdown" href="{{ public_seo.markdown }}">
     <link rel="describedby" href="/llms.txt">
     <meta name="is-agentic-site-type" content="app">
+    {% if request.path == '/' %}<meta name="google-site-verification" content="TfkTyn1neo_GqUptS_x1fb15HANVvji-HlsWQrUnaEk" />{% endif %}
     {% if public_seo.schema %}
     {% for entity in public_seo.schema %}<script type="application/ld+json">{{ entity | tojson }}</script>{% endfor %}
     {% endif %}
