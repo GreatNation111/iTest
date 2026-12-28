@@ -9,7 +9,22 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="iTEST">
-    <title>{% block title %}iTEST{% endblock %}</title>
+    <title>{% if public_seo %}{{ public_seo.title }}{% else %}{% block title %}iTEST{% endblock %}{% endif %}</title>
+    {% if public_seo %}
+    <meta name="description" content="{{ public_seo.description }}">
+    <meta name="keywords" content="{{ public_seo.keywords }}">
+    <link rel="canonical" href="{{ public_seo.canonical }}">
+    <meta property="og:title" content="{{ public_seo.title }}">
+    <meta property="og:description" content="{{ public_seo.description }}">
+    <meta property="og:url" content="{{ public_seo.canonical }}">
+    <meta property="og:type" content="website">
+    <meta property="og:image" content="https://itest.ng/static/brand/itest-pwa-512.png">
+    <link rel="alternate" type="text/markdown" href="{{ public_seo.markdown }}">
+    <link rel="describedby" href="/llms.txt">
+    {% if public_seo.schema %}<script type="application/ld+json">{{ public_seo.schema | tojson }}</script>{% endif %}
+    {% elif request.path == '/link-ies' %}
+    <meta name="robots" content="noindex, nofollow">
+    {% endif %}
     <link rel="manifest" href="/manifest.webmanifest">
     <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='brand/itest-2-tick-favicon-32.png') }}">
     <link rel="icon" type="image/png" sizes="16x16" href="{{ url_for('static', filename='brand/itest-2-tick-favicon-16.png') }}">

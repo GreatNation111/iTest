@@ -1013,7 +1013,7 @@
   border-radius: 22px;
   padding: 24px;
 }
-.l3-mini-card h4 {
+.l3-mini-card h3, .l3-mini-card h4 {
   font-family: var(--f-disp);
   font-size: 18px;
   font-weight: 700;
@@ -1253,7 +1253,7 @@
   padding-bottom: 52px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
 }
-.l3-footer-col h4 {
+.l3-footer-col .l3-footer-label, .l3-footer-col h4 {
   font-size: 13px;
   font-weight: 700;
   color: #FFFFFF;
