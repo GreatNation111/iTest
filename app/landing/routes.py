@@ -18,6 +18,17 @@ def webmanifest():
     return resp
 
 
+@landing_bp.route('/favicon.ico')
+def favicon():
+    resp = send_from_directory(
+        os.path.join(current_app.root_path, 'static', 'brand'),
+        'favicon.ico',
+        mimetype='image/x-icon',
+    )
+    resp.headers['Cache-Control'] = 'public, max-age=86400'
+    return resp
+
+
 @landing_bp.route('/sw.js')
 def service_worker():
     resp = send_from_directory(
