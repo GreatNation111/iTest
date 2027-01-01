@@ -1,7 +1,18 @@
+from datetime import datetime, timedelta, timezone
+
 from flask import Flask, g, render_template, request
 from flask_sqlalchemy import SQLAlchemy
 from config import config
 from app.extensions import csrf, db, limiter
+
+
+# Nigeria observes UTC+1 year-round. Resolve this for each template render,
+# not at deployment or process startup, so the footer rolls over by itself.
+_NIGERIA_TIME = timezone(timedelta(hours=1))
+
+
+def copyright_year():
+    return datetime.now(_NIGERIA_TIME).year
 
 
 def create_app(config_name='default'):
@@ -72,6 +83,7 @@ def create_app(config_name='default'):
         ies_logo_img,
     )
     app.jinja_env.globals.update(
+        copyright_year=copyright_year,
         omr_icon=omr_icon,
         omr_logo=omr_logo,
         omr_badge_rot=omr_badge_rot,
